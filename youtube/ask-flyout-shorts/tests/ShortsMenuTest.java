@@ -34,7 +34,16 @@ public final class ShortsMenuTest {
         equal(SHORT, AskMenuItem.getVideoId(field(add(new Message(menu(share(SHORT, true)))).data, 1)),
                 "legacy Share endpoint and percent-encoded padding");
 
-        Message conflict = new Message(menu(share, share(OTHER, true)));
+        Message subscriptionMenu = new Message(menu(
+                sheetShare(SHORT, 48), row(73, null, false), row(159, null, false)));
+        Message subscriptionResult = add(subscriptionMenu);
+        equal(SHORT, AskMenuItem.getVideoId(field(subscriptionResult.data, 1)),
+                "subscriptions menu with Share opening an action sheet");
+        check(add(subscriptionResult) == subscriptionResult, "nested Share re-entry does not add a duplicate");
+        byte[] shortIconResult = add(new Message(menu(sheetShare(SHORT, 884)))).data;
+        equal(SHORT, AskMenuItem.getVideoId(lastItem(shortIconResult)), "native Shorts share icon");
+
+        Message conflict = new Message(menu(share, sheetShare(OTHER, 100)));
         check(add(conflict) == conflict, "conflicting targets leave the menu alone");
         Message missing = new Message(menu(row(48, null, false)));
         check(add(missing) == missing, "missing native target does not use global video ID");
@@ -46,6 +55,20 @@ public final class ShortsMenuTest {
         check(add(stockSpark) == stockSpark, "keep an existing native Spark row");
         Message runsCommand = new Message(concat(menu(share), scalar(19, 1)));
         check(add(runsCommand) == runsCommand, "command-only menu is never replaced");
+
+        AskShortsSupport.recordCardId(SHORT);
+        equal(SHORT, AskMenuItem.getVideoId(field(add(missing).data, 1)),
+                "fallback uses the ID resolved from the clicked card in this menu");
+        check(add(conflict) == conflict, "explicit Share conflict cannot use the card fallback");
+        check(add(stockSpark) == stockSpark, "native Spark blocks the card fallback");
+        AskShortsSupport.recordCardId(OTHER);
+        check(add(missing) == missing, "IDs from different sender ancestors are ambiguous");
+        AskShortsSupport.clearCardId();
+        check(add(missing) == missing, "fresh menu never receives the previous video's ID");
+        FlyoutUtils.shorts = false;
+        AskShortsSupport.recordCardId(OTHER);
+        FlyoutUtils.shorts = true;
+        check(add(missing) == missing, "previous regular menu never contributes a Shorts ID");
 
         Settings.ASK_SUMMARIZE_FLYOUT_MENU.enabled = false;
         check(add(shortMenu) == shortMenu, "official setting disables the row");
@@ -63,7 +86,7 @@ public final class ShortsMenuTest {
             verifyNativePanelRequest(ask);
         }
 
-        System.out.println("PASS: selected ID, Spark, localization key, ordering, duplicate guard, malformed targets, setting and regular menus");
+        System.out.println("PASS: selected ID, Spark, localization key, ordering, nested Share, fresh card fallback, duplicate guard, malformed targets, setting and regular menus");
     }
 
     private static void verifyNativePanelRequest(byte[] ask) throws Exception {
@@ -119,6 +142,16 @@ public final class ShortsMenuTest {
             payload = payload.replace("=", "%3D");
         }
         return row(legacy ? 100 : 48, wrap(legacy ? 90_650_344 : 387_863_284, text(1, payload)), legacy);
+    }
+
+    private static byte[] sheetShare(String videoId, int icon) {
+        // A native action sheet opens before its onShow requests share/get_share_panel.
+        byte[] entity = concat(text(1, videoId), scalar(10, 1));
+        byte[] service = wrap(387_863_284,
+                text(1, Base64.getEncoder().encodeToString(entity).replace("=", "%3D")));
+        byte[] onShow = wrap(5, wrap(169_495_254, service));
+        byte[] elements = wrap(204_158_123, wrap(278_463_287, concat(text(4, "share-sheet"), onShow)));
+        return row(icon, elements, false);
     }
 
     private static byte[] row(int icon, byte[] endpoint, boolean navigation) {

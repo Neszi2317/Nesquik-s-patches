@@ -15,6 +15,7 @@ public final class VerifyShortsDex {
     private static final String OFFICIAL = ASK + "AskFlyoutMenuPatch;";
     private static final String HELPER = ASK + "AskShortsSupport;";
     private static final String MENU_ITEM = ASK + "AskMenuItem;";
+    private static final String FLYOUT = "Lapp/morphe/extension/youtube/patches/utils/FlyoutUtils;";
     private static final String PLAYER = "Lapp/neszi/asknative/AskNative;";
 
     public static void main(String[] args) throws Exception {
@@ -47,6 +48,8 @@ public final class VerifyShortsDex {
         require(calls, OFFICIAL, "addMenuItem", HELPER, "interceptMenu");
         require(calls, HELPER, "interceptMenu", MENU_ITEM, "addToMenu");
         require(calls, MENU_ITEM, "addToMenu", HELPER, "isEligibleShort");
+        require(calls, FLYOUT, "extractFlyoutIdFromObject", HELPER, "clearCardId");
+        require(calls, FLYOUT, "setFlyoutVideoId", HELPER, "recordCardId");
         require(calls, OFFICIAL, "onMenuItemTapped", MENU_ITEM, "getVideoId");
         require(calls, OFFICIAL, "showAskPanel", ASK + "AskFlyoutMenuPatch$CommandExecutorAccess;", "patch_executeCommand");
         if (args.length == 3 && args[2].equals("player")) {

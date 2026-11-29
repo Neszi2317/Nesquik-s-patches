@@ -30,7 +30,7 @@ La version expérimentale de Gemini dans la description restaure un bouton déj�
 
 Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.githubusercontent.com/Neszi2317/Nesquik-s-patches/refs/heads/main/patches-bundle.json). Tu peux aussi [télécharger le MPP depuis la dernière release](https://github.com/Neszi2317/Nesquik-s-patches/releases/latest) et l’ajouter depuis ton appareil.
 
-- **Résumé des Shorts**. Dans Nesquik’s patches **0.4.16**, coche **Ask Flyout Menu – Shorts Support** avec le patch officiel **Ask flyout menu**. Après installation, active l’option Ask dans les paramètres Morphe, rubrique **Flux**.
+- **Résumé des Shorts**. Dans Nesquik’s patches **0.4.17**, coche **Ask Flyout Menu – Shorts Support** avec le patch officiel **Ask flyout menu**. Après installation, active l’option Ask dans les paramètres Morphe, rubrique **Flux**.
 - **YouTube 21.30.216**. Pour le filtre par période, sélectionne **Playlist search** dans Morphe 2.4.0-dev.9 et **YouTube: Playlist Search & Date Filter** dans Nesquik’s patches. Les deux utilisent la même loupe et la même boîte de dialogue.
 - **YouTube 21.47.483**. Avec Morphe 2.4.0-dev.12, sélectionne **Playlist search**. Dans Nesquik’s patches 0.4.7, sélectionne **YouTube: Playlist Search & Date Filter (21.47.483)** et **Rounded YouTube Captions (21.47.483)**.
 

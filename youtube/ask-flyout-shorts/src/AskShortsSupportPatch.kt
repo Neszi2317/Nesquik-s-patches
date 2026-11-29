@@ -1,5 +1,6 @@
 package app.neszi.askshorts
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -15,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val ASK = "Lapp/morphe/extension/youtube/patches/ask/"
@@ -22,6 +24,7 @@ private const val OFFICIAL = "${ASK}AskFlyoutMenuPatch;"
 private const val ACCESS = "${ASK}AskFlyoutMenuPatch\$MessageAccess;"
 private const val MENU_ITEM = "${ASK}AskMenuItem;"
 private const val HELPER = "${ASK}AskShortsSupport;"
+private const val FLYOUT_UTILS = "Lapp/morphe/extension/youtube/patches/utils/FlyoutUtils;"
 
 @Suppress("unused")
 val askShortsSupport = bytecodePatch(
@@ -37,9 +40,9 @@ val askShortsSupport = bytecodePatch(
             apkFileType = ApkFileType.APK,
             appIconColor = 0xFF0033,
             targets = listOf(
-                AppTarget(version = "21.30.216"),
-                AppTarget(version = "21.46.522"),
-                AppTarget(version = "21.47.483"),
+                AppTarget(version = "21.30.216", minSdk = 29),
+                AppTarget(version = "21.46.522", minSdk = 29),
+                AppTarget(version = "21.47.483", minSdk = 29),
             ),
         )
     )
@@ -62,6 +65,32 @@ val askShortsSupport = bytecodePatch(
             it.name == "addToMenu" && it.parameterTypes.map(CharSequence::toString) ==
                 listOf("[B", "Ljava/lang/String;", "Ljava/lang/String;", "Z") && it.returnType == "[B"
         } ?: throw PatchException("Unsupported official Ask menu item builder.")
+
+        val flyout = mutableClassDefByOrNull(FLYOUT_UTILS)
+            ?: throw PatchException("Missing native feed flyout helpers.")
+        val readSource = flyout.methods.singleOrNull {
+            it.name == "extractFlyoutIdFromObject" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Ljava/lang/Object;") && it.returnType == "V"
+        } ?: throw PatchException("Unsupported feed flyout source hook.")
+        val readCardId = flyout.methods.singleOrNull {
+            it.name == "setFlyoutVideoId" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("[B", "Ljava/lang/String;") && it.returnType == "V"
+        } ?: throw PatchException("Unsupported feed flyout card lookup.")
+        val cardCode = readCardId.implementation?.instructions?.toList()
+            ?: throw PatchException("Missing feed flyout card lookup instructions.")
+        val cardStore = cardCode.indices.singleOrNull {
+            val instruction = cardCode[it]
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == FLYOUT_UTILS
+                && field.name == "flyoutVideoId" && field.type == "Ljava/lang/String;"
+        } ?: throw PatchException("Feed flyout video ID store is ambiguous.")
+        val cardRegister = (cardCode[cardStore] as OneRegisterInstruction).registerA
+
+        readSource.addInstruction(0, "invoke-static {}, $HELPER->clearCardId()V")
+        readCardId.addInstruction(
+            cardStore + 1,
+            "invoke-static/range { v$cardRegister .. v$cardRegister }, $HELPER->recordCardId(Ljava/lang/String;)V",
+        )
 
         val code = menu.implementation?.instructions?.toList()
             ?: throw PatchException("Missing official Ask menu item instructions.")
