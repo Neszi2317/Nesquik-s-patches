@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+Name: Restore Original Samsung Homepage
+Description: Restores Samsung Quick Access alongside SBrowserX Start Page
+Version: 0.1.0
+Patcher-Version: 2.4.0
+Source: https://github.com/Neszi2317/Nesquik-s-patches
+Author: Nesquik
+License: MPL-2.0

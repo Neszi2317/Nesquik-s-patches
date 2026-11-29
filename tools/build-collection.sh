@@ -18,6 +18,7 @@ hidden_version=$(sed -n 's/^Version: //p' "$hidden/MANIFEST.MF")
 "$root/youtube/rounded-captions/build.sh" "$toolchain" "$scratch/rounded-captions.mpp"
 "$root/digital-detox/build.sh" "$toolchain" "$scratch/digital-detox.mpp"
 "$root/samsung-internet/build.sh" "$toolchain" "$scratch/samsung-blocker.mpp"
+"$root/samsung-internet/homepage/build.sh" "$toolchain" "$scratch/samsung-homepage.mpp"
 releases=()
 for release in "$root"/releases/*.mpp; do
     if [[ "$release" != */Rounded-Captions-1.0.0-dev.6.mpp && "$release" != */Samsung-Internet-Local-Website-Blocker-*.mpp && "$release" != */Cross-Device-Detox-Sync-*.mpp ]]; then
@@ -28,4 +29,5 @@ python3 "$root/tools/merge-bundles.py" \
     --version "$version" --r8 "$toolchain/r8.jar" --android-jar "$toolchain/android.jar" \
     --morphe-jar "$toolchain/morphe.jar" --output "$root/dist/Nesquiks-patches-$version.mpp" \
     "$scratch/x.mpp" "${releases[@]}" "$scratch/rounded-captions.mpp" "$scratch/samsung-blocker.mpp" \
+    "$scratch/samsung-homepage.mpp" \
     "$hidden/Permanently-Hide-Posts-$hidden_version.mpp" "$scratch/playlist-date-filter.mpp" "$scratch/digital-detox.mpp"
