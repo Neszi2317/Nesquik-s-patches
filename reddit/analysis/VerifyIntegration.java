@@ -25,6 +25,9 @@ public class VerifyIntegration {
  }
  var settings=cs.get("Lapp/morphe/extension/reddit/settings/preference/RedditPreferenceFragment;");ok(settings!=null,"Morphe Settings absent");for(String name:List.of("initialize","neszi_customHomeOriginalInitialize","neszi_keywordOriginalInitialize"))ok(java.util.stream.StreamSupport.stream(settings.getMethods().spliterator(),false).anyMatch(m->m.getName().equals(name)),"settings chain absent "+name);
  ok(bridges>50,"native NSFW traversal bridges missing");ok(hooks.getOrDefault("filterCommentState",0)==2,"both comment projections required");ok(hooks.getOrDefault("filterSearchItems",0)==2,"both search child lists required");
+ for(String method:List.of("addMenuItem","addMenuItemForFullname","handleMenuItem","registerRow","hideRow"))
+  ok(hooks.getOrDefault(method,0)==1,"one native caller required for "+method);
+ ok(hooks.getOrDefault("projectRows",0)==1,"native feed view-state projection missing");
  System.out.println("PASS "+checks+" static assertions; "+cs.size()+" unique classes, "+customClasses+" custom extension classes, "+bridges+" NSFW bridges, "+refs+" injected references resolved.");System.out.println("HOOKS "+hooks);System.out.println("DEX structural checks only; no ART or Android UI execution.");
  }
 }

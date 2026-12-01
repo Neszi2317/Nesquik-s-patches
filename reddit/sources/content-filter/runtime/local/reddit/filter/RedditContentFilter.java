@@ -21,7 +21,6 @@ public final class RedditContentFilter {
     private static final String SUBREDDITS="blocked_subreddits";
     private static volatile SubredditRules communities=new SubredditRules("");
     private static final String STORE="reddit_keyword_filter_v1";
-    private static volatile Context applicationContext;
     private static volatile KeywordRules snapshot;
     private static final ExecutorService WORKER=Executors.newSingleThreadExecutor();
     private static final Map<String,Field> FIELDS=new ConcurrentHashMap<>();
@@ -52,7 +51,7 @@ public final class RedditContentFilter {
         }catch(Exception ignored){count("error.graphql");}
     }
     public static String diagnostics(){
-        KeywordRules k=rules();StringBuilder out=new StringBuilder("Reddit Local Keyword Filters 2.4.0\n");
+        KeywordRules k=rules();StringBuilder out=new StringBuilder("Reddit Local Keyword Filters 2.5.0\n");
         out.append("Runtime initialisé : ").append(k!=null).append("\nMots-clés : ").append(k==null?0:k.count).append("\nSubreddits : ").append(communities.count).append('\n');
         for(String key:new TreeSet<String>(DIAGNOSTICS.keySet()))out.append(key).append(" = ").append(DIAGNOSTICS.get(key).get()).append('\n');
         return out.toString();
@@ -62,7 +61,7 @@ public final class RedditContentFilter {
     private RedditContentFilter(){}
     public static void initialize(Context context) {
         if(context==null)return;
-        applicationContext=context.getApplicationContext();
+        if (BundledConfig.permanentHideEnabled()) HiddenPosts.initialize(context.getApplicationContext());
         if(snapshot==null) synchronized(RedditContentFilter.class) {
             if(snapshot==null) { seedConfiguration(context); communities=new SubredditRules(prefs(context).getString(SUBREDDITS,"")); snapshot=new KeywordRules(prefs(context).getString(KEYWORDS,"")); }
         }
@@ -73,6 +72,8 @@ public final class RedditContentFilter {
         String[] defaults={BundledConfig.keywords(null,null),BundledConfig.subreddits(null,null)};
         for(int i=0;i<keys.length;i++){
             String seed="manager_seed_"+keys[i];String previous=p.getString(seed,null),next=defaults[i];
+            // Morphe may enable this patch as a dependency with blank options after an update.
+            if (BundledConfig.permanentHideEnabled() && next.isEmpty() && p.contains(keys[i])) continue;
             if(BundledConfig.shouldApply(previous,next))edit.putString(keys[i],next);
             edit.putString(seed,next);
         }
@@ -114,22 +115,27 @@ public final class RedditContentFilter {
         if(link==null)return;
         try {String id=postKey(string(call(link,"getKindWithId")));if(!id.isEmpty()){POSTS.put(id,readLink(link));count("source.link");}}catch(Exception ignored){count("error.link");}
     }
-    private static boolean matchesLink(Object link,KeywordRules k)throws Exception {return readLink(link).matches(k);}
+    private static boolean matchesLink(Object link,KeywordRules k)throws Exception {return k != null && readLink(link).matches(k);}
     /** Santodan's Listing hook, now only reads explicitly typed Link/Comment content. */
     public static List<?> filterListing(List<?> original) {
-        KeywordRules k=rules();if(original==null||original.isEmpty()||k==null||(k.count==0&&communities.count==0))return original;
+        KeywordRules k=rules();
+        boolean hasTextRules = k != null && (k.count != 0 || communities.count != 0);
+        boolean hasHiddenIds = HiddenPosts.hasEntries();
+        if(original==null||original.isEmpty()||(!hasHiddenIds&&!hasTextRules))return original;
         ArrayList<Object> kept=new ArrayList<>(original.size());
         try {
             for(Object item:original) {
-                if(item!=null&&item.getClass().getName().equals("com.reddit.domain.model.Link")&&matchesLink(item,k))continue;
-                if(item!=null&&item.getClass().getName().equals("com.reddit.domain.model.Comment")&&k.matches(string(call(item,"getBody"))))continue;
+                if(item!=null&&item.getClass().getName().equals("com.reddit.domain.model.Link")&&
+                    ((hasHiddenIds&&HiddenPosts.matches(canonicalFeedPostId(item)))||(hasTextRules&&matchesLink(item,k))))continue;
+                if(k!=null&&k.count!=0&&item!=null&&item.getClass().getName().equals("com.reddit.domain.model.Comment")&&k.matches(string(call(item,"getBody"))))continue;
                 kept.add(item);
             }
             return kept.size()==original.size()?original:kept;
         }catch(Exception ignored){return original;}
     }
     public static List<?> filterFeedElements(List<?> original) {
-        KeywordRules k=rules();if(original==null||k==null||(k.count==0&&communities.count==0))return original;
+        KeywordRules k=rules();
+        if(original==null||(!HiddenPosts.hasEntries()&&(k==null||(k.count==0&&communities.count==0))))return original;
         ArrayList<Object> kept=new ArrayList<>(original.size());
         for(Object item:original)if(!hideFeedPost(item))kept.add(item);
         return kept.size()==original.size()?original:kept;
@@ -151,6 +157,25 @@ public final class RedditContentFilter {
         if (MODEL_ALIASES.isEmpty() || name.indexOf('.') >= 0) return name;
         return MODEL_ALIASES.getOrDefault(name, "");
     }
+    /** IDs from typed post models only. Community and comment models can also expose getLinkId. */
+    static String canonicalFeedPostId(Object model) {
+        if (model == null) return null;
+        try {
+            switch (modelType(model)) {
+                case "com.reddit.domain.model.Link":
+                    return HiddenPostIds.canonical(string(call(model, "getKindWithId")));
+                case "vof0":
+                    return canonicalFeedPostId(field(model, "e"));
+                case "qs40": case "y39": case "kk50": case "vmt": case "myl0":
+                case "p9m0": case "m9m0": case "b8m0": case "vmf0":
+                    return HiddenPostIds.canonical(string(call(model, "getLinkId")));
+                default:
+                    return null;
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
     /** Exact model paths, verified at patch time. */
     public static boolean hideFeedPost(Object model) {
         if(model==null)return false;
@@ -160,7 +185,9 @@ public final class RedditContentFilter {
         return hidden;
     }
     private static boolean hideFeedPostInternal(Object model) {
-        KeywordRules k=rules();if(model==null||k==null||(k.count==0&&communities.count==0))return false;
+        KeywordRules k=rules();
+        if(HiddenPosts.hasEntries()&&HiddenPosts.matches(canonicalFeedPostId(model)))return true;
+        if(model==null||k==null||(k.count==0&&communities.count==0))return false;
         try {
             String type=modelType(model);
             if(type.equals("vof0"))return hideFeedPost(field(model,"e"));
@@ -308,6 +335,13 @@ public final class RedditContentFilter {
         subs.setOnPreferenceClickListener(p->{showSubreddits(c);return true;});category.addPreference(subs);
         Preference diagnostic=new Preference(c);diagnostic.setTitle("Diagnostic local du filtre");diagnostic.setSummary("Version active, règles chargées et vérification d’un subreddit");
         diagnostic.setOnPreferenceClickListener(p->{showDiagnostics(c);return true;});category.addPreference(diagnostic);
+        if (BundledConfig.permanentHideEnabled()) {
+            Preference hidden = new Preference(c);
+            hidden.setTitle("Publications masquées");
+            hidden.setSummary("Consulter, retirer, importer ou exporter les identifiants locaux");
+            hidden.setOnPreferenceClickListener(p -> { HiddenPosts.showSettings(c); return true; });
+            category.addPreference(hidden);
+        }
     }
     private static void showDiagnostics(Context c){
         EditText name=new EditText(c);name.setSingleLine(true);name.setHint("Nom du subreddit à vérifier");
@@ -331,9 +365,13 @@ public final class RedditContentFilter {
         });}));d.show();
     }
     private static void showMenu(Context c) {
-        new AlertDialog.Builder(c).setTitle("Filtres de contenu").setItems(new String[]{"Mots-clés bloqués","Importer une liste .txt","Subreddits bloqués","Diagnostic local du filtre"},(d,n)->{if(n==0)showEditor(c);else if(n==1)chooseImport(c);else if(n==2)showSubreddits(c);else showDiagnostics(c);}).show();
+        List<String> entries = new ArrayList<>(Arrays.asList("Mots-clés bloqués", "Importer une liste .txt", "Subreddits bloqués", "Diagnostic local du filtre"));
+        if (BundledConfig.permanentHideEnabled()) entries.add("Publications masquées");
+        new AlertDialog.Builder(c).setTitle("Filtres de contenu").setItems(entries.toArray(new String[0]),(d,n)->{
+            if(n==0)showEditor(c);else if(n==1)chooseImport(c);else if(n==2)showSubreddits(c);else if(n==3)showDiagnostics(c);else HiddenPosts.showSettings(c);
+        }).show();
     }
-    private static Activity activity(Context c) {
+    static Activity activity(Context c) {
         for(int i=0;i<12&&c instanceof ContextWrapper;i++) {if(c instanceof Activity)return (Activity)c;c=((ContextWrapper)c).getBaseContext();}return c instanceof Activity?(Activity)c:null;
     }
     public static void showEditor(Context c) {

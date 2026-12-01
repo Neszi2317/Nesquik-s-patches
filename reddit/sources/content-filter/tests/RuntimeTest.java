@@ -10,7 +10,7 @@ class opa {
  public Object a;public Map b;public List c;public Map d,e,f,g;public List h;public Map i;public Object j;
  public opa(Object a,Map b,List c,Map d,Map e,Map f,Map g,List h,Map i,Object j){this.a=a;this.b=b;this.c=c;this.d=d;this.e=e;this.f=f;this.g=g;this.h=h;this.i=i;this.j=j;}
 }
-class qs40 {String e;List f;qs40(String id,Object... children){e=id;f=Arrays.asList(children);}}
+class qs40 {String e;List f;qs40(String id,Object... children){e=id;f=Arrays.asList(children);}public String getLinkId(){return e;}}
 class mu40 {String a,d="normal",b,c,e,f,g,h,i;mu40(String text){a=text;}}
 class pw40 {List i;pw40(Object... flairs){i=Arrays.asList(flairs);}}
 class y39 {Object t;String e="t3_compact",q,k="normal";y39(String text){q=text;}}
@@ -35,7 +35,7 @@ class mzg0 {Object b;mzg0(String name){b=new ozg0(new w86(name));}}
 class hbf0 {String k;hbf0(String name){k=name;}}
 class skf0 {Object f;skf0(String name){f=new hbf0(name);}}
 class hag0 {String s,e,O,P;hag0(String name,String title,String body,String preview){s=name;e=title;O=body;P=preview;}}
-class vmf0 {Object e;vmf0(String name,String title,String body,String preview){e=new hag0(name,title,body,preview);}}
+class vmf0 {Object e;String id;vmf0(String name,String title,String body,String preview){e=new hag0(name,title,body,preview);}public String getLinkId(){return id;}}
 class pu30 {String e = "t3_new";List f;pu30(Object child){f=Collections.singletonList(child);}}
 class a550 {String i;a550(String text){i=text;}}
 public class RuntimeTest {
@@ -164,7 +164,7 @@ public class RuntimeTest {
   ok(!RedditContentFilter.hideFeedPost(new qs40("rawblocked",new g560("Normal"))),"removing community rule reevaluates raw cache");
   ok(!RedditContentFilter.hideFeedPost(new qs40("t3_late",new g560("Normal"))),"removing community rule reevaluates Link cache");
   String diagnostic=RedditContentFilter.diagnostics();
-  ok(diagnostic.contains("2.4.0")&&diagnostic.contains("hidden.qs40")&&!diagnostic.contains("rawblocked")&&!diagnostic.contains("laCaca"),"diagnostics contain version and counters, no post IDs or subreddit names");
+  ok(diagnostic.contains("2.5.0")&&diagnostic.contains("hidden.qs40")&&!diagnostic.contains("rawblocked")&&!diagnostic.contains("laCaca"),"diagnostics contain version and counters, no post IDs or subreddit names");
   configure("cardiology");
   KeywordRules literals=new KeywordRules("\uFEFFTrump\r\n trump \n\nTRUMP\na.b\nc++\n(x)\n[y]\nartificial intelligence");
   ok(literals.count==6,"BOM, CRLF, trimming, blanks and case-insensitive deduplication");
@@ -184,6 +184,32 @@ public class RuntimeTest {
   ok(RedditContentFilter.hideFeedPost(new pu30(new a550("Cardiology"))),"2026.48 aliases resolve post and title models");
   ok(!RedditContentFilter.hideFeedPost(new qs40("t3_old",new g560("Cardiology"))),"2026.48 ignores historic class names that may now identify unrelated types");
   models.clear();
+  configure("");
+  Class<?> hidden = Class.forName("local.reddit.filter.HiddenPosts");
+  Field hiddenIds = hidden.getDeclaredField("ids");
+  hiddenIds.setAccessible(true);
+  hiddenIds.set(null, Collections.singleton("t3_abc123"));
+  Link hiddenLink = new Link("t3_ABC123", "Same title", "", "");
+  Link sameTitle = new Link("t3_abc124", "Same title", "", "");
+  ok(RedditContentFilter.filterListing(Arrays.asList(hiddenLink, sameTitle)).equals(Arrays.asList(sameTitle)),
+      "exact post ID filters identically titled Link objects with no keyword or subreddit rules");
+  qs40 hiddenPost = new qs40("abc123", new g560("Same title"));
+  qs40 otherPost = new qs40("abc124", new g560("Same title"));
+  ok(RedditContentFilter.filterFeedElements(Arrays.asList(hiddenPost, otherPost)).equals(Arrays.asList(otherPost)),
+      "feed projection drops the selected ID only");
+  ok(RedditContentFilter.hideFeedPost(new vof0(hiddenPost)), "search wrapper projects the same post ID");
+  vmf0 searchHit = new vmf0("normal", "Same title", "", "");
+  searchHit.id = "abc123";
+  ok(RedditContentFilter.hideFeedPost(searchHit), "dynamic search post matches by ID");
+  ok(!RedditContentFilter.hideFeedPost(new qs40("t1_abc123")), "comment fullname does not match post ID");
+  configure("cardiology");
+  subs.set(null, new SubredditRules("otherblocked"));
+  ok(RedditContentFilter.hideFeedPost(hiddenPost) &&
+      RedditContentFilter.hideFeedPost(new qs40("abc124", new g560("Cardiology"))) &&
+      RedditContentFilter.hideFeedPost(new qs40("abc125", new ghw("otherblocked"))),
+      "ID, keyword and subreddit filters compose");
+  hiddenIds.set(null, Collections.emptySet());
+  ok(!RedditContentFilter.hideFeedPost(hiddenPost), "removing the ID allows the original post again");
   System.out.println("TOTAL "+tests+" checks passed; Android UI/scroll not executed.");
  }
 }

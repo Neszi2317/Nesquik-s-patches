@@ -33,6 +33,6 @@ def build(name,version,output,extension):
    if (src/license).exists():z.write(src/license,license)
  print('BUILT',out)
 if __name__=='__main__':
- build('content-filter','2.4.0','RedditContentFilter-v2.4.mpp','extensions/reddit-keywords.dex')
+ build('content-filter','2.5.0','RedditContentFilter-v2.5.mpp','extensions/reddit-keywords.dex')
  build('hide-nsfw','1.2.0-experimental','reddit-hide-nsfw-1.2.0.mpp','nsfw-extension.dex')
  build('custom-home','0.3.0-experimental','reddit-custom-home-0.3.0.mpp','custom-home-extension.dex')

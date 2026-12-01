@@ -1,10 +1,11 @@
 # Patchs Reddit 2026.48.0
 
-Les trois patchs personnalisés prennent en charge `com.reddit.frontpage` **2026.48.0 (2648001)** dans Nesquik’s patches **0.4.8**. Le catalogue conserve également la cible **2026.47.0**.
+Les patchs personnalisés prennent en charge `com.reddit.frontpage` **2026.48.0 (2648001)** dans Nesquik’s patches **0.4.19**. Les trois patchs d’origine conservent aussi la cible **2026.47.0**.
 
 | Patch Morphe | Module |
 |---|---|
-| Reddit - Local keyword filters | `RedditContentFilter-v2.4.mpp` |
+| Reddit - Local keyword filters | `RedditContentFilter-v2.5.mpp` |
+| Reddit: Permanently Hide Posts | `RedditContentFilter-v2.5.mpp` |
 | Hide NSFW posts | `reddit-hide-nsfw-1.2.0.mpp` |
 | Custom Home & Disable Main Feed | `reddit-custom-home-0.3.0.mpp` |
 
@@ -14,9 +15,17 @@ Les trois patchs personnalisés prennent en charge `com.reddit.frontpage` **2026
 
 Les clés de préférences des deux extensions sont conservées. Le masquage NSFW est actif dès que le patch est inclus. L'accueil personnalisé utilise `nightfeeling` comme valeur initiale, modifiable dans ses réglages. L'inclusion d'un patch officiel installe ses options ; elle ne signifie pas que toutes ses options sont activées simultanément dans Reddit.
 
+## Masquage individuel
+
+Active **Reddit: Permanently Hide Posts** sur Reddit 2026.48.0. Le patch dépend de **Reddit - Local keyword filters**. Ouvre les trois points d’une publication et choisis **Masquer définitivement**. La liste privée suit les mises à jour signées avec la même clé tant que les données de l’application sont conservées.
+
+Les options vides dans Manager conservent les listes de mots-clés et de subreddits présentes dans Reddit lorsque le masquage individuel est activé. Tu peux vider ces listes depuis les réglages du filtre dans Reddit.
+
+Dans **Réglages Morphe → Filtres de contenu → Publications masquées**, consulte la liste ou efface un identifiant pour autoriser à nouveau cette publication. L’import ajoute les identifiants du fichier à la liste locale. L’export crée un TXT UTF-8 avec un identifiant `t3_…` par ligne. Reddit peut devoir recharger un fil pour réinclure une publication précédemment filtrée à son chargement.
+
 ## Vérification
 
-Les trois patchs ont été appliqués à l’APKM **2026.48.0** avec les patchs officiels activés par défaut et avec validation des fingerprints. Le test inspecte ensuite les DEX générés et le chaînage des réglages. L’utilisation sur un téléphone reste à vérifier.
+Les quatre patchs ont été appliqués à l’APKM **2026.48.0** avec Morphe Desktop **2.4.0**, les patchs officiels activés par défaut et la validation des fingerprints. Les tests inspectent les DEX reconstruits et vérifient le filtrage par identifiant, la coexistence des filtres et la lecture du format TXT.
 
 Le [rapport de la version 2026.47.0](RAPPORT.md) décrit le portage précédent.
 

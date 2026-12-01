@@ -15,7 +15,8 @@ for name in ['hide-nsfw','custom-home','content-filter']:
   b.run(JC,'--release','17','-cp',cp(T/'android.jar',B/'runtime',B/'stubs'),'-d',host,*list((S/'tests/host').rglob('*.java')));java('RuntimeContractTest',host,B/'runtime',B/'stubs',T/'android.jar')
   b.run(K,'-jvm-target','17','-classpath',cp(T/'desktop.jar',B/'patch.jar'),S/'tests/SettingsHookTest.kt','-d',B/'settings-test');java('SettingsHookTestKt',T/'desktop.jar',B/'patch.jar',B/'settings-test')
  else:
-  b.run(JC,'--release','8','-cp',cp(T/'android.jar',T/'json.jar',B/'runtime'),'-d',test,*list((S/'tests/com').rglob('*.java')),S/'tests/RuntimeTest.java')
+  b.run(JC,'--release','8','-cp',cp(T/'android.jar',T/'json.jar',B/'runtime'),'-d',test,*list((S/'tests/com').rglob('*.java')),S/'tests/RuntimeTest.java',S/'tests/local/reddit/filter/HiddenPostIdsTest.java')
   java('RuntimeTest',test,B/'runtime',T/'json.jar',T/'android-host.jar')
+  java('local.reddit.filter.HiddenPostIdsTest',test,B/'runtime')
   b.run(JC,'-cp',T/'desktop.jar','-d',test,S/'tests/PatchOptionsTest.java');java('PatchOptionsTest',T/'desktop.jar',B/'patch.jar',test)
 print('All JVM suites passed. Android UI/ART tests are not included.')
