@@ -33,34 +33,35 @@ private fun BytecodePatchContext.method(type: String, name: String, result: Stri
         it.name == name && it.returnType == result && it.parameterTypes == args.toList()
     }
 
-private fun MutableMethod.redirectCalls(source: String, sourceName: String, targetName: String): Int {
+private fun MutableMethod.redirectPreferenceCall(sourceName: String, targetName: String) {
     val code = implementation!!
     val indices = code.instructions.indices.filter { index ->
         val reference = code.instructions[index].getReference<MethodReference>()
-        reference?.definingClass == source && reference.name == sourceName
+        reference?.definingClass == prefs && reference.name == sourceName &&
+            reference.parameterTypes == listOf(context)
     }
-    for (index in indices) {
-        val invoke = code.instructions[index]
-        val ref = invoke.getReference<MethodReference>()!!
-        val target = ImmutableMethodReference(runtime, targetName, ref.parameterTypes, ref.returnType)
-        code.replaceInstruction(index, when (invoke) {
-            is BuilderInstruction35c -> BuilderInstruction35c(
-                Opcode.INVOKE_STATIC, invoke.registerCount, invoke.registerC, invoke.registerD,
-                invoke.registerE, invoke.registerF, invoke.registerG, target,
-            )
-            is BuilderInstruction3rc -> BuilderInstruction3rc(
-                Opcode.INVOKE_STATIC_RANGE, invoke.startRegister, invoke.registerCount, target,
-            )
-            else -> error("Unsupported invoke in $name: ${invoke.opcode}")
-        })
-    }
-    return indices.size
+    val index = indices.singleOrNull() ?: error(
+        "Expected one SBrowserX $sourceName call in $name, found ${indices.size}.",
+    )
+    val invoke = code.instructions[index]
+    val ref = invoke.getReference<MethodReference>()!!
+    val target = ImmutableMethodReference(runtime, targetName, ref.parameterTypes, ref.returnType)
+    code.replaceInstruction(index, when (invoke) {
+        is BuilderInstruction35c -> BuilderInstruction35c(
+            Opcode.INVOKE_STATIC, invoke.registerCount, invoke.registerC, invoke.registerD,
+            invoke.registerE, invoke.registerF, invoke.registerG, target,
+        )
+        is BuilderInstruction3rc -> BuilderInstruction3rc(
+            Opcode.INVOKE_STATIC_RANGE, invoke.startRegister, invoke.registerCount, target,
+        )
+        else -> error("Unsupported invoke in $name: ${invoke.opcode}")
+    })
 }
 
 @Suppress("unused")
 val restoreOriginalSamsungHomepage = bytecodePatch(
     name = "Restore Original Samsung Homepage",
-    description = "Adds Samsung Quick Access alongside SBrowserX Start Page and Custom page. Requires SBrowserX 1.4.1 and its Settings, Extensions & Privacy Core.",
+    description = "Adds Samsung Quick Access alongside SBrowserX Start Page and Custom page. Requires the Settings, Extensions & Privacy Core of SBrowserX 1.4.1–1.4.3.",
     default = false,
 ) {
     compatibleWith(Compatibility(name = "Samsung Internet", packageName = "com.sec.android.app.sbrowser",
@@ -70,17 +71,19 @@ val restoreOriginalSamsungHomepage = bytecodePatch(
     // Bundles are loaded separately. Finalization sees upstream's injected extension and all execute edits.
     finalize {
         check(classDefByOrNull(overlay) != null && classDefByOrNull(hooks) != null) {
-            "Enable SBrowserX 1.4.1's SBrowserX Settings, Extensions & Privacy Core in the same patching run."
+            "Enable SBrowserX Settings, Extensions & Privacy Core (1.4.1–1.4.3) in the same patching run."
         }
         val reload = method(quickAccess, "reload", "V")
         check(reload.implementation!!.instructions.count {
             it.getReference<MethodReference>()?.toString() == "$overlay->syncOnQuickAccessView($group)V"
-        } == 1) { "Unsupported SBrowserX Quick Access hook. Use SBrowserX 1.4.1." }
+        } == 1) { "Unsupported SBrowserX Quick Access hook. Use SBrowserX 1.4.1–1.4.3." }
 
         val gear = method(fragment, "showHomePageSettings", "V", "Landroid/os/Bundle;").implementation!!
         check(gear.instructions[0].getReference<MethodReference>()?.toString() ==
             "$hooks->openStartPageSettingsFromHomepage(Ljava/lang/Object;)V" &&
-            gear.instructions[1].opcode == Opcode.RETURN_VOID)
+            gear.instructions[1].opcode == Opcode.RETURN_VOID) {
+            "Unsupported SBrowserX hook for Samsung Quick Access settings."
+        }
         gear.removeInstruction(1)
         gear.removeInstruction(0)
 
@@ -139,14 +142,24 @@ val restoreOriginalSamsungHomepage = bytecodePatch(
             nop
         """.trimIndent())
 
-        val startup = mutableClassDefBy(hooks).methods.single { method ->
-            method.implementation?.instructions?.any {
-                it.getReference<MethodReference>()?.toString() == "$prefs->getStartPageStartupMode($context)$string"
-            } == true
+        val hookMethods = mutableClassDefBy(hooks).methods
+        fun hookReadingPreference(name: String, returnType: String): MutableMethod {
+            val reference = "$prefs->$name($context)$returnType"
+            return hookMethods.singleOrNull { method ->
+                method.implementation?.instructions?.any {
+                    it.getReference<MethodReference>()?.toString() == reference
+                } == true
+            } ?: error("Could not uniquely locate the SBrowserX $name hook.")
         }
-        check(startup.redirectCalls(prefs, "getStartPageStartupMode", "startupMode") == 1)
-        check(startup.redirectCalls(prefs, "isStartPageEnabled", "usesSBrowserX") == 1)
-        check(method(hooks, "tryAddCurrentPageToStartPage", "Z", "Ljava/lang/Object;")
-            .redirectCalls(prefs, "isStartPageEnabled", "usesSBrowserX") == 1)
+
+        // SBrowserX 1.4.3 moved the clean-tab decision out of the homepage migration callback.
+        hookReadingPreference("getStartPageStartupMode", string)
+            .redirectPreferenceCall("getStartPageStartupMode", "startupMode")
+        hookReadingPreference("isStartPageDefaultApplied", "Z")
+            .redirectPreferenceCall("isStartPageEnabled", "usesSBrowserX")
+        method(hooks, "tryAddCurrentPageToStartPage", "Z", "Ljava/lang/Object;")
+            .redirectPreferenceCall("isStartPageEnabled", "usesSBrowserX")
+        hookMethods.singleOrNull { it.name == "shouldHideStockQuickAccessInSearchWindow" }
+            ?.redirectPreferenceCall("isStartPageEnabled", "usesSBrowserX")
     }
 }

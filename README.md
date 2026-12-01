@@ -16,7 +16,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | YouTube | [Playlist Search & Date Filter](youtube/playlist-date-filter), dont date d’ajout pour « À regarder plus tard » | 21.30.216, 21.47.483 |
 | YouTube | [Traduction automatique des sous-titres 0.4.0](youtube/auto-translated-captions/) | 21.16.256 et 21.46.522 testées par patching |
 | YouTube | Sous-titres arrondis | 21.20.405, 21.44.528, 21.45.82, 21.46.522, 21.47.483 |
-| Samsung Internet | [Local Website Blocker](samsung-internet/) et [Restore Original Samsung Homepage](samsung-internet/homepage/) | 31.0.2.41, testés ensemble avec SBrowserX 1.4.1 |
+| Samsung Internet | [Local Website Blocker](samsung-internet/) et [Restore Original Samsung Homepage](samsung-internet/homepage/) | 31.0.2.41, testés ensemble avec SBrowserX 1.4.1 à 1.4.3 |
 | Firefox | [Blocage local de sites 0.1.3](firefox/) | 159.0, 160.0, 160.0.1 |
 | Discord | [Masquage des utilisateurs bloqués ou ignorés](discord/) | 351.11 - Stable |
 
@@ -37,7 +37,7 @@ Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.gi
 - **X**. Ajoute la source officielle **Piko 3.12.0-dev.6** et le bundle **Nesquik's patches**. Dans le même patching, sélectionne le patch officiel **NewX: Filter posts by keyword**, puis les patchs Nesquik souhaités. Leurs réglages apparaissent sous **Piko → Contenu** sur l'APK généré. Tu peux laisser la liste officielle vide et remplir le filtre avancé. Pour reproduire la configuration testée, laisse **NewX: Show sensitive media** décoché.
 - **Reddit**. Garde la source officielle Morphe et sélectionne au moins un patch qui installe ses réglages, par exemple **Hide navigation buttons**, avec les patchs personnalisés. Sur **2026.48.0**, actualise la source Nesquik’s patches en **0.4.8** et utilise **Morphe Patches 2.4.0**.
 - **YouTube**. Sur **21.30.216**, les deux patchs Ask/Gemini ont été appliqués avec **Ask flyout menu** et **Hide video action buttons** de Morphe Patches **2.1.0-dev.8**. Sur **21.46.522**, la traduction et la variante correspondante des sous-titres arrondis ont été appliquées ensemble.
-- **Samsung Internet 31.0.2.41**. Dans le même patching, garde **SBrowserX Settings, Extensions & Privacy Core** de SBrowserX **1.4.1** et coche **Restore Original Samsung Homepage** dans Nesquik’s patches **0.4.15**. Les choix apparaissent dans **Paramètres → Page d’accueil**.
+- **Samsung Internet 31.0.2.41**. Dans le même patching, garde **SBrowserX Settings, Extensions & Privacy Core** de SBrowserX **1.4.1 à 1.4.3** et coche **Restore Original Samsung Homepage** dans Nesquik’s patches **0.4.18**. Les choix apparaissent dans **Paramètres → Page d’accueil**.
 - **Firefox**. Configure la liste des sites à bloquer dans les options de **Firefox - Local Website Blocker** avant de lancer le patching. Sur Firefox 160.0.1, utilise la préversion Heval 3.1.0-dev.1 pour combiner les deux sources.
 - **Discord**. Ajoute la source officielle [Venus Patches](https://github.com/VenusIsJaded/Venus-Patches) et sélectionne **Venus settings** avec **! Hide blocked or ignored users**. La combinaison a été testée avec Venus **1.21.1**.
 

@@ -97,9 +97,36 @@ public final class VerifyDex {
                         && refersTo(method(layout, "initializeIfNeeded"), "syncOnQuickAccessView"),
                 "Samsung's native layout and SBrowserX hook must both remain present");
         require(classes.containsKey(SBROWSERX + "SBrowserXNativeStartPageView;"), "No SBrowserX overlay");
+        verifyStartupHooks(classes.get(SBROWSERX + "SBrowserXHooks;"));
         DexPool.writeTo(helperDex, new ImmutableDexFile(opcodes, helperClasses));
         System.out.printf("DEX: %d files, %d unique classes, %d modified or added methods analyzed.%n",
                 providers.size(), classes.size(), checked);
+    }
+
+    private static void verifyStartupHooks(ClassDef hooks) {
+        String context = "(Landroid/content/Context;)";
+        String prefs = SBROWSERX + "SBrowserXPrefs;->";
+        String homepage = RUNTIME + "Homepage;->";
+        int migrationHooks = 0;
+        int startupHooks = 0;
+        for (Method method : hooks.getMethods()) {
+            if (method.getImplementation() == null) continue;
+            require(!refersTo(method, prefs + "getStartPageStartupMode" + context),
+                    "Unpatched startup-mode lookup: " + method);
+            if (refersTo(method, homepage + "startupMode" + context)) startupHooks++;
+            if (refersTo(method, prefs + "isStartPageDefaultApplied" + context)) {
+                migrationHooks++;
+                require(refersTo(method, homepage + "usesSBrowserX" + context),
+                        "Homepage migration must honor the selected homepage");
+                require(!refersTo(method, prefs + "isStartPageEnabled" + context),
+                        "Homepage migration bypasses the selected homepage");
+            }
+            if (method.getName().equals("shouldHideStockQuickAccessInSearchWindow")) {
+                require(refersTo(method, homepage + "usesSBrowserX" + context),
+                        "SBrowserX search hiding must honor the selected homepage");
+            }
+        }
+        require(migrationHooks == 1 && startupHooks == 1, "Missing or ambiguous startup hooks");
     }
 
     private static Method method(ClassDef clazz, String name) {
