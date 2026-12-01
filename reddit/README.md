@@ -27,6 +27,8 @@ Dans **Réglages Morphe → Filtres de contenu → Publications masquées**, con
 
 Les quatre patchs ont été appliqués à l’APKM **2026.48.0** avec Morphe Desktop **2.4.0**, les patchs officiels activés par défaut et la validation des fingerprints. Les tests inspectent les DEX reconstruits et vérifient le filtrage par identifiant, la coexistence des filtres et la lecture du format TXT.
 
+Sur Android 35 émulé, un test ART sur des publications de test a vérifié la ligne native et son icône, le filtrage d’un seul des deux posts de même titre dans un fil déjà chargé, la déduplication et la persistance après relance du processus avec les préférences Android. Le parcours visuel depuis les trois points, les écrans de Reddit et la vérification de Morphe Manager sur téléphone restent à valider.
+
 Le [rapport de la version 2026.47.0](RAPPORT.md) décrit le portage précédent.
 
 ## Sources et reproduction
