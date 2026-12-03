@@ -30,6 +30,7 @@ public final class AskNative {
     private static volatile long directTime;
     private static String currentDirectVideo;
     private static volatile Class<?> access;
+    private static final ThreadLocal<Boolean> directOpen = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> directShow = new ThreadLocal<>();
     private static final ThreadLocal<String> directPanelVideo = new ThreadLocal<>();
     static volatile byte[] genuineVisual;
@@ -603,7 +604,7 @@ public final class AskNative {
                 if(popup!=null)Class.forName(OFFICIAL+"$MenuAccess").getMethod("patch_dismissPopup").invoke(popup);
             }catch(Exception ignored){}
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                try{playerKeyboardRequested=false;directFullscreen=false;directVideo=id;directTime=SystemClock.uptimeMillis();open.invoke(null,id);}
+                try{openDirect(open, id, false, false);}
                 catch(Exception e){Log.e("AskNative","Native menu opening failed",e);}
             },150);
             return true;
@@ -912,8 +913,7 @@ public final class AskNative {
             // Finish native tap callbacks before opening the engagement panel.
             new Handler(Looper.getMainLooper()).post(() -> {
                 try {
-                    playerKeyboardRequested=!fullscreen; directFullscreen=fullscreen; directVideo = id; directTime = SystemClock.uptimeMillis();
-                    open.invoke(null, id);
+                    openDirect(open, id, fullscreen, !fullscreen);
                 } catch (Exception ex) { Log.e("AskNative", "Official Ask opening failed", ex); }
             });
             return noop;
@@ -922,7 +922,39 @@ public final class AskNative {
             return command; // Own marker has no executable endpoint, never invokes Share.
         }
     }
-    /** Official showAskPanel hook, after pending-summary fields are assigned. */
+    private static void openDirect(Method open, String id, boolean fullscreen, boolean keyboard)
+            throws ReflectiveOperationException {
+        playerKeyboardRequested = keyboard;
+        directFullscreen = fullscreen;
+        directVideo = id;
+        directTime = SystemClock.uptimeMillis();
+        directOpen.set(true);
+        try {
+            open.invoke(null, id);
+        } finally {
+            directOpen.remove();
+        }
+    }
+
+    public static boolean isDirectOpen() {
+        return Boolean.TRUE.equals(directOpen.get());
+    }
+
+    /** Carry the click's intent to the official background task that may fetch a standalone summary. */
+    public static Runnable wrapAskBackground(Runnable task) {
+        if (!isDirectOpen()) return task;
+        return () -> {
+            boolean alreadyDirect = isDirectOpen();
+            directOpen.set(true);
+            try {
+                task.run();
+            } finally {
+                if (!alreadyDirect) directOpen.remove();
+            }
+        };
+    }
+
+    /** Official showAskPanel entry hook, before the video ID register is reused. */
     public static void beginShow(String id) {
         boolean direct = id.equals(directVideo) && SystemClock.uptimeMillis() - directTime <= 15000;
         currentDirectVideo = direct ? id : null;

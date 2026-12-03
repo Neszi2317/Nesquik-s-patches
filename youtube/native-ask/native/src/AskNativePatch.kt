@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -17,6 +18,25 @@ import com.android.tools.smali.dexlib2.iface.reference.*
 
 private const val HELPER = "Lapp/neszi/asknative/AskNative;"
 private const val OFFICIAL = "Lapp/morphe/extension/youtube/patches/ask/AskFlyoutMenuPatch;"
+private const val COMMAND_EXECUTOR = "Lapp/morphe/extension/youtube/patches/ask/AskFlyoutMenuPatch\$CommandExecutorAccess;"
+private const val PANEL_REQUEST = "Lapp/morphe/extension/youtube/patches/ask/AskPanelRequest;"
+
+private fun panelCommandRegister(instruction: Instruction): Int? {
+    val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (method.returnType != "V" || method.parameterTypes.map(CharSequence::toString) != listOf("[B")) return null
+
+    // Morphe 2.5.0-dev.9 moved the interface invocation into a shared helper.
+    val isHelper = method.definingClass == OFFICIAL && method.name == "executePanelCommand"
+    val isInline = method.definingClass == COMMAND_EXECUTOR && method.name == "patch_executeCommand"
+    return when (instruction.opcode) {
+        Opcode.INVOKE_STATIC -> (instruction as FiveRegisterInstruction).takeIf { isHelper }?.registerC
+        Opcode.INVOKE_STATIC_RANGE -> (instruction as RegisterRangeInstruction).takeIf { isHelper }?.startRegister
+        Opcode.INVOKE_INTERFACE -> (instruction as FiveRegisterInstruction).takeIf { isInline }?.registerD
+        Opcode.INVOKE_INTERFACE_RANGE -> (instruction as RegisterRangeInstruction).takeIf { isInline }?.startRegister?.plus(1)
+        else -> null
+    }
+}
+
 private object WatchResponse : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/util/List;",
@@ -52,7 +72,10 @@ val askNativeAction = bytecodePatch(
         val official = runCatching { mutableClassDefBy(OFFICIAL) }.getOrElse {
             throw PatchException("Select official Ask flyout menu together with this add-on.")
         }
-        if (official.methods.none { it.name == "openAskPanel" }) throw PatchException("Official Ask opening bridge missing")
+        val open = official.methods.singleOrNull {
+            it.name == "openAskPanel" && it.parameterTypes == listOf("Ljava/lang/String;") &&
+                it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags)
+        } ?: throw PatchException("Official Ask opening bridge missing")
         // Official addMenuItem is called at feed/history sites only. Hook the resolved
         // native presentation methods themselves so watch-page callers are covered too.
         val menuTargets = linkedMapOf<String, MethodReference>()
@@ -120,33 +143,70 @@ val askNativeAction = bytecodePatch(
             if(exits.isEmpty())throw PatchException("Native action layout converter has no return")
             java.util.logging.Logger.getLogger("AskNative").info("0.8.2 post-layout hooks: ${exits.size}")
         }
-        val show = official.methods.single { it.name == "showAskPanel" }
-        val instructions = show.implementation!!.instructions.toList()
-        val before = instructions.indexOfFirst {
-            it.opcode == Opcode.SPUT_BOOLEAN && (it as? ReferenceInstruction)?.reference.toString().contains("->isExecutingOwnCommand:")
-        }
-        if(before < 0) throw PatchException("Unsupported official Ask show method; refusing unsafe summary override")
-        show.addInstruction(before,"invoke-static {}, $HELPER->beforeShow()V")
+        val show = official.methods.singleOrNull {
+            it.name == "showAskPanel" && it.parameterTypes == listOf("Ljava/lang/String;") &&
+                it.returnType == "V" && AccessFlags.STATIC.isSet(it.accessFlags)
+        } ?: throw PatchException("Unsupported official Ask show method")
+        val instructions = show.implementation?.instructions.orEmpty()
+        val (panelExecute, panelBytes) = instructions.mapIndexedNotNull { index, instruction ->
+            panelCommandRegister(instruction)?.let { register -> index to register }
+        }.singleOrNull() ?: throw PatchException("Expected one official panel command call in showAskPanel")
+
+        // The official summary fields have been set here. Keep this hook in
+        // showAskPanel: the newer helper also executes other commands.
+        val execute = instructions[panelExecute]
+        show.replaceInstruction(panelExecute, "invoke-static {}, $HELPER->beforeShow()V")
+        show.addInstructions(panelExecute + 1, """
+            invoke-static/range { v$panelBytes .. v$panelBytes }, $HELPER->adaptPanelCommand([B)[B
+            move-result-object v$panelBytes
+        """)
+        show.addInstruction(panelExecute + 3, execute)
+        show.addInstruction(panelExecute + 4, "invoke-static {}, $HELPER->afterPanelOpened()V")
         // Capture String at method ENTRY: R8 reuses p0 as Panel after build().
         show.addInstruction(0,"invoke-static/range { p0 .. p0 }, $HELPER->beginShow(Ljava/lang/String;)V")
 
-        val panelExecute=show.implementation!!.instructions.indexOfFirst {
-            it.opcode==Opcode.INVOKE_INTERFACE && (it as? ReferenceInstruction)?.reference.toString().contains("->patch_executeCommand([B)V")
+        // Newer Morphe can fetch a standalone summary when no chat panel is
+        // available. Keep that fallback for the official menu, where it is requested.
+        val fetchAnswer = mutableClassDefByOrNull(PANEL_REQUEST)?.methods?.singleOrNull {
+            it.name == "fetchAnswer" && it.parameterTypes == listOf("Ljava/lang/String;") &&
+                it.returnType == "[B" && AccessFlags.STATIC.isSet(it.accessFlags)
         }
-        if(panelExecute<0) throw PatchException("Official panel command executor call missing")
-        val panelBytes=show.getInstruction<FiveRegisterInstruction>(panelExecute).registerD
-        show.addInstruction(panelExecute + 1, "invoke-static {}, $HELPER->afterPanelOpened()V")
+        if (fetchAnswer != null) {
+            val backgroundCall = "Lapp/morphe/extension/shared/Utils;->runOnBackgroundThread(Ljava/lang/Runnable;)V"
+            val openCode = open.implementation?.instructions.orEmpty()
+            val schedule = openCode.indices.singleOrNull {
+                (openCode[it] as? ReferenceInstruction)?.reference.toString() == backgroundCall
+            } ?: throw PatchException("Expected one official Ask background task")
+            val submit = openCode[schedule]
+            val runnable = when (submit.opcode) {
+                Opcode.INVOKE_STATIC -> (submit as FiveRegisterInstruction).registerC
+                Opcode.INVOKE_STATIC_RANGE -> (submit as RegisterRangeInstruction).startRegister
+                else -> throw PatchException("Unsupported official Ask background task")
+            }
+            if ((fetchAnswer.implementation?.registerCount ?: 0) < 2) {
+                throw PatchException("Missing scratch register for the official Ask summary fallback")
+            }
+            open.replaceInstruction(schedule,
+                "invoke-static/range { v$runnable .. v$runnable }, $HELPER->wrapAskBackground(Ljava/lang/Runnable;)Ljava/lang/Runnable;")
+            open.addInstruction(schedule + 1, "move-result-object v$runnable")
+            open.addInstruction(schedule + 2, submit)
+            fetchAnswer.addInstructionsWithLabels(0, """
+                invoke-static {}, $HELPER->isDirectOpen()Z
+                move-result v0
+                if-eqz v0, :fetch_summary
+                const/4 v0, 0x0
+                return-object v0
+                :fetch_summary
+                nop
+            """)
+        }
+
         // When Morphe tracks panel navigation, also disarm on an in-place switch.
         val tracker = runCatching { mutableClassDefBy("Lapp/morphe/extension/youtube/shared/EngagementPanel;") }.getOrNull()
         tracker?.methods?.filter { it.name in setOf("open", "close") && it.parameterTypes == listOf("Ljava/lang/String;") }?.forEach {
             val callback = if (it.name == "open") "onPanelOpen" else "onPanelClose"
             it.addInstruction(0, "invoke-static/range { p0 .. p0 }, $HELPER->$callback(Ljava/lang/String;)V")
         }
-        show.addInstructions(panelExecute,"""
-            invoke-static/range { v$panelBytes .. v$panelBytes }, $HELPER->adaptPanelCommand([B)[B
-            move-result-object v$panelBytes
-        """)
-
         WatchResponse.let {
             it.clearMatch()
             val index=it.instructionMatches[5].index

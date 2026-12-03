@@ -11,8 +11,13 @@ public class AskFlyoutMenuPatch {
  private static Long pendingSuggestionSelectionId;
  public static String opened;
  public static CommandExecutorAccess executor;
+ public static Runnable backgroundTask;
+ public static boolean fetchedSummary;
  public static void setCommandExecutor(CommandExecutorAccess e){executor=e;}
- private static void openAskPanel(String id){showAskPanel(id);}
+ public static void scheduleBackground(){
+  backgroundTask=AskNative.wrapAskBackground(()->fetchedSummary=!AskNative.isDirectOpen());
+ }
+ private static void openAskPanel(String id){scheduleBackground();showAskPanel(id);}
  public static void showAskPanel(String id){
   AskNative.beginShow(id);
   opened=id;pendingWelcomeToken="welcome";pendingSummarizeToken="summary";pendingSuggestionSelectionId=42L;

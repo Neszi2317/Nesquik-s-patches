@@ -17,6 +17,11 @@ public class RouteTest {
   check(noop.b.length==0,"own command consumed");check(id.equals(AskFlyoutMenuPatch.opened),"current video used");
   check(AskFlyoutMenuPatch.executor==executor&&calls[0]==1,"official executor reused");
   check(!AskFlyoutMenuPatch.autoSummary(),"direct opening has no auto-summary");
+  check(!AskNative.isDirectOpen(),"direct marker cleared when returning from the official opening");
+  AskFlyoutMenuPatch.backgroundTask.run();
+  check(!AskFlyoutMenuPatch.fetchedSummary&&!AskNative.isDirectOpen(),"direct background task skips fallback and clears marker");
+  AskFlyoutMenuPatch.scheduleBackground();AskFlyoutMenuPatch.backgroundTask.run();
+  check(AskFlyoutMenuPatch.fetchedSummary,"official background task keeps summary fallback for that video");
   AskFlyoutMenuPatch.showAskPanel(id);check(AskFlyoutMenuPatch.autoSummary(),"ordinary flyout keeps auto-summary, even same video");
   Message invalid=new Message(AskNative.field(AskNative.MARKER,AskNative.utf8(AskNative.PREFIX+"bad")));
   check(((Message)AskNative.route(invalid,executor)).b.length==0&&calls[0]==2,"invalid marker consumed without opening");

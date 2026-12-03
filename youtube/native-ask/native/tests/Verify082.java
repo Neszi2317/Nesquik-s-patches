@@ -45,12 +45,19 @@ public class Verify082 {
      int adapt=-1,call=-1,before=-1;
      for(int i=0;i<ins.size();i++){
       if(ref(ins.get(i)).contains("->adaptPanelCommand([B)[B"))adapt=i;
-      if(ref(ins.get(i)).contains("->patch_executeCommand([B)V"))call=i;
+      if(ref(ins.get(i)).contains("->patch_executeCommand([B)V")||ref(ins.get(i)).contains("->executePanelCommand([B)V"))call=i;
       if(ref(ins.get(i)).contains("->beforeShow()V"))before=i;
      }
-     if(!(before>=0&&adapt>before&&call==adapt+2))throw new AssertionError("panel hook order");
+     if(!(before>=0&&adapt==before+1&&call==adapt+2&&ref(ins.get(call+1)).contains("->afterPanelOpened()V")))throw new AssertionError("panel hook order");
      int r=((RegisterRangeInstruction)ins.get(adapt)).getStartRegister();
-     if(((OneRegisterInstruction)ins.get(adapt+1)).getRegisterA()!=r||((FiveRegisterInstruction)ins.get(call)).getRegisterD()!=r)throw new AssertionError("byte-array register");
+     int argument=switch(ins.get(call).getOpcode()) {
+      case INVOKE_STATIC -> ((FiveRegisterInstruction)ins.get(call)).getRegisterC();
+      case INVOKE_STATIC_RANGE -> ((RegisterRangeInstruction)ins.get(call)).getStartRegister();
+      case INVOKE_INTERFACE -> ((FiveRegisterInstruction)ins.get(call)).getRegisterD();
+      case INVOKE_INTERFACE_RANGE -> ((RegisterRangeInstruction)ins.get(call)).getStartRegister()+1;
+      default -> throw new AssertionError("unexpected panel call opcode");
+     };
+     if(((OneRegisterInstruction)ins.get(adapt+1)).getRegisterA()!=r||argument!=r)throw new AssertionError("byte-array register");
      panel=true;System.out.println("PASS native panel command hook order and byte[] register v"+r);
     }
     if((m.getName().equals("parseFrom")||m.getName().equals("parsePartialFrom"))&&ins.stream().anyMatch(i->ref(i).contains("->transformParsed")))for(int i=0;i<ins.size();i++)if(ins.get(i).getOpcode()==Opcode.RETURN_OBJECT){

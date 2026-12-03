@@ -9,7 +9,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
-| YouTube | Ask Native Action Bar 0.8.5 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |
+| YouTube | Ask Native Action Bar 0.8.6 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |
 | YouTube | [Ask Flyout Menu – Shorts Support](youtube/ask-flyout-shorts/), expérimental | 21.30.216, 21.46.522, 21.47.483 |
 | YouTube | Bouton Gemini dans la description, expérimental | 21.30.216 |
 | YouTube | Recherche dans les playlists, expérimentale | 21.16.256 |
@@ -31,6 +31,7 @@ La version expérimentale de Gemini dans la description restaure un bouton déj�
 Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.githubusercontent.com/Neszi2317/Nesquik-s-patches/refs/heads/main/patches-bundle.json). Tu peux aussi [télécharger le MPP depuis la dernière release](https://github.com/Neszi2317/Nesquik-s-patches/releases/latest) et l’ajouter depuis ton appareil.
 
 - **Résumé des Shorts**. Dans Nesquik’s patches **0.4.17**, coche **Ask Flyout Menu – Shorts Support** avec le patch officiel **Ask flyout menu**. Après installation, active l’option Ask dans les paramètres Morphe, rubrique **Flux**.
+- **Bouton Ask sous le lecteur sur YouTube 21.47.483**. Dans Nesquik’s patches **0.4.20**, coche **ZZ Ask native action button** avec **Ask flyout menu** de Morphe. Le patching a été vérifié avec Morphe Patches **2.5.0-dev.11** et **2.5.0-dev.5**.
 - **YouTube 21.30.216**. Pour le filtre par période, sélectionne **Playlist search** dans Morphe 2.4.0-dev.9 et **YouTube: Playlist Search & Date Filter** dans Nesquik’s patches. Les deux utilisent la même loupe et la même boîte de dialogue.
 - **YouTube 21.47.483**. Avec Morphe 2.4.0-dev.12, sélectionne **Playlist search**. Dans Nesquik’s patches 0.4.7, sélectionne **YouTube: Playlist Search & Date Filter (21.47.483)** et **Rounded YouTube Captions (21.47.483)**.
 
