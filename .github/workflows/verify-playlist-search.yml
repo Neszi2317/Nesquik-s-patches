@@ -1,0 +1,38 @@
+name: Verify YouTube playlist search
+on:
+  push:
+    branches:
+      - checks/youtube-playlist-search-2147483
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch module toolchain
+        run: |
+          python3 tools/fetch-toolchain.py .toolchain \
+            morphe.jar r8.jar android.jar kotlin-reflect.jar kotlin-coroutines.jar \
+            kotlin-compiler-embeddable-2.4.jar kotlin-stdlib-2.4.jar \
+            kotlin-script-runtime-2.4.jar annotations.jar json.jar official-playlist.mpp dex-tools.zip
+      - name: Build module and verify its catalog and host tests
+        run: |
+          youtube/playlist-date-filter/build.sh .toolchain dist/YouTube-Playlist-Search-Date-Filter-0.2.4.mpp
+          youtube/playlist-date-filter/tests/host.sh .toolchain
+          javac -cp .toolchain/morphe.jar -d "$RUNNER_TEMP" youtube/playlist-date-filter/tests/VerifyApk.java
+          java -jar .toolchain/morphe.jar list-patches --with-packages --with-versions \
+            --patches dist/YouTube-Playlist-Search-Date-Filter-0.2.4.mpp | tee dist/patches-list.txt
+          grep -F 'YouTube: Playlist Search & Date Filter (21.47.483)' dist/patches-list.txt
+          (cd dist && sha256sum ./*.mpp > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Playlist-Search-Date-Filter-0.2.4
+          path: dist/
+          if-no-files-found: error
