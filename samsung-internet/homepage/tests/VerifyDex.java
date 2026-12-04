@@ -90,7 +90,8 @@ public final class VerifyDex {
         var fragment = classes.get(SAMSUNG + "settings/homepage/HomePagePreferenceFragment;");
         var gear = method(fragment, "showHomePageSettings");
         require(refersTo(gear, "QuickAccessPreferenceFragment")
-                        && !refersTo(gear, "openStartPageSettingsFromHomepage"),
+                        && !refersTo(gear, "openStartPageSettingsFromHomepage")
+                        && !refersTo(gear, "tryOpenStartPageSettingsFromDialog"),
                 "Samsung settings gear must open QuickAccessPreferenceFragment");
         var layout = classes.get(SAMSUNG + "quickaccess/ui/page/QuickAccessPageView;");
         require(refersTo(method(layout, "initializeIfNeeded"), "QuickAccessMainLayoutFactoryImpl")

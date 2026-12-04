@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -61,7 +62,7 @@ private fun MutableMethod.redirectPreferenceCall(sourceName: String, targetName:
 @Suppress("unused")
 val restoreOriginalSamsungHomepage = bytecodePatch(
     name = "Restore Original Samsung Homepage",
-    description = "Adds Samsung Quick Access alongside SBrowserX Start Page and Custom page. Requires the Settings, Extensions & Privacy Core of SBrowserX 1.4.1–1.4.3.",
+    description = "Adds Samsung Quick Access alongside SBrowserX Start Page and Custom page. Requires the Settings, Extensions & Privacy Core of SBrowserX 1.4.1–1.4.8.",
     default = false,
 ) {
     compatibleWith(Compatibility(name = "Samsung Internet", packageName = "com.sec.android.app.sbrowser",
@@ -76,16 +77,31 @@ val restoreOriginalSamsungHomepage = bytecodePatch(
         val reload = method(quickAccess, "reload", "V")
         check(reload.implementation!!.instructions.count {
             it.getReference<MethodReference>()?.toString() == "$overlay->syncOnQuickAccessView($group)V"
-        } == 1) { "Unsupported SBrowserX Quick Access hook. Use SBrowserX 1.4.1–1.4.3." }
+        } == 1) { "Unsupported SBrowserX Quick Access hook. Use SBrowserX 1.4.1–1.4.8." }
 
         val gear = method(fragment, "showHomePageSettings", "V", "Landroid/os/Bundle;").implementation!!
-        check(gear.instructions[0].getReference<MethodReference>()?.toString() ==
-            "$hooks->openStartPageSettingsFromHomepage(Ljava/lang/Object;)V" &&
-            gear.instructions[1].opcode == Opcode.RETURN_VOID) {
+        val gearInstructions = gear.instructions
+        val dispatch = gearInstructions.firstOrNull()?.getReference<MethodReference>()?.toString()
+        val stockEntry = when (dispatch) {
+            "$hooks->openStartPageSettingsFromHomepage(Ljava/lang/Object;)V" ->
+                2.takeIf { gearInstructions.getOrNull(1)?.opcode == Opcode.RETURN_VOID }
+
+            "$hooks->tryOpenStartPageSettingsFromDialog(Ljava/lang/Object;)Z" -> {
+                val branch = gearInstructions.getOrNull(2) as? BuilderInstruction21t
+                4.takeIf {
+                    gearInstructions.getOrNull(1)?.opcode == Opcode.MOVE_RESULT &&
+                        branch?.opcode == Opcode.IF_EQZ && branch.target.location.index == 4 &&
+                        gearInstructions.getOrNull(3)?.opcode == Opcode.RETURN_VOID
+                }
+            }
+
+            else -> null
+        }
+        check(stockEntry != null && gearInstructions.size > stockEntry) {
             "Unsupported SBrowserX hook for Samsung Quick Access settings."
         }
-        gear.removeInstruction(1)
-        gear.removeInstruction(0)
+        // Samsung's gear falls through to the stock fragment. The separate SBrowserX row has its own gear.
+        for (index in stockEntry - 1 downTo 0) gear.removeInstruction(index)
 
         method(radio, "<init>", "V", context, string, string, "Ljava/lang/Class;").addInstructions(0, """
             invoke-static/range {p1 .. p4}, $runtime->radioTitle($context$string${string}Ljava/lang/Class;)$string

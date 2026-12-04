@@ -1,6 +1,6 @@
 # Restore Original Samsung Homepage
 
-Pour **Samsung Internet 31.0.2.41** et **SBrowserX 1.4.1 à 1.4.3**. Dans Morphe Manager, prends l’APK Samsung d’origine, sélectionne **SBrowserX Settings, Extensions & Privacy Core** dans la source SBrowserX et **Restore Original Samsung Homepage** dans Nesquik’s patches 0.4.18. Le **Local Website Blocker** est compatible avec cette sélection.
+Pour **Samsung Internet 31.0.2.41** et **SBrowserX 1.4.1 à 1.4.8**. Dans Morphe Manager, prends l’APK Samsung d’origine, sélectionne **SBrowserX Settings, Extensions & Privacy Core** dans la source SBrowserX et **Restore Original Samsung Homepage** dans Nesquik’s patches 0.4.23. Le **Local Website Blocker** est compatible avec cette sélection.
 
 Dans **Paramètres → Page d’accueil**, tu peux choisir les modes suivants.
 
@@ -22,13 +22,17 @@ Les protections SBrowserX restent actives avec l’accueil Samsung. Cela inclut 
 
 SBrowserX 1.4.3 a déplacé l’ouverture d’un onglet d’accueil au démarrage vers un autre hook. La version 0.1.1 cible séparément le choix du mode de démarrage et la migration de l’accueil. Les deux opérations respectent le choix entre Samsung, SBrowserX et une URL personnalisée.
 
+Depuis SBrowserX 1.4.5, le bouton d’engrenage Samsung passe par un branchement conditionnel. La version 0.1.2 reconnaît les deux formes du branchement et remet en service le fragment Quick Access de Samsung. L’option SBrowserX conserve son propre bouton de réglages.
+
 ## Compilation et tests
 
 ```sh
-samsung-internet/homepage/build.sh .toolchain /tmp/Restore-Original-Samsung-Homepage-0.1.1.mpp
+samsung-internet/homepage/build.sh .toolchain /tmp/Restore-Original-Samsung-Homepage-0.1.2.mpp
 samsung-internet/homepage/tests/check.sh .toolchain /chemin/vers/sbrowser-patche.apk
 ```
 
 Le module chargeable par Morphe contient le code du patch et son extension DEX. Le dossier `stubs` est utilisé uniquement pour compiler l’extension. Le script de test analyse le DEX assemblé, vérifie les références aux classes stock et exécute le code extrait dans une JVM avec des doubles de test pour Android et les API du navigateur.
 
 Le correctif 0.1.1 a été appliqué à l’APK 31.0.2.41 avec les 16 patchs SBrowserX et le bloqueur. Les trois versions 1.4.1, 1.4.2 et 1.4.3 ont passé le patching et les tests DEX avec Morphe Patcher 2.7.0. La première version du patch a aussi passé le patching avec l’ordre inverse des bundles et le package Samsung d’origine. La sélection des trois modes, le retour à la vue Samsung, le bouton SBrowserX et le respect d’une URL personnalisée ont été testés avec les doubles. Le démarrage sur Android, le rendu réel, les interactions avec les raccourcis et la persistance après arrêt forcé restent à vérifier sur un Galaxy. Les extensions, Gemini, le traducteur, les favoris et la synchronisation restent disponibles au patching. Leur utilisation sur l’appareil reste à vérifier.
+
+Avec le correctif 0.1.2 et Morphe Desktop 2.6.3 (Patcher 2.8.2), l’APK Samsung Internet 31.0.2.41 a été reconstruit avec les 18 patchs sélectionnés sur SBrowserX 1.4.8, bloqueur local inclus. Les tests DEX et les scénarios d’accueil sur JVM sont passés. Le patching a également réussi avec SBrowserX 1.4.3.
