@@ -1,6 +1,6 @@
 # YouTube Playlist Search & Date Filter
 
-Version du module **0.2.4**.
+Version du module **0.2.4**, incluse dans **Nesquik’s patches 0.4.21**.
 
 ## Installation
 
