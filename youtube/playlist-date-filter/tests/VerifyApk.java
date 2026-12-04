@@ -1,4 +1,5 @@
 import com.android.apksig.ApkVerifier;
+import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -21,6 +22,8 @@ class VerifyApk {
     private static final String DATED = "Lapp/morphe/extension/youtube/patches/utils/requests/DatedPlaylistSearch";
     private static final String PICKER = "Lfr/nesquik/playlistdate/TakeoutPicker;";
     private static final String STORE = "Lfr/nesquik/playlistdate/WatchLaterDates;";
+    private static final String CUSTOM_DIALOG = "Lapp/morphe/extension/shared/ui/CustomDialog;";
+    private static final String THEME_UTILS = "Lapp/morphe/extension/shared/theme/ThemeUtils;";
 
     public static void main(String[] args) throws Exception {
         File apk = new File(args[0]);
@@ -74,7 +77,7 @@ class VerifyApk {
                             }
                             visibleSearchActions++;
                         }
-                        if (module && ref.getDefiningClass().equals("Lapp/morphe/extension/shared/ui/CustomDialog;")
+                        if (module && ref.getDefiningClass().equals(CUSTOM_DIALOG)
                                 && (ref.getName().equals("create") || ref.getName().equals("createButton"))) {
                             throw new AssertionError("Obsolete Morphe dialog API " + ref);
                         }
@@ -163,6 +166,8 @@ class VerifyApk {
     }
 
     private static void verifyMethod(Map<String, ClassDef> classes, MethodReference ref) {
+        boolean publicUiMethod = ref.getDefiningClass().equals(CUSTOM_DIALOG)
+                || ref.getDefiningClass().equals(THEME_UTILS);
         for (ClassDef cls = classes.get(ref.getDefiningClass()); cls != null; cls = classes.get(cls.getSuperclass())) {
             if ("Ljava/lang/Enum;".equals(cls.getSuperclass())
                     && ref.getName().equals("ordinal") && ref.getReturnType().equals("I")
@@ -170,7 +175,12 @@ class VerifyApk {
             for (var method : cls.getMethods()) {
                 if (method.getName().equals(ref.getName())
                         && method.getReturnType().equals(ref.getReturnType())
-                        && method.getParameterTypes().equals(ref.getParameterTypes())) return;
+                        && method.getParameterTypes().equals(ref.getParameterTypes())) {
+                    if (publicUiMethod && !AccessFlags.PUBLIC.isSet(method.getAccessFlags())) {
+                        throw new AssertionError("Inaccessible Morphe UI method " + ref);
+                    }
+                    return;
+                }
             }
         }
         throw new AssertionError("Missing method " + ref);

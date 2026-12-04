@@ -1,12 +1,12 @@
 # YouTube Playlist Search & Date Filter
 
-Version du module **0.2.4**, incluse dans **Nesquik’s patches 0.4.21**.
+Version du module **0.2.5**, incluse dans **Nesquik’s patches 0.4.22**.
 
 ## Installation
 
 1. Dans Morphe Manager, mets à jour la source « Nesquik’s patches ». Son [catalogue](https://raw.githubusercontent.com/Neszi2317/Nesquik-s-patches/refs/heads/main/patches-bundle.json) distribue le bundle de la collection.
 2. Sélectionne **Playlist search** dans Morphe Patches et la variante correspondante dans la source Nesquik. Pour une installation sans root, sélectionne également le support GmsCore selon ton installation habituelle.
-3. Sur **21.30.216**, utilise **YouTube: Playlist Search & Date Filter** avec [Morphe 2.4.0-dev.9](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.9). Sur **21.47.483**, utilise **YouTube: Playlist Search & Date Filter (21.47.483)** avec [Morphe 2.5.0-dev.11](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0-dev.11) ou [Morphe 2.4.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.12).
+3. Sur **21.30.216**, utilise **YouTube: Playlist Search & Date Filter** avec [Morphe 2.4.0-dev.9](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.9). Sur **21.47.483**, utilise **YouTube: Playlist Search & Date Filter (21.47.483)** avec [Morphe 2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0), [Morphe 2.5.0-dev.11](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0-dev.11) ou [Morphe 2.4.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.12).
 4. Ouvre une playlist et touche sa loupe Morphe, à côté de la recherche générale YouTube. Dans **Rechercher dans la playlist**, saisis un texte, une date ou les deux, puis touche **Rechercher**.
 5. Pour retrouver la recherche textuelle habituelle, ouvre la même boîte de dialogue, touche **Effacer les dates**, puis **Rechercher**. **Annuler** abandonne les changements de la boîte de dialogue.
 
@@ -41,7 +41,7 @@ Depuis la racine du dépôt avec un JDK 21 dans le PATH.
 
 ```sh
 python3 tools/fetch-toolchain.py .toolchain
-youtube/playlist-date-filter/build.sh .toolchain dist/YouTube-Playlist-Search-Date-Filter-0.2.4.mpp
+youtube/playlist-date-filter/build.sh .toolchain dist/YouTube-Playlist-Search-Date-Filter-0.2.5.mpp
 youtube/playlist-date-filter/tests/host.sh .toolchain
 tools/build-collection.sh 0.4.7 .toolchain
 ```

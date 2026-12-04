@@ -1,13 +1,18 @@
 package fr.nesquik.playlistdate;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.app.Dialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,7 +20,6 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
@@ -75,15 +79,32 @@ public final class PlaylistDateDialog {
                         return size() > MAX_REMEMBERED_PLAYLISTS;
                     }
                 });
-        var builder = new AlertDialog.Builder(activity, dialogTheme());
-        Context theme = builder.getContext();
+        var dialog = new Dialog(activity, dialogTheme());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(true);
+        Context theme = dialog.getContext();
+        int inset = dp(theme, 24);
+        var panel = new LinearLayout(theme);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(inset, dp(theme, 16), inset, inset);
+        panel.setBackground(CustomDialog.createRoundedBackground(28, ThemeUtils.getDialogBackgroundColor()));
+
+        var heading = label(theme, title);
+        heading.setTextSize(18);
+        heading.setTextColor(ThemeUtils.getDialogTitleColor());
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setGravity(Gravity.CENTER);
+        heading.setAccessibilityHeading(true);
+        var titleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleParams.bottomMargin = dp(theme, 16);
+        panel.addView(heading, titleParams);
+
         var content = new LinearLayout(theme);
         content.setOrientation(LinearLayout.VERTICAL);
-        int inset = dp(theme, 24);
-        content.setPadding(inset, dp(theme, 8), inset, 0);
-
-        var edit = new EditText(theme);
+        var edit = CustomDialog.createEditText(theme);
         edit.setHint(title);
+        edit.setHintTextColor(edit.getTextColors().withAlpha(179));
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
         content.addView(edit, new LinearLayout.LayoutParams(
@@ -96,34 +117,44 @@ public final class PlaylistDateDialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         var scroll = new ScrollView(theme);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.addView(content);
-        // Use the platform dialog since Morphe changed its CustomDialog API in 2.5.
-        AlertDialog dialog = builder
-                .setTitle(title)
-                .setView(scroll)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(phrase(locale, "Rechercher", "Search"), (ignored, which) -> {
-                    DateRange range = controls.dates;
-                    if (!range.isValid()) return;
-                    String query = edit.getText().toString().trim();
-                    filters.put(playlistId, new Filter(range, controls.byAddition));
-                    if (range.isEmpty()) {
-                        if (!query.isEmpty()) originalSearch.accept(query);
-                    } else {
-                        PlaylistDateResults.show(activity, locale, playlistId, query, range, controls.byAddition);
-                    }
-                })
-                .create();
+        panel.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        var cancel = secondaryButton(theme, theme.getString(android.R.string.cancel), dialog::dismiss);
+        controls.search = dialogButton(theme, phrase(locale, "Rechercher", "Search"), true, () -> {
+            DateRange range = controls.dates;
+            if (!range.isValid()) return;
+            String query = edit.getText().toString().trim();
+            filters.put(playlistId, new Filter(range, controls.byAddition));
+            dialog.dismiss();
+            if (range.isEmpty()) {
+                if (!query.isEmpty()) originalSearch.accept(query);
+            } else {
+                PlaylistDateResults.show(activity, locale, playlistId, query, range, controls.byAddition);
+            }
+        });
+        var actions = CustomDialog.createButtonRow(theme, cancel, controls.search);
+        var searchParams = (LinearLayout.LayoutParams) controls.search.getLayoutParams();
+        searchParams.weight = 1.35f;
+        panel.addView(actions);
+        controls.refresh();
+
+        dialog.setContentView(panel);
         Window window = dialog.getWindow();
         if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.CENTER);
+            int width = Math.round(theme.getResources().getDisplayMetrics().widthPixels * 0.90f);
+            window.setLayout(Math.min(width, dp(theme, 480)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            window.setWindowAnimations(android.R.style.Animation_Dialog);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE |
                     WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         edit.requestFocus();
         dialog.show();
-        controls.search = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        controls.refresh();
     }
 
     private static int dialogTheme() {
@@ -263,19 +294,28 @@ public final class PlaylistDateDialog {
     }
 
     static Button secondaryButton(Context context, String text, Runnable onClick) {
+        return dialogButton(context, text, false, onClick);
+    }
+
+    private static Button dialogButton(Context context, String text, boolean primary, Runnable onClick) {
         var button = new Button(context, null, 0);
         button.setText(text);
         button.setTextSize(14);
         button.setAllCaps(false);
         button.setSingleLine(true);
         button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         int padding = dp(context, 8);
         button.setPadding(padding, 0, padding, 0);
-        button.setTextColor(ThemeUtils.getCancelOrNeutralButtonTextColor());
-        button.setBackground(CustomDialog.createRoundedBackground(20,
-                ThemeUtils.getCancelOrNeutralButtonBackgroundColor()));
+        int foreground = primary ? ThemeUtils.getOkButtonTextColor()
+                : ThemeUtils.getCancelOrNeutralButtonTextColor();
+        int background = primary ? ThemeUtils.getOkButtonBackgroundColor()
+                : ThemeUtils.getCancelOrNeutralButtonBackgroundColor();
+        button.setTextColor(foreground);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(foreground).withAlpha(31),
+                CustomDialog.createRoundedBackground(20, background), null));
         button.setOnClickListener(view -> onClick.run());
         return button;
     }
