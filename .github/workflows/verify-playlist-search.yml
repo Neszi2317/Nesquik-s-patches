@@ -31,6 +31,14 @@ jobs:
             --patches dist/YouTube-Playlist-Search-Date-Filter-0.2.4.mpp | tee dist/patches-list.txt
           grep -F 'YouTube: Playlist Search & Date Filter (21.47.483)' dist/patches-list.txt
           (cd dist && sha256sum ./*.mpp > SHA256SUMS.txt)
+      - name: Verify build against Morphe 2.5.0-dev.11 extensions
+        run: |
+          cp -al .toolchain "$RUNNER_TEMP/toolchain-dev11"
+          rm "$RUNNER_TEMP/toolchain-dev11/official-playlist.mpp"
+          curl -fLsS --retry 2 'https://github.com/MorpheApp/morphe-patches/releases/download/v2.5.0-dev.11/patches-2.5.0-dev.11.mpp' \
+            -o "$RUNNER_TEMP/toolchain-dev11/official-playlist.mpp"
+          (cd "$RUNNER_TEMP/toolchain-dev11" && printf '%s  %s\n' 'cb50e72ef655d5330d03414cc3423646eaaeed3c005308bf92cfcbb0037f77c4' official-playlist.mpp | sha256sum --check)
+          youtube/playlist-date-filter/build.sh "$RUNNER_TEMP/toolchain-dev11" "$RUNNER_TEMP/dev11-build.mpp"
       - uses: actions/upload-artifact@v4
         with:
           name: Playlist-Search-Date-Filter-0.2.4
