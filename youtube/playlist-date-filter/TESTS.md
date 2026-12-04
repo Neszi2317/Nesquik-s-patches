@@ -1,5 +1,11 @@
 # Vérifications du filtre de dates
 
+## Version 0.2.4
+
+- Le vérificateur DEX contrôle la priorité d’affichage de la loupe pour **21.47.483** et l’absence d’appels aux anciennes méthodes de dialogue Morphe.
+- Sur **21.47.483** avec **Morphe Patches 2.5.0-dev.11**, vérifier la loupe avec le Galaxy S24 en portrait et avec la Tab S9 FE. Ouvrir **Vidéos « J’aime »** et lancer une recherche textuelle, puis une recherche avec dates.
+- Dans **À regarder plus tard**, vérifier la sélection **Date d’ajout**, le bouton d’import Takeout et la navigation des résultats. Vérifier également l’ouverture du dialogue sur la configuration historique **21.30.216 / Morphe 2.4.0-dev.9**.
+
 ## Version 0.2.3
 
 | APK YouTube | Morphe Patches | Vérification |
@@ -10,7 +16,7 @@
 
 Les 67 assertions JVM de la suite historique passent. Un second essai sur 21.47.483 a appliqué 130 patchs, dont les deux corrections, avec les réglages par défaut des sources et la recherche de playlist activée. Les résultats sur un compte privé et l’affichage sur la tablette restent à vérifier en utilisation réelle.
 
-Pour reproduire le test 21.47.483 avec le bundle complet, utilise le MPP officiel 2.4.0-dev.12.
+Pour reproduire le test historique 21.47.483 avec le bundle complet, utilise le MPP officiel 2.4.0-dev.12 et le vérificateur DEX du tag `v0.4.7`.
 
 ```sh
 java -jar .toolchain/morphe.jar patch --exclusive --validate --bytecode-mode FULL \
@@ -42,7 +48,9 @@ La version 0.2.1 rejetait l’import si le chargement complet de la playlist éc
 
 Le callback dédié aux éditions de playlists traite la réponse typée du serveur. Le filtre ne stocke aucun horodatage au moment où YouTube prépare la requête. Il choisit les entrées nouvellement ajoutées confirmées dans la réponse, rapproche chaque résultat de la vidéo demandée et conserve l’horodatage existant si le même identifiant d’entrée est rencontré de nouveau.
 
-## Reproduire
+## Reproduire la version 0.2.2
+
+Utilise le vérificateur DEX du tag `v0.4.6`.
 
 ```sh
 youtube/playlist-date-filter/tests/host.sh .toolchain

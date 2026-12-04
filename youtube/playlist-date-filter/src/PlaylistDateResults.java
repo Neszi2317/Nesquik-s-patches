@@ -3,6 +3,7 @@ package fr.nesquik.playlistdate;
 import static app.morphe.extension.shared.StringRef.str;
 import static fr.nesquik.playlistdate.PlaylistDateDialog.dp;
 import static fr.nesquik.playlistdate.PlaylistDateDialog.phrase;
+import static fr.nesquik.playlistdate.PlaylistDateDialog.secondaryButton;
 
 import android.app.Activity;
 import android.view.View;
@@ -56,10 +57,8 @@ final class PlaylistDateResults {
         bar.setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 8));
         status = PlaylistDateDialog.label(activity, text("Lecture de la playlist…", "Reading playlist…"));
         bar.addView(status);
-        previous = CustomDialog.createButton(activity, null, text("Précédent", "Previous"),
-                () -> changePage(-1), false, false);
-        next = CustomDialog.createButton(activity, null, text("Suivant", "Next"),
-                () -> changePage(1), false, false);
+        previous = secondaryButton(activity, text("Précédent", "Previous"), () -> changePage(-1));
+        next = secondaryButton(activity, text("Suivant", "Next"), () -> changePage(1));
         navigation = CustomDialog.createButtonRow(activity, previous, next);
         navigation.setVisibility(View.GONE);
         bar.addView(navigation);

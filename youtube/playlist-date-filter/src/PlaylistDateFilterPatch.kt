@@ -90,7 +90,23 @@ private fun playlistDateFilterPatch(
             throw PatchException("Select the official Morphe Playlist search patch ($officialVersion).")
         }
 
-        val method = mutableClassDefBy(OFFICIAL).methods.single { it.name == "showSearchDialog" }
+        val official = mutableClassDefBy(OFFICIAL)
+        if (version == "21.47.483") {
+            val addMenuItem = official.methods.single { it.name == "addSearchMenuItem" }
+            val menuInstructions = addMenuItem.implementation!!.instructions
+            val showAsActionIndex = menuInstructions.indices.singleOrNull { index ->
+                val call = menuInstructions[index] as? Instruction35c
+                val target = call?.reference as? MethodReference
+                call?.opcode == Opcode.INVOKE_INTERFACE && call.registerCount == 2 &&
+                    target?.definingClass == "Landroid/view/MenuItem;" &&
+                    target.name == "setShowAsAction" && target.parameterTypes.map(CharSequence::toString) == listOf("I")
+            } ?: throw PatchException("Could not locate the Playlist search button's action display policy.")
+            val call = menuInstructions[showAsActionIndex] as Instruction35c
+            addMenuItem.replaceInstruction(showAsActionIndex,
+                "invoke-static { v${call.registerC} }, $HELPER->keepSearchInActionBar(Landroid/view/MenuItem;)V")
+        }
+
+        val method = official.methods.single { it.name == "showSearchDialog" }
         val instructions = method.implementation!!.instructions
         val callIndex = instructions.indices.singleOrNull { index ->
             val call = instructions[index] as? Instruction35c

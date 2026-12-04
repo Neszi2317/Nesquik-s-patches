@@ -1,13 +1,14 @@
 package fr.nesquik.playlistdate;
 
-import static app.morphe.extension.shared.StringRef.str;
-
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
-import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -19,8 +20,6 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.text.InputType;
-import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -28,7 +27,6 @@ import app.morphe.extension.youtube.patches.utils.SearchDialog;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -52,12 +50,17 @@ public final class PlaylistDateDialog {
 
     private PlaylistDateDialog() {}
 
+    /** Keeps Morphe's playlist search available in compact action bars. */
+    public static void keepSearchInActionBar(MenuItem item) {
+        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+    }
+
     /** Replaces the one SearchDialog.show call in Morphe's Playlist search patch. */
     public static void show(Activity activity, String title, Consumer<String> originalSearch, String playlistId) {
         try {
             showWithDates(activity, title, originalSearch, playlistId);
-        } catch (RuntimeException ex) {
-            Logger.printException(() -> "Unable to add the playlist date controls", ex);
+        } catch (RuntimeException | LinkageError ex) {
+            Log.e("PlaylistDateFilter", "Unable to add the playlist date controls", ex);
             SearchDialog.show(activity, title, originalSearch);
         }
     }
@@ -72,17 +75,34 @@ public final class PlaylistDateDialog {
                         return size() > MAX_REMEMBERED_PLAYLISTS;
                     }
                 });
-        EditText edit = CustomDialog.createEditText(activity);
+        var builder = new AlertDialog.Builder(activity, dialogTheme());
+        Context theme = builder.getContext();
+        var content = new LinearLayout(theme);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int inset = dp(theme, 24);
+        content.setPadding(inset, dp(theme, 8), inset, 0);
+
+        var edit = new EditText(theme);
         edit.setHint(title);
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
+        content.addView(edit, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        var controls = new DateControls(activity, locale,
+        var controls = new DateControls(activity, theme, locale,
                 filters.getOrDefault(playlistId, new Filter(DateRange.EMPTY, false)),
                 WatchLaterDates.PLAYLIST.equals(playlistId));
-        String searchLabel = str("morphe_search_dialog_search");
-        var dialogAndLayout = CustomDialog.create(activity, title, null, edit, searchLabel,
-                () -> {
+        content.addView(controls.layout, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        var scroll = new ScrollView(theme);
+        scroll.addView(content);
+        // Use the platform dialog since Morphe changed its CustomDialog API in 2.5.
+        AlertDialog dialog = builder
+                .setTitle(title)
+                .setView(scroll)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(phrase(locale, "Rechercher", "Search"), (ignored, which) -> {
                     DateRange range = controls.dates;
                     if (!range.isValid()) return;
                     String query = edit.getText().toString().trim();
@@ -92,30 +112,8 @@ public final class PlaylistDateDialog {
                     } else {
                         PlaylistDateResults.show(activity, locale, playlistId, query, range, controls.byAddition);
                     }
-                }, () -> {}, null, null, true);
-        Dialog dialog = dialogAndLayout.first;
-
-        // Keep Morphe's scrolling container. Move its rounded field background onto the input
-        // so only the original text field has the field background, even with the calendar below.
-        LinearLayout content = (LinearLayout) edit.getParent();
-        ScrollView scroll = (ScrollView) content.getParent();
-        var fieldBackground = scroll.getBackground();
-        scroll.setBackgroundColor(Color.TRANSPARENT);
-        edit.setBackground(fieldBackground);
-        int fieldPadding = dp(activity, 8);
-        edit.setPadding(fieldPadding, fieldPadding, fieldPadding, fieldPadding);
-        edit.setClipToOutline(true);
-        scroll.setPadding(0, 0, 0, 0);
-        scroll.setClipToOutline(false);
-        content.addView(controls.layout, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ArrayList<View> buttons = new ArrayList<>();
-        dialogAndLayout.second.findViewsWithText(buttons, searchLabel, View.FIND_VIEWS_WITH_TEXT);
-        controls.search = buttons.stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> searchLabel.contentEquals(button.getText())).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Original search action missing"));
-        controls.refresh();
+                })
+                .create();
 
         Window window = dialog.getWindow();
         if (window != null) {
@@ -124,10 +122,18 @@ public final class PlaylistDateDialog {
         }
         edit.requestFocus();
         dialog.show();
+        controls.search = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        controls.refresh();
+    }
+
+    private static int dialogTheme() {
+        return Utils.isDarkModeEnabled() ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert;
     }
 
     private static final class DateControls {
         final Activity activity;
+        final Context theme;
         final Locale locale;
         final DateTimeFormatter format;
         final LinearLayout layout;
@@ -141,25 +147,26 @@ public final class PlaylistDateDialog {
         boolean byAddition;
         Button search;
 
-        DateControls(Activity activity, Locale locale, Filter initial, boolean watchLater) {
+        DateControls(Activity activity, Context theme, Locale locale, Filter initial, boolean watchLater) {
             this.activity = activity;
+            this.theme = theme;
             this.locale = locale;
             this.dates = initial.dates;
             this.byAddition = watchLater && initial.byAddition;
             format = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale);
-            layout = new LinearLayout(activity);
+            layout = new LinearLayout(theme);
             layout.setOrientation(LinearLayout.VERTICAL);
-            layout.setPadding(0, dp(activity, 12), 0, 0);
+            layout.setPadding(0, dp(theme, 12), 0, 0);
 
-            TextView heading = label(activity, phrase(locale, "Filtrer par période", "Filter by date"));
+            TextView heading = label(theme, phrase(locale, "Filtrer par période", "Filter by date"));
             heading.setTypeface(Typeface.DEFAULT_BOLD);
             layout.addView(heading);
 
             if (watchLater) {
-                dateType = textButton(activity, locale);
+                dateType = textButton(theme, locale);
                 dateType.setOnClickListener(view -> pickDateType());
                 layout.addView(dateType);
-                importDates = textButton(activity, locale);
+                importDates = textButton(theme, locale);
                 importDates.setText(phrase(locale, "Importer le CSV Takeout", "Import Takeout CSV"));
                 importDates.setOnClickListener(view -> TakeoutPicker.open(activity));
                 layout.addView(importDates);
@@ -170,9 +177,9 @@ public final class PlaylistDateDialog {
 
             from = pickButton(true);
             until = pickButton(false);
-            layout.addView(CustomDialog.createButtonRow(activity, from, until));
+            layout.addView(CustomDialog.createButtonRow(theme, from, until));
 
-            clear = textButton(activity, locale);
+            clear = textButton(theme, locale);
             clear.setText(phrase(locale, "Effacer les dates", "Clear dates"));
             clear.setOnClickListener(view -> {
                 dates = DateRange.EMPTY;
@@ -181,7 +188,7 @@ public final class PlaylistDateDialog {
             layout.addView(clear, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            error = label(activity, phrase(locale,
+            error = label(theme, phrase(locale,
                     "La date de début doit précéder ou égaler la date de fin.",
                     "The start date must be on or before the end date."));
             error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -189,7 +196,7 @@ public final class PlaylistDateDialog {
         }
 
         private void pickDateType() {
-            var menu = new PopupMenu(activity, dateType);
+            var menu = new PopupMenu(theme, dateType);
             menu.getMenu().add(1, 1, 0, phrase(locale, "Date de publication", "Publication date"))
                     .setChecked(!byAddition);
             menu.getMenu().add(1, 2, 1, phrase(locale, "Date d’ajout", "Date added"))
@@ -203,18 +210,18 @@ public final class PlaylistDateDialog {
             menu.show();
         }
 
-        private static Button textButton(Activity activity, Locale locale) {
-            var button = new Button(activity, null, android.R.attr.borderlessButtonStyle);
+        private static Button textButton(Context context, Locale locale) {
+            var button = new Button(context, null, android.R.attr.borderlessButtonStyle);
             button.setAllCaps(false);
             button.setTextSize(14);
             button.setTextLocale(locale);
-            button.setMinHeight(dp(activity, 48));
+            button.setMinHeight(dp(context, 48));
             button.setTextColor(ThemeUtils.getDialogTextColor());
             return button;
         }
 
         private Button pickButton(boolean start) {
-            return CustomDialog.createButton(activity, null, "", () -> pick(start), false, false);
+            return secondaryButton(theme, "", () -> pick(start));
         }
 
         private void pick(boolean start) {
@@ -223,9 +230,7 @@ public final class PlaylistDateDialog {
             LocalDate initial = picked != null ? picked : other != null ? other : LocalDate.now();
             var input = activity.getSystemService(InputMethodManager.class);
             if (input != null) input.hideSoftInputFromWindow(from.getWindowToken(), 0);
-            int theme = Utils.isDarkModeEnabled() ? android.R.style.Theme_Material_Dialog_Alert
-                    : android.R.style.Theme_Material_Light_Dialog_Alert;
-            var picker = new DatePickerDialog(activity, theme, (view, year, month, day) -> {
+            var picker = new DatePickerDialog(activity, dialogTheme(), (view, year, month, day) -> {
                 LocalDate date = LocalDate.of(year, month + 1, day);
                 dates = start ? new DateRange(date, dates.end()) : new DateRange(dates.start(), date);
                 refresh();
@@ -255,6 +260,24 @@ public final class PlaylistDateDialog {
             button.setText(date == null ? label : prefix + " " + format.format(date));
             button.setContentDescription(date == null ? label : label + ", " + format.format(date));
         }
+    }
+
+    static Button secondaryButton(Context context, String text, Runnable onClick) {
+        var button = new Button(context, null, 0);
+        button.setText(text);
+        button.setTextSize(14);
+        button.setAllCaps(false);
+        button.setSingleLine(true);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        int padding = dp(context, 8);
+        button.setPadding(padding, 0, padding, 0);
+        button.setTextColor(ThemeUtils.getCancelOrNeutralButtonTextColor());
+        button.setBackground(CustomDialog.createRoundedBackground(20,
+                ThemeUtils.getCancelOrNeutralButtonBackgroundColor()));
+        button.setOnClickListener(view -> onClick.run());
+        return button;
     }
 
     static TextView label(Context context, String text) {

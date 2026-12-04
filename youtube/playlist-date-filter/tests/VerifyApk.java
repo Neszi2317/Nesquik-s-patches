@@ -40,6 +40,7 @@ class VerifyApk {
         }
         int menuHooks = 0;
         int dialogHooks = 0;
+        int visibleSearchActions = 0;
         int nativeConfirmations = 0;
         int morpheConfirmations = 0;
         int morpheBodies = 0;
@@ -66,6 +67,16 @@ class VerifyApk {
                         }
                         if (ref.getDefiningClass().equals(OFFICIAL) && ref.getName().equals("addSearchMenuItem")) {
                             menuHooks++;
+                        }
+                        if (ref.getDefiningClass().equals(DIALOG) && ref.getName().equals("keepSearchInActionBar")) {
+                            if (!cls.getType().equals(OFFICIAL) || !method.getName().equals("addSearchMenuItem")) {
+                                throw new AssertionError("Unexpected action visibility caller " + method);
+                            }
+                            visibleSearchActions++;
+                        }
+                        if (module && ref.getDefiningClass().equals("Lapp/morphe/extension/shared/ui/CustomDialog;")
+                                && (ref.getName().equals("create") || ref.getName().equals("createButton"))) {
+                            throw new AssertionError("Obsolete Morphe dialog API " + ref);
                         }
                         if (ref.getDefiningClass().equals(DIALOG) && ref.getName().equals("show")) {
                             if (!cls.getType().equals(OFFICIAL) || !method.getName().equals("showSearchDialog")) {
@@ -100,6 +111,9 @@ class VerifyApk {
         if (menuHooks != 1 || dialogHooks != 1 || linkedReferences == 0) {
             throw new AssertionError("Menu hooks " + menuHooks + ", custom dialog hooks " + dialogHooks
                     + ", official runtime references " + linkedReferences);
+        }
+        if (visibleSearchActions != (tablet ? 1 : 0)) {
+            throw new AssertionError("Unexpected number of pinned playlist actions: " + visibleSearchActions);
         }
         if (nativeConfirmations != 1 || morpheConfirmations != 3 || morpheBodies != 2) {
             throw new AssertionError("Watch later hooks: " + nativeConfirmations + " / " + morpheConfirmations + " / " + morpheBodies);
