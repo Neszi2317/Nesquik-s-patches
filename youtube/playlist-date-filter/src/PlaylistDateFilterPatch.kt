@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
@@ -35,7 +36,7 @@ private val dialogArguments = listOf(
 )
 
 private data class PlaylistEditSchema(
-    val completion: String,
+    val completionClass: String,
     val callbackRequest: String,
     val request: String,
     val action: String,
@@ -43,6 +44,7 @@ private data class PlaylistEditSchema(
     val result: String,
     val addedVideo: String,
     val repeatedField: String,
+    val completionMethod: String = "n",
 )
 
 @Suppress("unused")
@@ -55,6 +57,12 @@ val playlistDateFilter = playlistDateFilterPatch(
 val playlistDateFilter2147483 = playlistDateFilterPatch(
     "YouTube: Playlist Search & Date Filter (21.47.483)", "21.47.483", "2.4.0-dev.12",
     PlaylistEditSchema("Lalyr;", "Lalos;", "Lbhsv;", "Lbljr;", "Lbhsw;", "Lbhsz;", "Lbhta;", "Lbcch;"),
+)
+
+@Suppress("unused")
+val playlistDateFilter2149124 = playlistDateFilterPatch(
+    "YouTube: Playlist Search & Date Filter (21.49.124)", "21.49.124", "2.6.0-dev.2",
+    PlaylistEditSchema("Lamrx;", "Lamhr;", "Lbivx;", "Lbmng;", "Lbivy;", "Lbiwb;", "Lbiwc;", "Lbdef;", "o"),
 )
 
 private fun playlistDateFilterPatch(
@@ -73,7 +81,7 @@ private fun playlistDateFilterPatch(
         packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF0033,
-        targets = listOf(AppTarget(version = version)),
+        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = version == "21.49.124")),
     ))
 
     extendWith("extensions/nesquik-playlist-date.dex")
@@ -91,17 +99,37 @@ private fun playlistDateFilterPatch(
         }
 
         val official = mutableClassDefBy(OFFICIAL)
-        if (version == "21.47.483") {
+        if (version != "21.30.216") {
             val addMenuItem = official.methods.single { it.name == "addSearchMenuItem" }
             val menuInstructions = addMenuItem.implementation!!.instructions
-            val showAsActionIndex = menuInstructions.indices.singleOrNull { index ->
-                val call = menuInstructions[index] as? Instruction35c
-                val target = call?.reference as? MethodReference
-                call?.opcode == Opcode.INVOKE_INTERFACE && call.registerCount == 2 &&
-                    target?.definingClass == "Landroid/view/MenuItem;" &&
-                    target.name == "setShowAsAction" && target.parameterTypes.map(CharSequence::toString) == listOf("I")
+            val showAsActionIndex = menuInstructions.indices.singleOrNull {
+                menuInstructions[it].calls("Landroid/view/MenuItem;->setShowAsAction(I)V")
             } ?: throw PatchException("Could not locate the Playlist search button's action display policy.")
             val call = menuInstructions[showAsActionIndex] as Instruction35c
+
+            // Some compact playlist menus omit YouTube's general search item. Morphe uses
+            // it to choose the insertion order, while the browse ID controls visibility.
+            val anchorIndex = menuInstructions.indices.singleOrNull { index ->
+                val read = menuInstructions[index] as? OneRegisterInstruction
+                val lookup = menuInstructions.getOrNull(index + 1) as? Instruction35c
+                val result = menuInstructions.getOrNull(index + 2) as? OneRegisterInstruction
+                val guard = menuInstructions.getOrNull(index + 3) as? OneRegisterInstruction
+                read?.opcode == Opcode.SGET && (read as? ReferenceInstruction)?.reference.toString() == "$OFFICIAL->MENU_SEARCH_ID:I" &&
+                    lookup?.calls("Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;") == true &&
+                    lookup.registerD == read.registerA && result?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    guard?.opcode == Opcode.IF_EQZ && guard.registerA == result.registerA
+            } ?: throw PatchException("Could not locate the native search item check in Playlist search.")
+            val orderIndex = menuInstructions.indices.singleOrNull {
+                menuInstructions[it].calls("Landroid/view/MenuItem;->getOrder()I")
+            } ?: throw PatchException("Could not locate the Playlist search button's menu order.")
+            val order = menuInstructions[orderIndex] as Instruction35c
+            val anchor = menuInstructions[anchorIndex + 2] as OneRegisterInstruction
+            if (order.registerC != anchor.registerA) {
+                throw PatchException("Unexpected native search item register in Playlist search.")
+            }
+            addMenuItem.replaceInstruction(anchorIndex + 3, "nop")
+            addMenuItem.replaceInstruction(orderIndex,
+                "invoke-static { v${order.registerC} }, $HELPER->getSearchAnchorOrder(Landroid/view/MenuItem;)I")
             addMenuItem.replaceInstruction(showAsActionIndex,
                 "invoke-static { v${call.registerC} }, $HELPER->keepSearchInActionBar(Landroid/view/MenuItem;)V")
         }
@@ -148,8 +176,8 @@ private fun playlistDateFilterPatch(
             }
         }
 
-        val outcome = mutableClassDefByOrNull(edit.completion)?.methods?.singleOrNull {
-            it.name == "n" && it.parameterTypes.map(CharSequence::toString) ==
+        val outcome = mutableClassDefByOrNull(edit.completionClass)?.methods?.singleOrNull {
+            it.name == edit.completionMethod && it.parameterTypes.map(CharSequence::toString) ==
                 listOf(edit.callbackRequest, "Ljava/lang/Object;") && it.returnType == "V"
         } ?: throw PatchException("Unsupported YouTube playlist edit completion for $version.")
         val nativeInstructions = outcome.implementation!!.instructions
@@ -200,3 +228,6 @@ private fun playlistDateFilterPatch(
         }
     }
 }
+
+private fun Instruction.calls(descriptor: String) = opcode == Opcode.INVOKE_INTERFACE &&
+    (this as? Instruction35c)?.reference.toString() == descriptor

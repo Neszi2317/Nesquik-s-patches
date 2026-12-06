@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction;
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
@@ -24,11 +25,18 @@ class VerifyApk {
     private static final String STORE = "Lfr/nesquik/playlistdate/WatchLaterDates;";
     private static final String CUSTOM_DIALOG = "Lapp/morphe/extension/shared/ui/CustomDialog;";
     private static final String THEME_UTILS = "Lapp/morphe/extension/shared/theme/ThemeUtils;";
+    private static final String ALIGNMENT = "Landroid/text/Layout$Alignment;";
+    private static final String ROUND_RECT = "Landroid/graphics/Path;->addRoundRect(Landroid/graphics/RectF;[FLandroid/graphics/Path$Direction;)V";
 
     public static void main(String[] args) throws Exception {
         File apk = new File(args[0]);
-        boolean tablet = args.length > 1 && args[1].equals("21.47.483");
-        String completion = tablet ? "Lalyr;->n(Lalos;Ljava/lang/Object;)V" : "Lalcm;->n(Laksp;Ljava/lang/Object;)V";
+        String version = args.length > 1 ? args[1] : "21.30.216";
+        String completion = switch (version) {
+            case "21.30.216" -> "Lalcm;->n(Laksp;Ljava/lang/Object;)V";
+            case "21.47.483" -> "Lalyr;->n(Lalos;Ljava/lang/Object;)V";
+            case "21.49.124" -> "Lamrx;->o(Lamhr;Ljava/lang/Object;)V";
+            default -> throw new IllegalArgumentException("Unsupported test APK version " + version);
+        };
         var signature = new ApkVerifier.Builder(apk).build().verify();
         if (!signature.isVerified()) throw new AssertionError(signature.getErrors());
 
@@ -115,37 +123,67 @@ class VerifyApk {
             throw new AssertionError("Menu hooks " + menuHooks + ", custom dialog hooks " + dialogHooks
                     + ", official runtime references " + linkedReferences);
         }
-        if (visibleSearchActions != (tablet ? 1 : 0)) {
+        boolean compactMenuFix = !version.equals("21.30.216");
+        if (visibleSearchActions != (compactMenuFix ? 1 : 0)) {
             throw new AssertionError("Unexpected number of pinned playlist actions: " + visibleSearchActions);
         }
         if (nativeConfirmations != 1 || morpheConfirmations != 3 || morpheBodies != 2) {
             throw new AssertionError("Watch later hooks: " + nativeConfirmations + " / " + morpheConfirmations + " / " + morpheBodies);
         }
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
-        if (tablet) verifyRoundedCaptions(classes);
+        if (compactMenuFix) {
+            verifyCompactMenu(classes);
+            verifyRoundedCaptions(classes, version.equals("21.49.124") ? "Laucd;" : "Latdz;");
+        }
         System.out.println("Watch later: one native completion hook and two Morphe request paths.");
         System.out.println("Takeout picker writes to the local store without invoking the playlist client.");
         System.out.println("APK signature valid. One playlist toolbar hook and one dialog redirection.");
         System.out.println(linkedReferences + " official runtime references resolved. No duplicate Dex classes.");
     }
 
-    private static void verifyRoundedCaptions(Map<String, ClassDef> classes) {
-        var layout = methodInstructions(classes.get("Latdz;"), "onLayout");
+    private static void verifyCompactMenu(Map<String, ClassDef> classes) {
+        var menu = methodInstructions(classes.get(OFFICIAL), "addSearchMenuItem");
+        int anchor = findReference(menu, OFFICIAL + "->MENU_SEARCH_ID:I");
+        int duplicate = findReference(menu, OFFICIAL + "->MENU_ITEM_ID:I");
+        int order = findReference(menu, DIALOG + "->getSearchAnchorOrder(Landroid/view/MenuItem;)I");
+        if (anchor < 0 || !references(menu.get(anchor + 1), "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;")
+                || menu.get(anchor + 2).getOpcode() != Opcode.MOVE_RESULT_OBJECT
+                || menu.get(anchor + 3).getOpcode() != Opcode.NOP
+                || duplicate <= anchor || order <= duplicate
+                || !references(menu.get(duplicate + 1), "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;")) {
+            throw new AssertionError("Compact menu must accept a missing native search item and keep the duplicate check");
+        }
+        var visibility = methodInstructions(classes.get(OFFICIAL), "updateMenuItem");
+        if (findReference(visibility, OFFICIAL + "->isPlaylistBrowseId(Ljava/lang/String;)Z") < 0
+                || findReference(visibility, "Landroid/view/MenuItem;->setVisible(Z)Landroid/view/MenuItem;") < 0) {
+            throw new AssertionError("Search button must remain scoped to playlists");
+        }
+        System.out.println("Compact menu: search action does not require the global search icon.");
+    }
+
+    private static void verifyRoundedCaptions(Map<String, ClassDef> classes, String captionView) {
+        var layout = methodInstructions(classes.get(captionView), "onLayout");
+        int roundRect = findReference(layout, ROUND_RECT);
         var flag = layout.get(53);
-        if (!(flag instanceof NarrowLiteralInstruction literal)
+        if (!(flag instanceof NarrowLiteralInstruction literal && flag instanceof OneRegisterInstruction register)
                 || flag.getOpcode() != Opcode.CONST_4 || literal.getNarrowLiteral() != 1
-                || layout.get(54).getOpcode() != Opcode.IF_EQZ) {
+                || layout.get(54).getOpcode() != Opcode.IF_EQZ
+                || ((OneRegisterInstruction) layout.get(54)).getRegisterA() != register.getRegisterA()
+                || roundRect <= 54) {
             throw new AssertionError("Rounded subtitle background branch is inactive");
         }
-        var measure = methodInstructions(
-                classes.get("Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;"), "onMeasure");
+        var window = classes.get("Lcom/google/android/libraries/youtube/player/subtitles/ui/SubtitleWindowView;");
+        var measure = methodInstructions(window, "onMeasure");
+        if (findReference(measure, window.getType() + "->patch_measureNativeCaption(II)V") >= 0) {
+            measure = methodInstructions(window, "patch_measureNativeCaption");
+        }
         int centered = 0;
         for (int index = 1; index < measure.size(); index++) {
             if (measure.get(index).getOpcode() != Opcode.IPUT_OBJECT
                     || !(measure.get(index) instanceof ReferenceInstruction write)
-                    || !write.getReference().toString().equals("Latdz;->a:Landroid/text/Layout$Alignment;")) continue;
+                    || !write.getReference().toString().equals(captionView + "->a:" + ALIGNMENT)) continue;
             if (!(measure.get(index - 1) instanceof ReferenceInstruction read)
-                    || !read.getReference().toString().equals("Landroid/text/Layout$Alignment;->ALIGN_CENTER:Landroid/text/Layout$Alignment;")
+                    || !read.getReference().toString().equals(ALIGNMENT + "->ALIGN_CENTER:" + ALIGNMENT)
                     || measure.get(index - 1).getOpcode() != Opcode.SGET_OBJECT) {
                 throw new AssertionError("Missing centered subtitle alignment at " + index);
             }
@@ -153,6 +191,17 @@ class VerifyApk {
         }
         if (centered != 2) throw new AssertionError("Expected two centered subtitle assignments, found " + centered);
         System.out.println("Rounded subtitles: native path enabled and both alignments centered.");
+    }
+
+    private static int findReference(List<Instruction> instructions, String descriptor) {
+        for (int index = 0; index < instructions.size(); index++) {
+            if (references(instructions.get(index), descriptor)) return index;
+        }
+        return -1;
+    }
+
+    private static boolean references(Instruction instruction, String descriptor) {
+        return instruction instanceof ReferenceInstruction ref && ref.getReference().toString().equals(descriptor);
     }
 
     private static List<Instruction> methodInstructions(ClassDef cls, String name) {

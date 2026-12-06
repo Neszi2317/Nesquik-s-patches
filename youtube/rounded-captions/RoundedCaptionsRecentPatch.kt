@@ -23,6 +23,9 @@ val roundedCaptions2146522 = roundedCaptionsPatch("21.46.522", "Lathc;")
 @Suppress("unused")
 val roundedCaptions2147483 = roundedCaptionsPatch("21.47.483", "Latdz;")
 
+@Suppress("unused")
+val roundedCaptions2149124 = roundedCaptionsPatch("21.49.124", "Laucd;")
+
 private fun roundedCaptionsPatch(version: String, captionView: String) = bytecodePatch(
     name = "Rounded YouTube Captions ($version)",
     description = "Uses the native rounded subtitle background and centers caption text.",
@@ -33,11 +36,11 @@ private fun roundedCaptionsPatch(version: String, captionView: String) = bytecod
         packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF0033,
-        targets = listOf(AppTarget(version = version, isExperimental = true)),
+        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = true)),
     ))
 
-    execute {
-        if (packageMetadata.versionName != version) return@execute
+    finalize {
+        if (packageMetadata.versionName != version) return@finalize
 
         val layout = mutableClassDefBy(captionView).methods.single {
             it.name == "onLayout" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "I", "I", "I", "I")
@@ -54,9 +57,14 @@ private fun roundedCaptionsPatch(version: String, captionView: String) = bytecod
             throw PatchException("Could not verify the native rounded subtitle path for $version.")
         }
 
-        val measure = mutableClassDefBy(WINDOW).methods.single {
-            it.name == "onMeasure" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "I")
+        // Morphe's Captions patch can wrap onMeasure and move its native body into this method.
+        val measureMethods = mutableClassDefBy(WINDOW).methods.filter {
+            it.name in listOf("onMeasure", "patch_measureNativeCaption") &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("I", "I") && it.returnType == "V"
         }
+        val measure = measureMethods.singleOrNull { method ->
+            method.implementation?.instructions?.any { it.references("$captionView->a:$ALIGNMENT") } == true
+        } ?: throw PatchException("Could not find the native subtitle measurement for $version.")
         val measureInstructions = measure.implementation!!.instructions
         val alignmentIndices = measureInstructions.indices.filter { index ->
             val instruction = measureInstructions[index]

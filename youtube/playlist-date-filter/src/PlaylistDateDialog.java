@@ -13,6 +13,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -53,6 +54,11 @@ public final class PlaylistDateDialog {
     }
 
     private PlaylistDateDialog() {}
+
+    /** Morphe subtracts one from the anchor order to place its search button. */
+    public static int getSearchAnchorOrder(MenuItem item) {
+        return item == null ? Menu.NONE + 1 : Math.max(1, item.getOrder());
+    }
 
     /** Keeps Morphe's playlist search available in compact action bars. */
     public static void keepSearchInActionBar(MenuItem item) {

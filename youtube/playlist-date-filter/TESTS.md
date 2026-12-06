@@ -1,5 +1,20 @@
 # Vérifications du filtre de dates
 
+## Version 0.2.6
+
+Sur l’APK **YouTube 21.49.124**, **Morphe Patches 2.6.0-dev.2** et **Nesquik’s patches 0.4.24** ont appliqué et signé l’APK avec 135 patchs sélectionnés. Un second essai a appliqué 137 patchs en ajoutant les deux extensions Ask encore hors de leur plage déclarée. Le contrôle DEX vérifie l’accès à la loupe en l’absence du bouton de recherche globale, la redirection vers le dialogue arrondi, les ajouts confirmés à « À regarder plus tard » et le tracé natif des sous-titres arrondis avec **Captions** activé. Les 67 assertions JVM du filtre par dates passent également.
+
+```sh
+java -jar morphe-desktop-2.6.3-all.jar patch \
+  -p patches-2.6.0-dev.2.mpp -e 'Playlist search' -e 'GmsCore support' -e 'Save to Watch later' \
+  -p bundles/Nesquiks-patches-0.4.24.mpp -e 'YouTube: Playlist Search & Date Filter (21.49.124)' \
+  -e 'Rounded YouTube Captions (21.49.124)' -e 'Universal auto-translated captions' \
+  -o out-21.49.124.apk -r patch-report.json youtube-21.49.124.apk
+
+java -Xmx4g -cp .toolchain/morphe.jar \
+  youtube/playlist-date-filter/tests/VerifyApk.java out-21.49.124.apk 21.49.124
+```
+
 ## Version 0.2.4
 
 - Le vérificateur DEX contrôle la priorité d’affichage de la loupe pour **21.47.483** et l’absence d’appels aux anciennes méthodes de dialogue Morphe.

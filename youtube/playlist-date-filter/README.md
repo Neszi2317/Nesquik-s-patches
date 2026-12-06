@@ -1,14 +1,15 @@
 # YouTube Playlist Search & Date Filter
 
-Version du module **0.2.5**, incluse dans **Nesquik’s patches 0.4.22**.
+Version du module **0.2.6**, incluse dans **Nesquik’s patches 0.4.24**.
 
 ## Installation
 
 1. Dans Morphe Manager, mets à jour la source « Nesquik’s patches ». Son [catalogue](https://raw.githubusercontent.com/Neszi2317/Nesquik-s-patches/refs/heads/main/patches-bundle.json) distribue le bundle de la collection.
 2. Sélectionne **Playlist search** dans Morphe Patches et la variante correspondante dans la source Nesquik. Pour une installation sans root, sélectionne également le support GmsCore selon ton installation habituelle.
 3. Sur **21.30.216**, utilise **YouTube: Playlist Search & Date Filter** avec [Morphe 2.4.0-dev.9](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.9). Sur **21.47.483**, utilise **YouTube: Playlist Search & Date Filter (21.47.483)** avec [Morphe 2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0), [Morphe 2.5.0-dev.11](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0-dev.11) ou [Morphe 2.4.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.12).
-4. Ouvre une playlist et touche sa loupe Morphe, à côté de la recherche générale YouTube. Dans **Rechercher dans la playlist**, saisis un texte, une date ou les deux, puis touche **Rechercher**.
-5. Pour retrouver la recherche textuelle habituelle, ouvre la même boîte de dialogue, touche **Effacer les dates**, puis **Rechercher**. **Annuler** abandonne les changements de la boîte de dialogue.
+4. Sur **21.49.124**, utilise **YouTube: Playlist Search & Date Filter (21.49.124)** avec [Morphe Patches 2.6.0-dev.2](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.6.0-dev.2). Active les versions expérimentales dans les réglages des sources si 21.49.124 n’apparaît pas.
+5. Ouvre une playlist et touche sa loupe Morphe dans la barre d’actions. Dans **Rechercher dans la playlist**, saisis un texte, une date ou les deux, puis touche **Rechercher**.
+6. Pour retrouver la recherche textuelle habituelle, ouvre la même boîte de dialogue, touche **Effacer les dates**, puis **Rechercher**. **Annuler** abandonne les changements de la boîte de dialogue.
 
 ## Dates d’ajout pour « À regarder plus tard »
 
@@ -31,7 +32,7 @@ Le mode publication utilise le jour civil de publication fourni explicitement pa
 
 Le patch officiel est livré dans [Morphe 2.4.0-dev.9](https://github.com/MorpheApp/morphe-patches/tree/94c14a4f) avec le code du [PR 5200](https://github.com/MorpheApp/morphe-patches/pull/5200). L’original ajoute la loupe au menu d’une page playlist, suit le browse ID et ouvre `SearchDialog`, partagé avec la recherche dans les chaînes et les commentaires. Son moteur parcourt les continuations avec la requête de playlist du compte actif, recherche chaque mot dans le titre ou la chaîne et affiche la feuille `SearchResultsSheet`. La recherche officielle conserve ses listes complètes cinq minutes en mémoire.
 
-L’extension ouvre un dialogue Android avec les contrôles de date et conserve l’entrée de recherche de Morphe. Sur YouTube 21.47.483, la loupe de la playlist reste dans la barre d’actions quand l’espace est réduit. Le mode texte seul rappelle le callback officiel avec son cache et ses propres résultats. Le mode date réutilise la pagination, la comparaison textuelle, le modèle vidéo et le rendu Morphe. Le moteur date consulte d’abord le texte et réutilise les dates exactes pendant 24 heures en mémoire. Il demande les autres dates à YouTube hors du thread principal, au maximum quatre requêtes en parallèle. Un code 429 ou 503 déclenche une pause de deux minutes. Une longue recherche à froid peut prendre plusieurs minutes. La pagination de playlist réutilise le compte courant lorsqu’il est disponible. La requête complémentaire de date ne transmet pas les en-têtes du compte ni le texte de recherche.
+L’extension ouvre le dialogue arrondi avec les contrôles de date et conserve le thème de Morphe. Sur YouTube 21.47.483 et 21.49.124, la loupe de la playlist reste dans la barre d’actions quand l’espace est réduit, y compris si YouTube omet sa loupe de recherche générale. Le mode texte seul rappelle le callback officiel avec son cache et ses propres résultats. Le mode date réutilise la pagination, la comparaison textuelle, le modèle vidéo et le rendu Morphe. Le moteur date consulte d’abord le texte et réutilise les dates exactes pendant 24 heures en mémoire. Il demande les autres dates à YouTube hors du thread principal, au maximum quatre requêtes en parallèle. Un code 429 ou 503 déclenche une pause de deux minutes. Une longue recherche à froid peut prendre plusieurs minutes. La pagination de playlist réutilise le compte courant lorsqu’il est disponible. La requête complémentaire de date ne transmet pas les en-têtes du compte ni le texte de recherche.
 
 Le code adapté est distribué sous GPLv3. Les avis et l’origine du code sont conservés dans [LICENSE](LICENSE) et [NOTICE](NOTICE).
 
