@@ -209,6 +209,21 @@
       ],
       "crash_buffer": "empty at capture",
       "account_session": false
+    },
+    "04-all": {
+      "install_output": "Success",
+      "launch_observation": "Starting: Intent { cmp=com.discord.bettercord/com.discord.main.MainDefault }\n2848\n2848\n2848\n2848",
+      "visible_labels": [
+        "WELCOME TO DISCORD",
+        "Hang out, play games, or just talk. Tap below to get started!",
+        "Register",
+        "Log In"
+      ],
+      "welcome_screen": true,
+      "crash_buffer": "empty at capture"
+    },
+    "03-combined": {
+      "install_output": ""
     }
   },
   "limitations": "Authenticated Discord account data and live multiplayer typing/reactions were unavailable. Hermes uses the real patched bundle and RN initializer with simulated native services and controlled Metro UI fixtures.",
@@ -251,5 +266,6 @@
     "03-reverse/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
     "04-all/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
     "05-collection/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f"
-  ]
+  ],
+  "standalone_rebuild": "7 file entries identical on rebuild, including classes.dex and the Hermes runtime prefix."
 }
