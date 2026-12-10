@@ -38,7 +38,9 @@
         "RN_INITIALIZED",
         "HIDE_USERS_ROUTE true",
         "BETTERCORD_ROUTE false",
-        "HBC_FILTER_PASS"
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
       ]
     },
     "02-better": {
@@ -93,7 +95,9 @@
         "RN_INITIALIZED",
         "HIDE_USERS_ROUTE true",
         "BETTERCORD_ROUTE true",
-        "HBC_FILTER_PASS"
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
       ]
     },
     "03-reverse": {
@@ -122,7 +126,9 @@
         "RN_INITIALIZED",
         "HIDE_USERS_ROUTE true",
         "BETTERCORD_ROUTE true",
-        "HBC_FILTER_PASS"
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
       ]
     },
     "04-all": {
@@ -147,7 +153,9 @@
         "RN_INITIALIZED",
         "HIDE_USERS_ROUTE true",
         "BETTERCORD_ROUTE true",
-        "HBC_FILTER_PASS"
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
       ]
     },
     "05-collection": {
@@ -167,7 +175,15 @@
           "success": true
         }
       ],
-      "hbc_sha256": "a0b6e58aafb8c7159967125cd9d57746cb6011197931165c11b2f38fa9eb091a"
+      "hbc_sha256": "a0b6e58aafb8c7159967125cd9d57746cb6011197931165c11b2f38fa9eb091a",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
+      ]
     }
   },
   "node_fixture_tests": "PASS: native settings schema, legacy import, persistence across runtime instances, member rows and section compaction, typing store/hooks, reaction details, independently selectable messages, replies, preservation of inputs.",
@@ -181,6 +197,59 @@
     "settings_io": "Read and write an app-private JSON file. When migrating existing local preferences, retain only the ten named booleans.",
     "script_source": "Build-time project JS encoded from a fixed stock Hermes string table. No remote script loader."
   },
-  "android": {},
-  "limitations": "Authenticated Discord account data and live multiplayer typing/reactions were unavailable. Hermes uses the real patched bundle and RN initializer with simulated native services and controlled Metro UI fixtures."
+  "android": {
+    "01-solo": {
+      "device": "Android 11 x86_64 emulator",
+      "installed": true,
+      "welcome_screen": true,
+      "visible_labels": [
+        "WELCOME TO DISCORD",
+        "Register",
+        "Log In"
+      ],
+      "crash_buffer": "empty at capture",
+      "account_session": false
+    }
+  },
+  "limitations": "Authenticated Discord account data and live multiplayer typing/reactions were unavailable. Hermes uses the real patched bundle and RN initializer with simulated native services and controlled Metro UI fixtures.",
+  "compatibility_guard_tests": [
+    "Rejected version; input preserved",
+    "Rejected string-table; input preserved",
+    "Rejected define-body; input preserved",
+    "Rejected second-application; input preserved"
+  ],
+  "bettercord_behavioral_regression": {
+    "upstream_suite": "feature_hooks.cjs from v0.0.12. Same synthetic module fixtures and assertions in both runs. React/RN module IDs aligned to verified production IDs 19/17; React test double includes useSyncExternalStore.",
+    "bettercord_alone": {
+      "passed": 51,
+      "failed": 1
+    },
+    "combined": {
+      "passed": 51,
+      "failed": 1
+    },
+    "output_identical": true,
+    "shared_failure": "customRPCPickImage normalizes file:/ URI to file:/// and falls back pomf2 -> catbox (mocked image-host fallback)",
+    "off_passthrough": "121/121 frozen-module checks passed with and without the Nesquik runtime."
+  },
+  "all_bettercord_apk_comparison": {
+    "same_names": true,
+    "only_bettercord": [],
+    "only_combined": [],
+    "compared": 12181,
+    "different_bytes": [
+      "assets/bettercord/injection.json",
+      "assets/index.android.bundle"
+    ],
+    "metadata_difference": "Only codeOffset changed in injection.json. Identical bootstrap, all DEX, resources and native libraries."
+  },
+  "signatures": [
+    "inspect/base.apk v2=true v3=true signer=3c39d23cf9367849a5c699395647fe0e5bfea5a1f1f40d8c717ddc70f8bfa113",
+    "01-solo/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
+    "02-better/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
+    "03-combined/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
+    "03-reverse/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
+    "04-all/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
+    "05-collection/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f"
+  ]
 }

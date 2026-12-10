@@ -31,3 +31,11 @@ node discord/tests/runtime.cjs
 Le test Node exerce les filtres et la persistance avec des données synthétiques. Le rapport fourni distingue ces tests, l’application par Morphe, l’exécution Hermes et les observations Android. L’archive historique du composant 0.4.4 reste disponible pour Discord 351.11 et Venus 1.21.1.
 
 [Composant compilé](../releases/HideUsers_0.5.0.mpp) · [Rapport de validation](../verification/discord-bettercord-355010.json) · [Dépôt Bettercord](https://github.com/Kevz-ozz/Bettercord-Patches)
+
+Pour tester le MPP après application, `tests/probe-hbc.py` accepte le HBC original, l’APK signé par Morphe, une copie de Bettercord au tag v0.0.12 et l’exécutable Hermes 250829098.0.16. Ajouter `--nesquik` et/ou `--bettercord` selon les sources activées. La sonde travaille sur une copie temporaire. Elle exécute l’initialisation React Native du bundle puis exerce les deux extensions sur des entrées contrôlées dans Metro.
+
+## Résultats sur 355010
+
+Morphe a reconstruit et signé les quatre configurations, dont les 185 patchs Bettercord avec Hide Users. Inverser les deux sources a produit le même bundle Hermes. Avec tous les patchs Bettercord, la comparaison des 12 181 entrées de l’APK a trouvé deux différences : le bytecode Hermes et la position de code enregistrée dans le diagnostic Bettercord. Les fichiers DEX, les bibliothèques natives et le bootstrap Bettercord ont conservé le même contenu.
+
+Les sondes Hermes exercent les dix interrupteurs et les filtres avec des utilisateurs de test. Pour revenir à la distribution précédente, le MPP de la collection 0.4.24 reste disponible dans [la release historique](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.24). Son ancien patch Discord cible 351.11 et Venus.
