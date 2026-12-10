@@ -22,7 +22,7 @@ hidden_version=$(sed -n 's/^Version: //p' "$hidden/MANIFEST.MF")
 "$root/samsung-internet/homepage/build.sh" "$toolchain" "$scratch/samsung-homepage.mpp"
 releases=()
 for release in "$root"/releases/*.mpp; do
-    if [[ "$release" != */Rounded-Captions-1.0.0-dev.6.mpp && "$release" != */Samsung-Internet-Local-Website-Blocker-*.mpp && "$release" != */Cross-Device-Detox-Sync-*.mpp ]]; then
+    if [[ "$release" != */HideUsers_0.4.4.mpp && "$release" != */Rounded-Captions-1.0.0-dev.6.mpp && "$release" != */Samsung-Internet-Local-Website-Blocker-*.mpp && "$release" != */Cross-Device-Detox-Sync-*.mpp ]]; then
         releases+=("$release")
     fi
 done

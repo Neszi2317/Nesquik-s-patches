@@ -1,0 +1,8 @@
+Manifest-Version: 1.0
+Name: Hide blocked or ignored users
+Version: 0.5.0
+Description: Independent local display filters for Discord Android
+Patcher-Version: 2.4.0
+Source: https://github.com/Neszi2317/Nesquik-s-patches
+Author: Nesquik
+License: GPL-3.0

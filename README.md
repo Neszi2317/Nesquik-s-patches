@@ -18,7 +18,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | YouTube | Sous-titres arrondis | 21.20.405, 21.44.528, 21.45.82, 21.46.522, 21.47.483 |
 | Samsung Internet | [Local Website Blocker](samsung-internet/) et [Restore Original Samsung Homepage](samsung-internet/homepage/) | 31.0.2.41 avec SBrowserX 1.4.1 à 1.4.8 |
 | Firefox | [Blocage local de sites 0.1.3](firefox/) | 159.0, 160.0, 160.0.1 |
-| Discord | [Masquage des utilisateurs bloqués ou ignorés](discord/) | 351.11 - Stable |
+| Discord | [Masquage des utilisateurs bloqués ou ignorés](discord/) | 355.10 - Stable |
 
 La version expérimentale de Gemini dans la description restaure un bouton déjà reçu par YouTube pour la même vidéo et la même configuration d'écran. Voir les limites dans [la documentation du patch](youtube/native-ask/description/README_FR.md).
 
@@ -41,7 +41,7 @@ Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.gi
 - **YouTube**. Sur **21.30.216**, les deux patchs Ask/Gemini ont été appliqués avec **Ask flyout menu** et **Hide video action buttons** de Morphe Patches **2.1.0-dev.8**. Sur **21.46.522**, la traduction et la variante correspondante des sous-titres arrondis ont été appliquées ensemble.
 - **Samsung Internet 31.0.2.41**. Dans le même patching, garde **SBrowserX Settings, Extensions & Privacy Core** de SBrowserX **1.4.1 à 1.4.8** et coche **Restore Original Samsung Homepage** dans Nesquik’s patches **0.4.23**. Les choix apparaissent dans **Paramètres → Page d’accueil**.
 - **Firefox**. Configure la liste des sites à bloquer dans les options de **Firefox - Local Website Blocker** avant de lancer le patching. Sur Firefox 160.0.1, utilise la préversion Heval 3.1.0-dev.1 pour combiner les deux sources.
-- **Discord**. Ajoute la source officielle [Venus Patches](https://github.com/VenusIsJaded/Venus-Patches) et sélectionne **Venus settings** avec **! Hide blocked or ignored users**. La combinaison a été testée avec Venus **1.21.1**.
+- **Discord 355.10 - Stable (355010)**. Sélectionne **Hide blocked or ignored users**. Bettercord 0.0.12 peut être chargé comme deuxième source. Les réglages du filtre se trouvent dans **Paramètres → Nesquik → Comptes masqués**. [Compatibilité et tests](discord/).
 
 Les six patchs X sont sélectionnables individuellement. Leur code JVM est chargé par la source Nesquik. Cette source ajoute ses entrées au registre de l'APK généré par Piko et réutilise son mécanisme de filtrage. La version de Piko indiquée est celle vérifiée pour ce portage.
 

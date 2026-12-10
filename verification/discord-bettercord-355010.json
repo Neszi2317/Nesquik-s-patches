@@ -1,0 +1,186 @@
+{
+  "component": "0.5.0",
+  "collection": "0.4.25",
+  "discord": "355.10 - Stable",
+  "version_code": 355010,
+  "bettercord": "0.0.12",
+  "bettercord_tag_commit": "6766a4f104c5385099d6c1fb37d09989339db7dc",
+  "morphe_cli": "2.7.0-dev.4",
+  "file_sha256": {
+    "com.discord_355.10_-_Stable-355010_4arch_7dpi_24lang_01e7af143096bea63f3934b6a79f4647_apkmirror.com.apkm": "87bf6cecd923b12098cad32d6170e59a61cf938d1b6b820cbac43a021fdf09d2",
+    "index.hbc": "bcfb913f073dd2c4d45243cafb10baa9cc3951edb6d92928bd31914f3df382f0",
+    "patches-0.0.12.mpp": "72f51586dbb819e0b1a947d95a0d981c85d59395d2b2e4b4a313c2f93d5189d4",
+    "HideUsers_0.5.0.mpp": "0a107eec95f462a117f35fcb89d0b64c6779048c59cb4fcacef4a5931b695d8f",
+    "Nesquiks-patches-0.4.25.mpp": "522b3c4e13019784f80f556bd51ffcf9d7c31acda313b0a2fc1d29af5de2ed83"
+  },
+  "tests": {
+    "01-solo": {
+      "applied_count": 1,
+      "applied": [
+        "Hide blocked or ignored users"
+      ],
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "4c06c27a9039b33c563fa1a84964b93d384e3480898835b95823f92d699f83ca",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE false",
+        "HBC_FILTER_PASS"
+      ]
+    },
+    "02-better": {
+      "applied_count": 1,
+      "applied": [
+        "Bettercord settings"
+      ],
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "45b9c9766711b943324e1ecb2af8154376ac44b0aa0abd116a367da0c93eaa40",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE false",
+        "BETTERCORD_ROUTE true"
+      ]
+    },
+    "03-combined": {
+      "applied_count": 3,
+      "applied": [
+        "Bettercord settings",
+        "Hide blocked or ignored messages",
+        "Hide blocked or ignored users"
+      ],
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "96af9550a3eba28416334b7deae42cb104cbbbf30ef8a9a3e9a0ca41acbf159f",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS"
+      ]
+    },
+    "03-reverse": {
+      "applied_count": 3,
+      "applied": [
+        "Bettercord settings",
+        "Hide blocked or ignored messages",
+        "Hide blocked or ignored users"
+      ],
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "96af9550a3eba28416334b7deae42cb104cbbbf30ef8a9a3e9a0ca41acbf159f",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS"
+      ]
+    },
+    "04-all": {
+      "applied_count": 186,
+      "applied": "185 Bettercord patches and Hide blocked or ignored users (exact catalog match)",
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "a0b6e58aafb8c7159967125cd9d57746cb6011197931165c11b2f38fa9eb091a",
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS"
+      ]
+    },
+    "05-collection": {
+      "applied_count": 186,
+      "applied": "185 Bettercord patches and Hide blocked or ignored users (exact catalog match)",
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hbc_sha256": "a0b6e58aafb8c7159967125cd9d57746cb6011197931165c11b2f38fa9eb091a"
+    }
+  },
+  "node_fixture_tests": "PASS: native settings schema, legacy import, persistence across runtime instances, member rows and section compaction, typing store/hooks, reaction details, independently selectable messages, replies, preservation of inputs.",
+  "collection_regression": "495 unrelated pre-existing entries checked byte for byte against 0.4.24. JVM catalog enumerated. Shared DEX rebuilt. No run of other target applications.",
+  "security_review": {
+    "scope": "Added Kotlin patch, runtime and build script. Does not cover the upstream Bettercord feature set.",
+    "network_calls": 0,
+    "permissions_added": 0,
+    "account_write_calls": 0,
+    "token_api_calls": 0,
+    "settings_io": "Read and write an app-private JSON file. When migrating existing local preferences, retain only the ten named booleans.",
+    "script_source": "Build-time project JS encoded from a fixed stock Hermes string table. No remote script loader."
+  },
+  "android": {},
+  "limitations": "Authenticated Discord account data and live multiplayer typing/reactions were unavailable. Hermes uses the real patched bundle and RN initializer with simulated native services and controlled Metro UI fixtures."
+}
