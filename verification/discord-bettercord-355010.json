@@ -184,6 +184,29 @@
         "HBC_SETTINGS_PAGE_PASS",
         "HBC_TYPING_MEMBERS_REACTIONS_PASS"
       ]
+    },
+    "06-all-better-reference": {
+      "applied_count": 185,
+      "applied": "All 185 Bettercord patches, without Nesquik",
+      "steps": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "hermes_vm_with_mock_native_services": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE false",
+        "BETTERCORD_ROUTE true"
+      ]
     }
   },
   "node_fixture_tests": "PASS: native settings schema, legacy import, persistence across runtime instances, member rows and section compaction, typing store/hooks, reaction details, independently selectable messages, replies, preservation of inputs.",
@@ -223,7 +246,20 @@
       "crash_buffer": "empty at capture"
     },
     "03-combined": {
-      "install_output": ""
+      "install_output": "Success",
+      "launch_observation": "Starting: Intent { cmp=com.discord/.main.MainDefault }"
+    },
+    "02-better": {
+      "install_output": "Success",
+      "launch_observation": "Starting: Intent { cmp=com.discord/.main.MainDefault }\n2787\n2787\n2787",
+      "visible_labels": [
+        "WELCOME TO DISCORD",
+        "Hang out, play games, or just talk. Tap below to get started!",
+        "Register",
+        "Log In"
+      ],
+      "welcome_screen": true,
+      "crash_buffer": "empty at capture"
     }
   },
   "limitations": "Authenticated Discord account data and live multiplayer typing/reactions were unavailable. Hermes uses the real patched bundle and RN initializer with simulated native services and controlled Metro UI fixtures.",
@@ -267,5 +303,23 @@
     "04-all/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f",
     "05-collection/output.apk v2=true v3=false signer=1a1cb71c5b65dad415bc757cafa0a9fd799a39fec854082b7fdb5c4a2f5c950f"
   ],
-  "standalone_rebuild": "7 file entries identical on rebuild, including classes.dex and the Hermes runtime prefix."
+  "standalone_rebuild": "7 file entries identical on rebuild, including classes.dex and the Hermes runtime prefix.",
+  "distribution": {
+    "release": "https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.25",
+    "metadata": {
+      "version": "0.4.25",
+      "download_url": "https://github.com/Neszi2317/Nesquik-s-patches/releases/download/v0.4.25/Nesquiks-patches-0.4.25.mpp",
+      "created_at": "2026-12-10T19:38:44",
+      "description": "Nesquik's patches for X, Reddit, YouTube, Firefox and Discord."
+    },
+    "public_download_sha256": "522b3c4e13019784f80f556bd51ffcf9d7c31acda313b0a2fc1d29af5de2ed83",
+    "bytes": 2508085,
+    "github_asset_digest": "sha256:522b3c4e13019784f80f556bd51ffcf9d7c31acda313b0a2fc1d29af5de2ed83",
+    "assets": [
+      "Nesquiks-patches-0.4.25.mpp",
+      "patches-list-0.4.25.txt",
+      "SHA256SUMS-0.4.25.txt"
+    ]
+  },
+  "android_test_scope": "Launch, logged-out welcome and crash buffer on an x86_64 Android 11 emulator. No authenticated Discord session or physical device."
 }
