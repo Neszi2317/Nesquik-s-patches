@@ -1,0 +1,136 @@
+package fr.nesquik.visual.patch
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.*
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.*
+import com.android.tools.smali.dexlib2.iface.reference.*
+
+private const val YT = "Lapp/morphe/extension/youtube/"
+private const val FLY = "${YT}patches/utils/FlyoutUtils;"
+private const val RUN = "Lfr/nesquik/visual/Blocker;"
+private const val UI = "Lfr/nesquik/visual/Editor;"
+
+private object Controller : Fingerprint(filters = listOf(
+    string("playVideo called on player response with no videoStreamingData.")
+))
+private object Renderer : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/youtube/player/ui/PlayerView;",
+    name = "<init>", parameters = listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;"),
+    filters = listOf(string("videoView has already been set"))
+)
+private object Card : Fingerprint(
+    returnType = "V", parameters = listOf("L", "Ljava/util/Map;"),
+    strings = listOf("com.google.android.libraries.youtube.rendering.elements.sender_view",
+        "com.google.android.libraries.youtube.innertube.endpoint.tag",
+        "com.google.android.libraries.youtube.innertube.bundle",
+        "com.google.android.libraries.youtube.logging.interaction_logger")
+)
+
+@Suppress("unused")
+val visualSegmentBlocker = bytecodePatch(
+    name = "Visual Segment Blocker",
+    description = "Black out local time ranges without muting audio. Enable Morphe 2.6.0-dev.2 Save to Watch later (or AI channel filter) and Seekbar for preview protection.",
+    default = false
+) {
+    compatibleWith(Compatibility(name = "YouTube", packageName = "com.google.android.youtube",
+        apkFileType = ApkFileType.APK, appIconColor = 0xFF0033,
+        targets = listOf(AppTarget(version = "21.49.124", minSdk = 29))))
+    extendWith("extensions/visual-segments.dex")
+
+    finalize {
+        fun fail(reason: String): Nothing = throw PatchException("Visual Segment Blocker: $reason")
+        fun entry(type: String, signature: String) = mutableClassDefByOrNull(type)?.methods
+            ?.singleOrNull { it.toString() == "$type->$signature" && it.implementation != null }
+            ?: fail("Missing $signature. Use Morphe 2.6.0-dev.2 with Save to Watch later or AI channel filter.")
+        fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
+
+        // Check an actual injection. Merely having FlyoutUtils in the shared dex is insufficient.
+        if (Card.method.implementation!!.instructions.none {
+            it.ref().toString() == "$FLY->extractFlyoutIdFromMap(Ljava/util/Map;)V"
+        }) fail("Enable Save to Watch later or AI channel filter in Morphe Patches.")
+
+        entry(FLY,"addFlyoutButton(Ljava/lang/Object;Landroid/graphics/drawable/Drawable;Ljava/lang/String;Landroid/view/View\$OnClickListener;I)I")
+        entry(FLY,"addVideoFlyoutButtons(Ljava/lang/Object;I)I").apply {
+            addInstruction(0,"invoke-static/range {p0 .. p1}, $UI->menu(Ljava/lang/Object;I)I")
+            addInstruction(1,"move-result p1")
+        }
+
+        // Snapshot only the IDs actually written while decoding a menu. No fallback to a playing video.
+        entry(FLY,"extractFlyoutIdFromObject(Ljava/lang/Object;)V")
+            .addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
+        var stores = 0
+        mutableClassDefByOrNull(FLY)!!.methods.filter {
+            it.name in listOf("extractFlyoutIdFromObject", "setFlyoutVideoId")
+        }.forEach { method ->
+            val code = method.implementation!!.instructions.toList()
+            code.indices.reversed().filter {
+                code[it].opcode == Opcode.SPUT_OBJECT &&
+                    (code[it].ref() as? FieldReference)?.name == "flyoutVideoId"
+            }.forEach {
+                val r = (code[it] as OneRegisterInstruction).registerA
+                method.addInstruction(it+1,"invoke-static/range {v$r .. v$r}, $UI->card(Ljava/lang/String;)V")
+                stores++
+            }
+        }
+        if (stores != 2) fail("Unrecognized card and history ID stores")
+
+        entry("${YT}settings/preference/YouTubePreferenceFragment;","initialize()V").apply {
+            val sort = implementation!!.instructions.indexOfFirst {
+                (it.ref() as? MethodReference)?.name == "sortPreferenceGroups"
+            }
+            if (sort < 0) fail("Settings screen not recognized")
+            addInstruction(sort,"invoke-static/range {p0 .. p0}, $UI->settings(Landroid/preference/PreferenceFragment;)V")
+        }
+        entry("${YT}addon/AddOnManager;","registerAddOns()V")
+            .addInstruction(0,"invoke-static {}, $RUN->register()V")
+        val info = "${YT}patches/VideoInformation;"
+        entry(info,"getLoadedVideoId()Ljava/lang/String;")
+        entry(info,"localPlaybackTime()J")
+        entry(info,"updatePlaybackSpeedValue(F)Z").addInstruction(0,"invoke-static {}, $RUN->refreshSoon()V")
+        entry(info,"setVideoId(Ljava/lang/String;)V")
+            .addInstruction(0,"invoke-static/range {p0 .. p0}, $RUN->loading(Ljava/lang/String;)V")
+
+        Renderer.method.apply {
+            val code = implementation!!.instructions.toList()
+            val i = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT &&
+                (code[it].ref() as? FieldReference)?.type == "Landroid/view/View;" }
+                ?: fail("Could not isolate the video renderer")
+            val r = (code[i] as TwoRegisterInstruction).registerA
+            addInstruction(i+1,"invoke-static/range {v$r .. v$r}, $RUN->attach(Landroid/view/View;)V")
+        }
+
+        // The relative seek path delegates to this same absolute method.
+        val controller = Controller.classDef
+        val seekRef = controller.methods.singleOrNull { it.name == "patch_seekTo" }
+            ?.implementation?.instructions?.mapNotNull { it.ref() as? MethodReference }
+            ?.singleOrNull { it.definingClass == controller.type && it.parameterTypes.firstOrNull().toString() == "J" }
+            ?: fail("Missing local seek bridge")
+        controller.methods.single { it.toString() == seekRef.toString() }
+            .addInstruction(0,"invoke-static/range {p1 .. p2}, $RUN->seek(J)V")
+
+        // Preserve the host's decision on every other video.
+        val previews = "${YT}patches/SeekbarThumbnailPreviewPatch;"
+        for ((type, signature) in listOf(previews to "disableBigBoardUpdate()Z",
+            "${YT}patches/DisablePreciseSeekingGesturePatch;" to "isGestureDisabled()Z")) {
+            entry(type,signature).addInstructionsWithLabels(0, """
+                invoke-static {}, $RUN->guardPreview()Z
+                move-result v0
+                if-eqz v0, :ordinary
+                return v0
+                :ordinary
+                nop
+            """)
+        }
+        entry(previews,"setFineScrubbingPreviewBitmap(Landroid/graphics/Bitmap;)V").apply {
+            addInstruction(0,"invoke-static/range {p0 .. p0}, $RUN->preview(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;")
+            addInstruction(1,"move-result-object p0")
+        }
+        val inline = "${YT}patches/LoadVideoPatch\$InlinePlaybackInterface;"
+        entry("${YT}patches/LoadVideoPatch;","initializeInlinePlayback($inline)V")
+            .addInstruction(0,"invoke-static/range {p0 .. p0}, $RUN->inline($inline)V")
+    }
+}

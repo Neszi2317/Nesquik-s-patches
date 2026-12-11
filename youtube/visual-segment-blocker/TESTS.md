@@ -1,0 +1,53 @@
+# Vérification de Visual Segment Blocker 0.1.0
+
+## Résultats sur YouTube 21.49.124
+
+APK d’entrée SHA-256 `57ee5cb287dc7080ec93063e97cb6484d0bcfb177e74cb31ef9bda44d47ab45f`. Java 21, Morphe Desktop 2.7.0. Les rapports proviennent du patcher. Les chemins locaux ont été retirés et les sources sont indiquées.
+
+| Configuration | Résultat |
+| --- | --- |
+| [Module seul avec les deux prérequis officiels](tests/reports/mini.json) | Save to Watch later, Seekbar et Visual Segment Blocker appliqués sans SponsorBlock. APK non signé pour inspection. |
+| [Bundle 0.4.26 et Morphe 2.6.0-dev.2](tests/reports/full.json) | 136 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.26 et Morphe 2.6.0-dev.7](tests/reports/seven.json) | 141 patchs appliqués, APK signé, signature vérifiée. |
+| [Contrôle négatif](tests/reports/guard.json) | Refus attendu avec Seekbar seul, sans le système de menus des fiches. |
+| Catalogue Morphe | Les 29 noms de la 0.4.25 sont conservés. Une entrée supplémentaire, décochée par défaut. |
+| Vérificateur de la playlist sur dev.2 | 237 références officielles résolues, loupe compacte et chemin de dessin des sous-titres arrondis détectés. |
+| Analyse des trois APK produits | Les 27 références distinctes entre le module et l’hôte sont résolues. Les deux écritures d’identifiant, les menus flottants, la feuille de menu, la vue vidéo, le saut et les points d’accès aux aperçus sont présents. Aucun doublon de classe. |
+| Tests JVM | 500 126 assertions dont comparaison de 100 jeux de plages aléatoires sur 5 000 positions chacun. |
+| Robolectric 4.14.1, Android 14 | Sept tests avec doublures Morphe. Dialogues en français et anglais, format tablette paysage, fiche différente du lecteur, ID périmé, sauvegarde et suppression, position initiale inconnue, 00:00, changement de dimensions, reprise, pause, saut lent, 0,5× et 2×, changement de vidéo et libération du blocage des aperçus. |
+
+La simulation injecte les positions, les états et les identifiants. Elle inspecte le masque et ses dimensions. Les tests de patching vérifient le code de l’APK et sa signature. Ils ne mesurent ni la latence du décodeur ni la continuité sonore.
+
+## Reproduire
+
+Depuis la racine du dépôt, avec JDK 21, Maven et Python 3.11+. Les fichiers officiels pour les tests sont ceux des releases GitHub de Morphe. Le JAR 2.3.0 fournit les API de compilation du dépôt. Utiliser **Desktop 2.7.0** pour exécuter les patchs officiels 2.6.0-dev.2 et dev.7.
+
+```sh
+d=youtube/visual-segment-blocker
+t=.toolchain
+python3 tools/fetch-toolchain.py "$t" morphe.jar android.jar r8.jar json.jar annotations.jar \
+  kotlin-compiler-embeddable-2.4.jar kotlin-stdlib-2.4.jar kotlin-reflect.jar \
+  kotlin-script-runtime-2.4.jar kotlin-coroutines.jar
+"$d/tests/run.sh" "$t"
+"$d/build.sh" "$t" "$t/visual-segments.mpp"
+python3 tools/merge-bundles.py --version 0.4.26 --r8 "$t/r8.jar" --android-jar "$t/android.jar" \
+  --morphe-jar "$t/morphe.jar" --output "$t/collection.mpp" \
+  bundles/Nesquiks-patches-0.4.25.mpp "$t/visual-segments.mpp"
+cli=morphe-desktop-2.7.0-all.jar
+java -Xmx5g -jar "$cli" patch -p patches-2.6.0-dev.2.mpp \
+  -e 'Playlist search' -e 'GmsCore support' -e 'Save to Watch later' \
+  -e 'AI channel filter' -e 'Seekbar' -e 'SponsorBlock' \
+  -p "$t/collection.mpp" -e 'Visual Segment Blocker' \
+  -e 'YouTube: Playlist Search & Date Filter (21.49.124)' \
+  -e 'Rounded YouTube Captions (21.49.124)' -e 'Universal auto-translated captions' \
+  -o out.apk -r results.json youtube-21.49.124.apk
+java -Xmx4g -cp "$cli" "$d/tests/CheckDex.java" out.apk
+```
+
+## Essais restant à effectuer dans YouTube
+
+Sur téléphone et tablette, conserver une vidéo A en mini-lecteur puis choisir une vidéo B depuis chaque type de fiche. Enregistrer sur B des plages à 00:00 et au milieu, contrôler l’ID après réouverture et vérifier que A reste intacte. Tester après arrêt complet, puis pendant la rotation, les sauts avant et arrière, un saut SponsorBlock, le passage en plein écran, la lecture automatique, le mini-lecteur, la recherche précise et le PiP. Vérifier le son et les premières images sur une vidéo de test sans contenu sensible. Contrôler aussi les aperçus du flux, puis la libération du blocage après désactivation.
+
+## Essai de rendu Android 11
+
+Un lecteur de test séparé utilise MediaPlayer et une SurfaceView, avec l’implémentation du masque et des doublures pour les interfaces Morphe. Une vidéo verte de 16 secondes avec une piste audio tourne en boucle. Les intervalles 00:00–00:04 et 00:08–00:12 ont une marge de 250 ms. Sur les [18 captures échantillonnées](tests/reports/surface.csv), le pixel du rendu en (240, 210) est noir dans les dix cas couverts, vert dans les huit autres. L’indicateur de lecture affiche PLAY dans les 18 cas. L’émulateur sans accélération matérielle a affiché un dialogue de lenteur de l’interface système au centre de l’écran. Le point mesuré est au-dessus de ce dialogue. La cadence des captures ne permet pas de vérifier les transitions image par image. Le son n’a pas été mesuré.

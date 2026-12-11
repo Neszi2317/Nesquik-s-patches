@@ -9,6 +9,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
+| YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · écran noir par plages horaires, audio conservé (expérimental) | 21.49.124 |
 | YouTube | Ask Native Action Bar 0.8.6 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |
 | YouTube | [Ask Flyout Menu – Shorts Support](youtube/ask-flyout-shorts/), expérimental | 21.30.216, 21.46.522, 21.47.483 |
 | YouTube | Bouton Gemini dans la description, expérimental | 21.30.216 |
@@ -34,6 +35,7 @@ Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.gi
 - **Bouton Ask sous le lecteur sur YouTube 21.47.483**. Dans Nesquik’s patches **0.4.20**, coche **ZZ Ask native action button** avec **Ask flyout menu** de Morphe. Le patching a été vérifié avec Morphe Patches **2.5.0-dev.11** et **2.5.0-dev.5**.
 - **YouTube 21.30.216**. Pour le filtre par période, sélectionne **Playlist search** dans Morphe 2.4.0-dev.9 et **YouTube: Playlist Search & Date Filter** dans Nesquik’s patches. Les deux utilisent la même loupe et la même boîte de dialogue.
 - **YouTube 21.47.483**. Coche **Playlist search** dans Morphe Patches et **YouTube: Playlist Search & Date Filter (21.47.483)** dans Nesquik’s patches **0.4.24**. La loupe reste dans la barre des playlists sur les écrans compacts.
+- **Masquer des passages sur YouTube 21.49.124**. Actualise Nesquik’s patches en **0.4.26**. Coche **Visual Segment Blocker**, puis **Save to Watch later** et **Seekbar** dans Morphe Patches **2.6.0-dev.2** ou **dev.7**. Sur une fiche vidéo, ouvre **⋮ → Masquer des passages**, colle les horaires et enregistre. [Réglages et limites](youtube/visual-segment-blocker/).
 - **YouTube 21.49.124**. Avec Nesquik’s patches **0.4.24**, coche **Rounded YouTube Captions (21.49.124)** et **YouTube: Playlist Search & Date Filter (21.49.124)**. Pour la recherche en playlist, coche aussi **Playlist search** dans Morphe Patches **2.6.0-dev.2**. Active les versions expérimentales dans les réglages des sources si 21.49.124 n’apparaît pas. [Instructions pour le filtre et les dates d’ajout](youtube/playlist-date-filter/).
 
 - **X**. Ajoute la source officielle **Piko 3.12.0-dev.6** et le bundle **Nesquik's patches**. Dans le même patching, sélectionne le patch officiel **NewX: Filter posts by keyword**, puis les patchs Nesquik souhaités. Leurs réglages apparaissent sous **Piko → Contenu** sur l'APK généré. Tu peux laisser la liste officielle vide et remplir le filtre avancé. Pour reproduire la configuration testée, laisse **NewX: Show sensitive media** décoché.

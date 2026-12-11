@@ -17,6 +17,7 @@ hidden_version=$(sed -n 's/^Version: //p' "$hidden/MANIFEST.MF")
 "$root/youtube/playlist-date-filter/build.sh" "$toolchain" "$scratch/playlist-date-filter.mpp"
 "$root/youtube/rounded-captions/build.sh" "$toolchain" "$scratch/rounded-captions.mpp"
 "$root/youtube/ask-flyout-shorts/build.sh" "$toolchain" "$scratch/ask-flyout-shorts.mpp"
+"$root/youtube/visual-segment-blocker/build.sh" "$toolchain" "$scratch/visual-segments.mpp"
 "$root/digital-detox/build.sh" "$toolchain" "$scratch/digital-detox.mpp"
 "$root/samsung-internet/build.sh" "$toolchain" "$scratch/samsung-blocker.mpp"
 "$root/samsung-internet/homepage/build.sh" "$toolchain" "$scratch/samsung-homepage.mpp"
@@ -31,4 +32,4 @@ python3 "$root/tools/merge-bundles.py" \
     --morphe-jar "$toolchain/morphe.jar" --output "$root/dist/Nesquiks-patches-$version.mpp" \
     "$scratch/x.mpp" "${releases[@]}" "$scratch/rounded-captions.mpp" "$scratch/samsung-blocker.mpp" \
     "$scratch/samsung-homepage.mpp" "$scratch/ask-flyout-shorts.mpp" \
-    "$hidden/Permanently-Hide-Posts-$hidden_version.mpp" "$scratch/playlist-date-filter.mpp" "$scratch/digital-detox.mpp"
+    "$hidden/Permanently-Hide-Posts-$hidden_version.mpp" "$scratch/playlist-date-filter.mpp" "$scratch/digital-detox.mpp" "$scratch/visual-segments.mpp"
