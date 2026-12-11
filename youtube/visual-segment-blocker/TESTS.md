@@ -51,3 +51,13 @@ Sur téléphone et tablette, conserver une vidéo A en mini-lecteur puis choisir
 ## Essai de rendu Android 11
 
 Un lecteur de test séparé utilise MediaPlayer et une SurfaceView, avec l’implémentation du masque et des doublures pour les interfaces Morphe. Une vidéo verte de 16 secondes avec une piste audio tourne en boucle. Les intervalles 00:00–00:04 et 00:08–00:12 ont une marge de 250 ms. Sur les [18 captures échantillonnées](tests/reports/surface.csv), le pixel du rendu en (240, 210) est noir dans les dix cas couverts, vert dans les huit autres. L’indicateur de lecture affiche PLAY dans les 18 cas. L’émulateur sans accélération matérielle a affiché un dialogue de lenteur de l’interface système au centre de l’écran. Le point mesuré est au-dessus de ce dialogue. La cadence des captures ne permet pas de vérifier les transitions image par image. Le son n’a pas été mesuré.
+
+Le même lecteur de test a ensuite été placé en Picture-in-Picture. Android indiquait `mode=pinned`. Cinq captures montrent le noir à 100, 1 545, 1 988, 9 117 et 9 927 ms. La sixième montre le vert avec 12 092 ms affichées. Ce dernier affichage est dans la marge de sortie théorique de 250 ms, mais le compteur du test ne se rafraîchit que toutes les 500 ms. Le moment exact de la restauration de l’image reste indéterminé. Ce test ne permet pas de valider le PiP de YouTube.
+
+Pour reproduire le test de rendu sur un émulateur vierge, installer FFmpeg, aapt2 et adb puis lancer ces commandes depuis la racine. Le script génère un clip et une clé de test temporaires. Il utilise les sources du masque, sans embarquer l’application YouTube.
+
+```sh
+youtube/visual-segment-blocker/tests/surface/build.sh .toolchain smoke.apk
+adb install smoke.apk
+adb shell am start -n fr.nesquik.visual/.Harness
+```
