@@ -247,7 +247,15 @@
     },
     "03-combined": {
       "install_output": "Success",
-      "launch_observation": "Starting: Intent { cmp=com.discord/.main.MainDefault }"
+      "launch_observation": "Starting: Intent { cmp=com.discord/.main.MainDefault }\n3556\n3556\n3556",
+      "visible_labels": [
+        "WELCOME TO DISCORD",
+        "Hang out, play games, or just talk. Tap below to get started!",
+        "Register",
+        "Log In"
+      ],
+      "welcome_screen": true,
+      "crash_buffer": "empty at capture"
     },
     "02-better": {
       "install_output": "Success",
@@ -321,5 +329,10 @@
       "SHA256SUMS-0.4.25.txt"
     ]
   },
-  "android_test_scope": "Launch, logged-out welcome and crash buffer on an x86_64 Android 11 emulator. No authenticated Discord session or physical device."
+  "android_test_scope": "Launch, logged-out welcome and crash buffer on an x86_64 Android 11 emulator. No authenticated Discord session or physical device.",
+  "android_preferences": {
+    "environment": "Android 11 x86_64, disposable emulator; synthetic legacy JSON; signed combined APK",
+    "ten_boolean_migration_observed": true,
+    "settings_file_unchanged_across_process_restart": true
+  }
 }

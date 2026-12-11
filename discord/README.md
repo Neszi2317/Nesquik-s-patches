@@ -39,3 +39,20 @@ Pour tester le MPP après application, `tests/probe-hbc.py` accepte le HBC origi
 Morphe a reconstruit et signé les quatre configurations, dont les 185 patchs Bettercord avec Hide Users. Inverser les deux sources a produit le même bundle Hermes. Avec tous les patchs Bettercord, la comparaison des 12 181 entrées de l’APK a trouvé deux différences : le bytecode Hermes et la position de code enregistrée dans le diagnostic Bettercord. Les fichiers DEX, les bibliothèques natives et le bootstrap Bettercord ont conservé le même contenu.
 
 Les sondes Hermes exercent les dix interrupteurs et les filtres avec des utilisateurs de test. Pour revenir à la distribution précédente, le MPP de la collection 0.4.24 reste disponible dans [la release historique](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.24). Son ancien patch Discord cible 351.11 et Venus.
+
+### Démarrage sur Android
+
+Les APK reconstruits et signés par Morphe ont été installés sur un émulateur Android 11 x86_64.
+
+| Sélection | Écran observé | Journal de crash au démarrage |
+|---|---|---|
+| Nesquik seul | Accueil Discord, Register et Log In | Vide |
+| Bettercord seul (réglages) | Accueil Discord, Register et Log In | Vide |
+| Bettercord (réglages et filtre de messages) avec Nesquik | Accueil Discord, Register et Log In | Vide |
+| Les 185 patchs Bettercord avec Nesquik | Accueil Discord, Register et Log In | Vide |
+
+Les démarrages ont été testés sans compte Discord connecté. Les contrôles du masquage des messages, des membres, de la saisie et des réactions ont été exécutés dans Hermes sur des données synthétiques. Les notifications de saisie et réactions d’un serveur actif restent à vérifier en session connectée.
+
+Sur Android, le patch a repris les préférences d’un fichier Venus de test et conservé les dix clés booléennes attendues. Leur contenu a été retrouvé à l’identique après redémarrage du processus et retrait du fichier Venus.
+
+Dans la suite de tests Bettercord, 51 contrôles passent et le même test de repli d’hébergement d’image Rich Presence échoue avec et sans Nesquik. Les 121 vérifications des modules avec les fonctionnalités désactivées passent dans les deux configurations.
