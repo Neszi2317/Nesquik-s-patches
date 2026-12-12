@@ -1,0 +1,19 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "segments": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && $uid === 'REMPLACER_PAR_UID'",
+        ".write": "auth != null && auth.uid === $uid && $uid === 'REMPLACER_PAR_UID' && newData.exists()",
+        ".validate": "newData.hasChildren(['revision']) && newData.child('revision').val() !== data.child('revision').val()",
+        "revision": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)" },
+        "videos": {
+          ".validate": "newData.hasChildren()",
+          "$id": { ".validate": "$id.matches(/^[a-zA-Z0-9_-]{11}$/) && newData.isString() && newData.val().length <= 200000" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
