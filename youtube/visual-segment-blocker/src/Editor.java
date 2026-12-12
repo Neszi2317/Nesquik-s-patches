@@ -2,9 +2,9 @@ package fr.nesquik.visual;
 
 import android.app.*;
 import android.content.*;
-import android.content.res.Configuration;
+import app.morphe.extension.shared.theme.ThemeUtils;
 import android.graphics.*;
-import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
 import android.preference.*;
 import android.text.InputType;
 import android.view.*;
@@ -38,7 +38,7 @@ public final class Editor {
         else return index;
         Activity host = Utils.getActivity();
         if (!Segments.valid(id) || host == null) return index;
-        return FlyoutUtils.addFlyoutButton(panel,new Eye(host),
+        return FlyoutUtils.addFlyoutButton(panel,eye(host),
             text(host,"Masquer des passages","Hide visual segments"),v -> {
                 FlyoutUtils.dismissFlyout();
                 Activity a = Utils.getActivity();
@@ -56,6 +56,13 @@ public final class Editor {
         preference.setTitle("Visual Segment Blocker");
         preference.setSummary(text(a,"Passages masqués, marge et sauvegarde locale","Hidden segments, margin and local backup"));
         preference.setOnPreferenceClickListener(p -> { manage(a); return true; });
+        // Morphe can omit empty sections on minimal builds.
+        for (String key : new String[]{"morphe_video_screen", "morphe_settings_screen_12_video",
+                "morphe_player_screen_sort_by_title", "morphe_player_screen",
+                "morphe_settings_screen_06_player"}) {
+            Preference screen = root.findPreference(key);
+            if (screen instanceof PreferenceGroup && ((PreferenceGroup) screen).addPreference(preference)) return;
+        }
         root.addPreference(preference);
     }
 
@@ -63,79 +70,32 @@ public final class Editor {
         return Math.round(c.getResources().getDisplayMetrics().density*n);
     }
 
-    private static final class Eye extends Drawable {
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final int size;
-        Eye(Context c) {
-            size = dp(c,24);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.8f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setColor(Color.BLACK);
-        }
-        public int getIntrinsicWidth() { return size; }
-        public int getIntrinsicHeight() { return size; }
-        public void draw(Canvas c) {
-            Rect r = getBounds();
-            c.save();
-            c.translate(r.left,r.top);
-            c.scale(r.width()/24f,r.height()/24f);
-            Path p = new Path();
-            p.moveTo(9,5.6f); p.quadTo(16,3,22,12); p.quadTo(21,14,19,15.8f);
-            p.moveTo(15,18.3f); p.quadTo(8,21,2,12); p.quadTo(3,10,5.5f,7.8f);
-            p.moveTo(3,3); p.lineTo(21,21);
-            c.drawPath(p,paint);
-            c.drawCircle(12,12,3,paint);
-            c.restore();
-        }
-        public void setAlpha(int a) { paint.setAlpha(a); invalidateSelf(); }
-        public void setColorFilter(ColorFilter f) { paint.setColorFilter(f); invalidateSelf(); }
-        public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
-
-    private static class Panel {
-        final AlertDialog.Builder builder;
-        final Context c;
-        final LinearLayout box;
-        Panel(Activity a,String title) {
-            boolean dark = (a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-            builder = new AlertDialog.Builder(a,dark ? android.R.style.Theme_Material_Dialog_Alert
-                    : android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(title)
-                    .setNegativeButton(android.R.string.cancel,null);
-            c = builder.getContext();
-            ScrollView scroll = new ScrollView(c);
-            box = new LinearLayout(c);
-            box.setOrientation(LinearLayout.VERTICAL);
-            box.setPadding(dp(c,22),dp(c,10),dp(c,22),dp(c,6));
-            scroll.addView(box);
-            builder.setView(scroll);
-        }
-        void label(String title) {
-            TextView t = new TextView(c);
-            t.setText(title); t.setTextSize(14); t.setPadding(0,dp(c,6),0,dp(c,6)); box.addView(t);
-        }
-        EditText area(String initial,String hint) {
-            EditText t = new EditText(c);
-            t.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|
-                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-            t.setGravity(Gravity.TOP|Gravity.START);
-            t.setMinLines(3); t.setTypeface(Typeface.MONOSPACE); t.setTextSize(15);
-            t.setHint(hint); t.setText(initial); box.addView(t);
-            return t;
-        }
-        void button(String label,Runnable action) {
-            Button b = new Button(c,null,android.R.attr.borderlessButtonStyle);
-            b.setAllCaps(false); b.setText(label); b.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-            b.setOnClickListener(v -> action.run()); box.addView(b);
-        }
-        AlertDialog show(String title,java.util.function.Predicate<AlertDialog> accept) {
-            AlertDialog d = builder.setPositiveButton(title,null).show();
-            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                if (accept.test(d)) d.dismiss();
-            });
-            return d;
-        }
+    // FlyoutUtils applies ImageView.setImageTintList after inflation. BitmapDrawable
+    // implements tint support, whereas the old custom Drawable ignored setTintList.
+    private static BitmapDrawable eye(Context context) {
+        int size = dp(context, 24);
+        Bitmap bitmap = Bitmap.createBitmap(context.getResources().getDisplayMetrics(),
+                size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.scale(size / 24f, size / 24f);
+        Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(1.8f);
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setColor(ThemeUtils.getAppForegroundColor());
+        Path outline = new Path();
+        outline.moveTo(9.5f, 5.7f);
+        outline.cubicTo(14.5f, 4.4f, 19.5f, 7, 22, 12);
+        outline.quadTo(21, 14, 19.1f, 15.6f);
+        outline.moveTo(16.6f, 17.4f);
+        outline.cubicTo(11, 20.5f, 5, 17.8f, 2, 12);
+        outline.quadTo(3.5f, 9.1f, 6.1f, 7.2f);
+        outline.moveTo(3, 3);
+        outline.lineTo(21, 21);
+        canvas.drawPath(outline, stroke);
+        canvas.drawArc(8.7f, 8.7f, 15.3f, 15.3f, 45, 180, false, stroke);
+        canvas.drawArc(8.7f, 8.7f, 15.3f, 15.3f, 265, 100, false, stroke);
+        return new BitmapDrawable(context.getResources(), bitmap);
     }
 
     private static void message(Context c,String fr,String en) {
@@ -167,16 +127,18 @@ public final class Editor {
     static void edit(Activity a,String id) {
         Segments old = Blocker.data(a).videos.getOrDefault(id,Segments.EMPTY);
         Panel p = new Panel(a,text(a,"Masquer des passages","Hide visual segments"));
-        p.label(id + "   ·   " + old.size() + text(a," passage(s)"," segment(s)"));
-        p.label(text(a,"Colle ou modifie une plage par ligne. Efface une ligne pour la supprimer.",
-                "Paste or edit one range per line. Delete a line to remove it."));
+        String unit = old.size() > 1 ? text(a," passages"," segments")
+                : text(a," passage",old.size()==1 ? " segment" : " segments");
+        p.label(id + "   ·   " + old.size() + unit).setGravity(Gravity.CENTER);
+        p.section(text(a,"Un intervalle par ligne","One range per line"));
         EditText field = p.area(old.toString(),"00:15 - 00:28\n01:32 - 01:45");
-        p.button(text(a,"Ajouter un intervalle","Add a range"),() -> {
+        field.setContentDescription(text(a,"Passages à masquer","Segments to hide"));
+        p.pair(text(a,"Ajouter","Add range"),() -> {
             Panel row = new Panel(a,text(a,"Nouvel intervalle","New range"));
             row.label(text(a,"Début et fin","Start and end"));
             EditText range = row.area("","01:30 - 01:45");
             range.setMinLines(1);
-            row.show(text(a,"Ajouter","Add"),d -> {
+            row.show(text(a,"Ajouter","Add"),() -> {
                 try {
                     Segments parsed = Segments.parse(range.getText().toString());
                     if (parsed.size()==0) throw new IllegalArgumentException();
@@ -189,13 +151,13 @@ public final class Editor {
                     return false;
                 }
             });
-        });
+        },text(a,"Copier","Copy"),() -> copy(a,field.getText().toString()));
         if (id.equals(VideoInformation.getLoadedVideoId())) {
-            p.button(text(a,"Début à la position actuelle","Start at current time"),() -> stamp(a,id,field,true));
-            p.button(text(a,"Fin à la position actuelle","End at current time"),() -> stamp(a,id,field,false));
+            p.section(text(a,"Position actuelle","Current position"));
+            p.pair(text(a,"Début","Start"),() -> stamp(a,id,field,true),
+                    text(a,"Fin","End"),() -> stamp(a,id,field,false));
         }
-        p.button(text(a,"Copier les passages","Copy segments"),() -> copy(a,field.getText().toString()));
-        p.show(text(a,"Enregistrer","Save"),dialog -> {
+        p.show(text(a,"Enregistrer","Save"),() -> {
             try {
                 Segments value = Segments.parse(field.getText().toString());
                 Segments.Library next = Segments.Library.decode(Blocker.data(a).encode());
@@ -216,15 +178,19 @@ public final class Editor {
         Panel p = new Panel(a,"Visual Segment Blocker");
         Switch enabled = new Switch(p.c);
         enabled.setText(text(a,"Masquage actif","Masking enabled"));
+        enabled.setTextColor(p.ink);
+        enabled.setMinHeight(dp(p.c,48));
         enabled.setChecked(current.enabled);
         p.box.addView(enabled);
         p.label(text(a,"Marge avant et après en ms (0 à 10 000)","Margin on each side in ms (0 to 10,000)"));
-        EditText margin = new EditText(p.c);
+        EditText margin = p.area(String.valueOf(current.margin),"250");
+        margin.setMinLines(1);
+        margin.setSingleLine(true);
         margin.setInputType(InputType.TYPE_CLASS_NUMBER);
-        margin.setText(String.valueOf(current.margin)); p.box.addView(margin);
+        margin.setContentDescription(text(a,"Marge en millisecondes","Margin in milliseconds"));
         p.label(text(a,"Quand la liste est active, le patch tente de bloquer tous les aperçus automatiques du flux et ceux de la barre des vidéos enregistrées.",
             "When active, the patch tries to block autoplay across the feed and seek previews on saved videos."));
-        AlertDialog[] holder = new AlertDialog[1];
+        Dialog[] holder = new Dialog[1];
         p.button(text(a,"Exporter le JSON dans le presse-papiers","Copy JSON backup"),() -> {
             try { copy(a,current.encode()); } catch (Exception ex) { message(a,"Erreur JSON","JSON error"); }
         });
@@ -234,7 +200,7 @@ public final class Editor {
             restore.label(text(a,"Cette action remplacera toutes les vidéos et les réglages.",
                     "This replaces all saved videos and settings."));
             EditText field = restore.area("","JSON");
-            restore.show(text(a,"Remplacer","Replace"),d -> {
+            restore.show(text(a,"Remplacer","Replace"),() -> {
                 try {
                     Blocker.save(a,Segments.Library.decode(field.getText().toString()));
                     manage(a);
@@ -245,12 +211,12 @@ public final class Editor {
         String playing = VideoInformation.getLoadedVideoId();
         if (Segments.valid(playing)) p.button(text(a,"Vidéo en cours","Current video")+"   ·   "+playing,
                 () -> { holder[0].dismiss(); edit(a,playing); });
-        p.label(text(a,"Vidéos enregistrées","Saved videos")+"  ·  "+current.videos.size());
+        p.section(text(a,"Vidéos enregistrées","Saved videos")+"  ·  "+current.videos.size());
         for (Map.Entry<String,Segments> entry : current.videos.entrySet()) {
             String id = entry.getKey();
             p.button(id+"   ·   "+entry.getValue().size(),() -> { holder[0].dismiss(); edit(a,id); });
         }
-        holder[0] = p.show(text(a,"Appliquer","Apply"),d -> {
+        holder[0] = p.show(text(a,"Appliquer","Apply"),() -> {
             try {
                 int ms = Integer.parseInt(margin.getText().toString());
                 if (ms<0 || ms>10000) throw new IllegalArgumentException();

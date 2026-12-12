@@ -20,6 +20,6 @@
     }
   ],
   "official": "2.6.0-dev.2",
-  "nesquik": "module 0.1.0",
+  "nesquik": "module 0.1.1",
   "expectedSuccess": true
 }

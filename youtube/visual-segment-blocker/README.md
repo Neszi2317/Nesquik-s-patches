@@ -1,6 +1,6 @@
-# Visual Segment Blocker 0.1.0
+# Visual Segment Blocker 0.1.1
 
-Extension expérimentale de Nesquik’s patches 0.4.26 pour **YouTube Android 21.49.124**. Le masque noir couvre le rendu vidéo. Le son, la vitesse, la lecture et les commandes restent sous le contrôle de YouTube.
+Extension expérimentale de Nesquik’s patches 0.4.27 pour **YouTube Android 21.49.124**. Le masque noir couvre le rendu vidéo. Le son, la vitesse, la lecture et les commandes restent sous le contrôle de YouTube.
 
 ## Utilisation
 
@@ -8,7 +8,18 @@ Extension expérimentale de Nesquik’s patches 0.4.26 pour **YouTube Android 21
 2. Sélectionne **Visual Segment Blocker**. Dans Morphe Patches 2.6.0-dev.2 ou 2.6.0-dev.7, garde **Save to Watch later** et **Seekbar**. Le premier installe les points d’accès communs du menu et du flux, le second ceux des aperçus. SponsorBlock est facultatif.
 3. Depuis une fiche, ouvre **⋮ → Masquer des passages** (œil barré). Vérifie l’identifiant affiché, colle la liste et appuie sur **Enregistrer**. La vidéo peut rester fermée.
 4. Dans le menu des réglages du lecteur, la même commande cible la vidéo ouverte. **Début** et **Fin** lisent la position au moment de chaque appui. Tu peux aussi ajouter une plage à la main. Après modification, enregistre la liste. Une liste vide supprime la fiche.
-5. Ouvre **Paramètres → Morphe → Visual Segment Blocker** pour consulter les identifiants et les compteurs, régler la marge, activer ou désactiver le masque, copier la sauvegarde ou la restaurer. Valide les réglages avec **Appliquer** avant de quitter cet écran.
+5. Ouvre **Paramètres → Morphe → Vidéo → Visual Segment Blocker** pour consulter les identifiants et les compteurs, régler la marge, activer ou désactiver le masque, copier la sauvegarde ou la restaurer. Valide les réglages avec **Appliquer** avant de quitter cet écran.
+
+## Interface
+
+La fenêtre suit le thème de YouTube, même si Android utilise l’autre thème. **Ajouter** ouvre la saisie manuelle et **Copier** reprend le texte du champ. La section **Position actuelle** apparaît seulement si la vidéo est chargée dans le lecteur. Les boutons de validation restent séparés de la liste défilante. Si une sélection minimale de patchs omet **Vidéo**, cherche le réglage dans **Lecteur**, puis à la racine de Morphe.
+
+Rendus de test Android 14 avec un identifiant fictif et les couleurs noir et blanc de Morphe simulées.
+
+| Thème sombre | Thème clair |
+| --- | --- |
+| <img src="tests/reports/eye-dark.png" width="32" alt="Œil barré blanc"> | <img src="tests/reports/eye-light.png" width="32" alt="Œil barré noir"> |
+| <img src="tests/reports/editor-dark.png" width="324" alt="Éditeur sombre"> | <img src="tests/reports/editor-light.png" width="324" alt="Éditeur clair"> |
 
 ## Texte et sauvegarde
 

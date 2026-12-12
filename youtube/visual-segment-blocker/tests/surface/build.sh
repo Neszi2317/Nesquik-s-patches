@@ -11,7 +11,7 @@ mkdir code assets
 ffmpeg -v error -f lavfi -i color=c=0x22BB99:s=320x180:r=15:d=16 \
     -f lavfi -i sine=frequency=340:duration=16 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest assets/movie.mp4
 javac --release 11 -cp "$T/android.jar" -d code "$D"/src/*.java \
-  "$D"/tests/fakes/{Utils,AddOnApi,FlyoutUtils,PlayerFlyoutMenuComponentsFilter}.java \
+  "$D"/tests/fakes/{Utils,ThemeUtils,AddOnApi,FlyoutUtils,PlayerFlyoutMenuComponentsFilter}.java \
   "$D"/bindings/LoadVideoPatch.java "$D"/tests/surface/{VideoInformation,Harness}.java
 jar cf code.jar -C code .
 java -cp "$T/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$T/android.jar" --output . code.jar

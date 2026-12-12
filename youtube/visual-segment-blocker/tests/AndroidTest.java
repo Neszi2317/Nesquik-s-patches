@@ -18,7 +18,7 @@ import org.junit.*;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
 import org.robolectric.annotation.*;
-import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 import java.time.Duration;
 
 @RunWith(RobolectricTestRunner.class)
@@ -81,21 +81,21 @@ public class AndroidTest {
         assertEquals("Masquer des passages",FlyoutUtils.label);
         FlyoutUtils.id=B;
         FlyoutUtils.action.onClick(renderer);
-        AlertDialog d=ShadowAlertDialog.getLatestAlertDialog();
+        Dialog d=ShadowDialog.getLatestDialog();
         EditText t=input(d.getWindow().getDecorView());
         t.setText("0:01-0:03\n0:02-0:06");
-        d.getButton(-1).performClick();
+        d.findViewById(android.R.id.button1).performClick();
         String stored=a.getSharedPreferences("nesquik_visual_v1",Context.MODE_PRIVATE).getString("backup",null);
         Segments.Library saved=Segments.Library.decode(stored);
         assertEquals("00:01 - 00:06",saved.videos.get(A).toString());
         assertFalse(saved.videos.containsKey(B));
         Editor.edit(a,A);
-        d=ShadowAlertDialog.getLatestAlertDialog();
+        d=ShadowDialog.getLatestDialog();
         t=input(d.getWindow().getDecorView());
         assertEquals("00:01 - 00:06",t.getText().toString());
-        t.setText("00:99 - 00:01"); d.getButton(-1).performClick();
+        t.setText("00:99 - 00:01"); d.findViewById(android.R.id.button1).performClick();
         assertTrue(d.isShowing()); assertNotNull(t.getError());
-        t.setText(""); d.getButton(-1).performClick();
+        t.setText(""); d.findViewById(android.R.id.button1).performClick();
         assertTrue(Blocker.data(a).videos.isEmpty());
     }
 
@@ -119,9 +119,9 @@ public class AndroidTest {
         assertEquals(1,Editor.menu(null,0));
         assertEquals("Hide visual segments",FlyoutUtils.label);
         FlyoutUtils.action.onClick(renderer);
-        assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());
+        assertTrue(ShadowDialog.getLatestDialog().isShowing());
         Editor.manage(a);
-        assertNotNull(input(ShadowAlertDialog.getLatestAlertDialog().getWindow().getDecorView()));
+        assertNotNull(input(ShadowDialog.getLatestDialog().getWindow().getDecorView()));
     }
 
     @Test public void startupResumeResizeSeekPauseAutoplay() throws Exception {
@@ -170,5 +170,153 @@ public class AndroidTest {
         assertFalse(black()); assertEquals(0,count[0]);
         l.enabled=true; Blocker.save(a,l); assertTrue(black()); assertEquals(1,count[0]);
         l.videos.clear(); Blocker.save(a,l); assertEquals(0,count[0]); assertFalse(black());
+    }
+
+    @Test public void settingsFollowMorpheStructure() {
+        android.preference.PreferenceFragment fragment = new android.preference.PreferenceFragment() {};
+        a.getFragmentManager().beginTransaction().add(fragment,"morphe").commitNow();
+        android.preference.PreferenceManager manager = fragment.getPreferenceManager();
+        for (String key : new String[]{"morphe_video_screen","morphe_settings_screen_12_video",
+                "morphe_player_screen_sort_by_title",""}) {
+            android.preference.PreferenceScreen root = manager.createPreferenceScreen(a);
+            fragment.setPreferenceScreen(root);
+            android.preference.PreferenceScreen target = root;
+            if (!key.isEmpty()) {
+                target = manager.createPreferenceScreen(a);
+                target.setKey(key);
+                root.addPreference(target);
+            }
+            Editor.settings(fragment);
+            Editor.settings(fragment);
+            assertEquals(1, root.getPreferenceCount());
+            assertEquals(1, target.getPreferenceCount());
+            assertEquals("nesquik_visual",target.getPreference(0).getKey());
+            assertEquals("Visual Segment Blocker",target.getPreference(0).getTitle());
+        }
+    }
+
+    private static void snapshot(Bitmap bitmap, String name) throws Exception {
+        String dir = System.getProperty("visual.snapshots");
+        if (dir == null) return;
+        try (var stream = new java.io.FileOutputStream(new java.io.File(dir, name + ".png"))) {
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream));
+        }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers="fr-rFR-xxxhdpi")
+    public void menuEyeAcceptsNativeImageTint() throws Exception {
+        Editor.newCard(new Object()); Editor.card(A); FlyoutUtils.id=A;
+        Editor.menu(null,0);
+        ImageView view = new ImageView(a);
+        view.setImageDrawable(FlyoutUtils.lastIcon);
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        view.layout(0,0,96,96);
+        for (int color : new int[]{Color.WHITE, Color.BLACK}) {
+            view.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+            Bitmap icon=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+            icon.eraseColor(color == Color.WHITE ? Color.BLACK : Color.WHITE);
+            view.draw(new Canvas(icon));
+            // Allow for antialiasing of the diagonal stroke.
+            for (int x : new int[]{24,48,72}) {
+                int pixel = icon.getPixel(x,x);
+                assertTrue(Math.abs(Color.red(pixel) - Color.red(color)) < 45);
+                assertEquals(Color.red(pixel),Color.green(pixel));
+                assertEquals(Color.red(pixel),Color.blue(pixel));
+            }
+            assertNotEquals(color,icon.getPixel(4,4));
+            snapshot(icon,color == Color.WHITE ? "eye-dark" : "eye-light");
+        }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers="fr-rFR-w360dp-h780dp-notnight-xhdpi")
+    public void youtubeDarkOnLightAndroid() throws Exception { checkPanel(true); }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers="fr-rFR-w360dp-h780dp-night-xhdpi")
+    public void youtubeLightOnDarkAndroid() throws Exception { checkPanel(false); }
+
+    void checkPanel(boolean dark) throws Exception {
+        app.morphe.extension.shared.theme.ThemeUtils.dark=dark;
+        video(A,3000);
+        Editor.edit(a,A);
+        idle(0);
+        Dialog dialog=ShadowDialog.getLatestDialog();
+        ViewGroup content = dialog.findViewById(android.R.id.content);
+        View panel=content.getChildAt(0);
+        int width=dialog.getWindow().getAttributes().width;
+        int height=a.getResources().getDisplayMetrics().heightPixels;
+        panel.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.AT_MOST));
+        panel.layout(0,0,width,panel.getMeasuredHeight());
+        int ink=dark ? Color.WHITE : Color.BLACK;
+        EditText edit=input(panel);
+        assertEquals(ink, edit.getCurrentTextColor());
+        Button save=panel.findViewById(android.R.id.button1);
+        assertEquals(dark ? Color.BLACK : Color.WHITE,save.getCurrentTextColor());
+        assertEquals("Enregistrer",save.getText().toString());
+        assertEquals(1,save.getLineCount());
+        Bitmap render=Bitmap.createBitmap(width,panel.getHeight(),Bitmap.Config.ARGB_8888);
+        panel.draw(new Canvas(render));
+        assertEquals(dark ? 0xFF080808 : Color.WHITE,render.getPixel(width/2,10));
+        snapshot(render,dark ? "editor-dark" : "editor-light");
+        // Footer should remain visible when the IME reduces the available height.
+        panel.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height/3,View.MeasureSpec.AT_MOST));
+        panel.layout(0,0,width,panel.getMeasuredHeight());
+        View footer=(View)save.getParent();
+        assertTrue(footer.getTop()>0 && footer.getBottom()<=height/3);
+        dialog.findViewById(android.R.id.button2).performClick();
+        assertFalse(dialog.isShowing());
+    }
+
+    static void click(Dialog dialog, String label) {
+        java.util.ArrayList<View> buttons = new java.util.ArrayList<>();
+        dialog.getWindow().getDecorView().findViewsWithText(buttons,label,View.FIND_VIEWS_WITH_TEXT);
+        for (View v : buttons) {
+            if (v instanceof Button && ((Button)v).getText().toString().equals(label)) {
+                assertTrue(v.performClick());
+                return;
+            }
+        }
+        fail("Missing button " + label);
+    }
+
+    @Test public void addStampAndRestoreInThemedDialogs() throws Exception {
+        Blocker.save(a,new Segments.Library());
+        video(A,3000);
+        Editor.edit(a,A);
+        Dialog dialog=ShadowDialog.getLatestDialog();
+        click(dialog,"Ajouter");
+        Dialog range=ShadowDialog.getLatestDialog();
+        assertNotSame(dialog,range);
+        input(range.getWindow().getDecorView()).setText("00:00 - 00:01");
+        click(range,"Ajouter");
+        assertFalse(range.isShowing());
+        click(dialog,"Début");
+        VideoInformation.time=6000;
+        click(dialog,"Fin");
+        click(dialog,"Enregistrer");
+        assertEquals(2,Blocker.data(a).videos.get(A).size());
+        String backup=Blocker.data(a).encode();
+        Editor.manage(a);
+        Dialog library=ShadowDialog.getLatestDialog();
+        EditText margin=input(library.getWindow().getDecorView());
+        margin.setText("10001");
+        click(library,"Appliquer");
+        assertTrue(library.isShowing());
+        assertNotNull(margin.getError());
+        margin.setText("123");
+        click(library,"Appliquer");
+        assertEquals(123,Blocker.data(a).margin);
+        Editor.manage(a);
+        click(ShadowDialog.getLatestDialog(),"Restaurer une sauvegarde JSON");
+        Dialog restore=ShadowDialog.getLatestDialog();
+        input(restore.getWindow().getDecorView()).setText(backup);
+        click(restore,"Remplacer");
+        assertFalse(restore.isShowing());
+        assertEquals(250,Blocker.data(a).margin);
+        assertEquals(2,Blocker.data(a).videos.get(A).size());
     }
 }

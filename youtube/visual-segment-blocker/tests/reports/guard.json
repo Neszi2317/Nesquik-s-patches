@@ -22,6 +22,6 @@
   "failureReason": "Patching failed: Patch \"Visual Segment Blocker\" failed: Visual Segment Blocker: Enable Save to Watch later or AI channel filter in Morphe Patches.",
   "failureDetail": "app.morphe.patcher.patch.PatchException: Visual Segment Blocker: Enable Save to Watch later or AI channel filter in Morphe Patches.\n\tat fr.nesquik.visual.patch.VisualPatchKt.visualSegmentBlocker$lambda$0$0$fail(VisualPatch.kt:45)\n\tat fr.nesquik.visual.patch.VisualPatchKt.visualSegmentBlocker$lambda$0$0(VisualPatch.kt:54)\n\tat app.morphe.patcher.patch.Patch.finalize(Patch.kt:179)\n\tat app.morphe.patcher.patch.BytecodePatch.finalize$morphe_patcher(Patch.kt:360)\n",
   "official": "2.6.0-dev.2",
-  "nesquik": "0.4.26",
+  "nesquik": "module 0.1.1",
   "expectedSuccess": false
 }
