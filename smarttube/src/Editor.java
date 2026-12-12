@@ -8,7 +8,7 @@ import android.graphics.*;
 import android.graphics.drawable.BitmapDrawable;
 import android.text.*;
 import android.text.style.ImageSpan;
-import android.view.*;
+import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
