@@ -2,4 +2,5 @@
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28"/>
     <application android:hasCode="true"/>
     <instrumentation android:name=".Probe" android:targetPackage="org.nesquik.tvlocal1"/>
+    <instrumentation android:name=".MenuProbe" android:targetPackage="org.nesquik.tvlocal1"/>
 </manifest>

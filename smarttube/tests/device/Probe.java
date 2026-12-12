@@ -126,7 +126,8 @@ public class Probe extends Instrumentation {
                         case 5: if(elapsed>600){prefs.edit().putBoolean("enabled",true).apply();phase++;}break;
                         case 6: if(t>=13900){call("setPlayWhenReady",boolean.class,false);phase++;log("finished");
                             Method show=cls("fr.nesquik.tv.Editor").getDeclaredMethod("open",Activity.class,String.class);
-                            show.setAccessible(true);show.invoke(null,this,id);return;}break;
+                            show.setAccessible(true);show.invoke(null,this,id);
+                            root.postDelayed(() -> probe.finish(Activity.RESULT_OK,new Bundle()),6000);return;}break;
                     }
                     if(phase!=Integer.parseInt(row.substring(0,1))) last=SystemClock.elapsedRealtime();
                 }
