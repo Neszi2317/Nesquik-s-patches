@@ -64,6 +64,7 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         String next = video == null ? null : video.videoId;
         if (next != null && next.equals(m.id)) return;
         m.id = next;
+        fr.nesquik.sync.Cloud.pull();
         m.holdUntil = SystemClock.uptimeMillis()+180;
         m.reload();
     }

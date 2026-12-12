@@ -157,12 +157,24 @@ public final class Editor {
             p.pair(text(a,"Début","Start"),() -> stamp(a,id,field,true),
                     text(a,"Fin","End"),() -> stamp(a,id,field,false));
         }
+        boolean wasReviewed=Link.reviewed(a,id);
+        Switch checked = new Switch(p.c);
+        checked.setText(text(a,"Liste vide = vidéo analysée","Empty list = reviewed"));
+        checked.setTextColor(p.ink);
+        checked.setChecked(wasReviewed);
+        p.box.addView(checked);
         p.show(text(a,"Enregistrer","Save"),() -> {
             try {
+                if(!old.toString().equals(Blocker.data(a).videos.getOrDefault(id,Segments.EMPTY).toString())
+                        || wasReviewed!=Link.reviewed(a,id)){
+                    field.setError(text(a,"Liste modifiée, rouvre la vidéo","List changed, reopen the video"));
+                    return false;
+                }
                 Segments value = Segments.parse(field.getText().toString());
                 Segments.Library next = Segments.Library.decode(Blocker.data(a).encode());
                 if (value.size()==0) next.videos.remove(id); else next.videos.put(id,value);
-                Blocker.save(a,next);
+                Blocker.write(a,next);
+                Link.review(a,id,value.size()==0 && checked.isChecked());
                 message(a,value.size()+" passage(s) enregistré(s)",value.size()+" segment(s) saved");
                 return true;
             } catch (IllegalArgumentException ex) {
@@ -190,6 +202,7 @@ public final class Editor {
         margin.setContentDescription(text(a,"Marge en millisecondes","Margin in milliseconds"));
         p.label(text(a,"Quand la liste est active, le patch tente de bloquer tous les aperçus automatiques du flux et ceux de la barre des vidéos enregistrées.",
             "When active, the patch tries to block autoplay across the feed and seek previews on saved videos."));
+        p.button(text(a,"Synchroniser mes appareils","Sync my devices"),() -> fr.nesquik.sync.Cloud.settings(a));
         Dialog[] holder = new Dialog[1];
         p.button(text(a,"Exporter le JSON dans le presse-papiers","Copy JSON backup"),() -> {
             try { copy(a,current.encode()); } catch (Exception ex) { message(a,"Erreur JSON","JSON error"); }
@@ -220,7 +233,7 @@ public final class Editor {
             try {
                 int ms = Integer.parseInt(margin.getText().toString());
                 if (ms<0 || ms>10000) throw new IllegalArgumentException();
-                Segments.Library next = Segments.Library.decode(current.encode());
+                Segments.Library next = Segments.Library.decode(Blocker.data(a).encode());
                 next.enabled = enabled.isChecked();
                 next.margin = ms;
                 Blocker.save(a,next);

@@ -48,6 +48,9 @@ val smartTubeSegments = bytecodePatch(
         field(PLAYER,"mPlayer:$EXO")
         method(PLAYER,"getVideo()$VIDEO")
         method("${ROOT}tv/ui/playback/mod/surface/SurfacePlaybackFragment;","getSurfaceView()Landroid/view/View;")
+        val app = "${ROOT}tv/ui/main/MainApplication;"
+        val init = anchor(app,"onCreate()V","Landroidx/multidex/MultiDexApplication;->onCreate()V")
+        method(app,"onCreate()V").addInstruction(init+1,"invoke-static/range {p0 .. p0}, Lfr/nesquik/tv/Link;->start(Landroid/content/Context;)V")
         val ui = "${COMMON}app/models/playback/ui/"
         method(DIALOG,"appendSingleButton(${ui}OptionItem;)V")
         method("${ui}UiOptionItem;","from(Ljava/lang/CharSequence;Ljava/lang/CharSequence;${ui}OptionCallback;)${ui}OptionItem;")

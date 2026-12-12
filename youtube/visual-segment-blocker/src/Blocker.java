@@ -43,10 +43,16 @@ public final class Blocker {
                 throw new IllegalStateException("Local data unreadable",ex);
             }
         }
+        fr.nesquik.sync.Cloud.start(context,new Link(context));
         return library;
     }
 
     static void save(Context context, Segments.Library next) throws JSONException {
+        write(context,next);
+        fr.nesquik.sync.Cloud.changed();
+    }
+
+    static void write(Context context, Segments.Library next) throws JSONException {
         String encoded = next.encode();
         if (encoded.length()>500000) throw new JSONException("MAX");
         prefs(context).edit().putString("backup",encoded).apply();
@@ -129,6 +135,7 @@ public final class Blocker {
 
     public static void loading(String id) {
         main(() -> {
+            fr.nesquik.sync.Cloud.pull();
             if (armed() && !current.equals(id)) {
                 protectedVideo = true;
                 paint(true);

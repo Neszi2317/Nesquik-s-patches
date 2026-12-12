@@ -117,11 +117,19 @@ public final class Editor {
         margin.setText("Marge de sécurité de 250 ms de chaque côté");
         margin.setChecked(prefs.getInt("margin",250)>0);
         form.addView(margin);
+        Button sync = new Button(c);
+        sync.setText("Synchroniser mes appareils");
+        sync.setOnClickListener(v -> fr.nesquik.sync.Cloud.settings(host));
+        form.addView(sync);
         AlertDialog box = builder.setIcon(icon(c)).setTitle(TITLE).setView(scroll)
                 .setPositiveButton("Enregistrer",null).setNegativeButton("Annuler",null).create();
         box.show();
         box.getButton(-1).setOnClickListener(v -> {
             try {
+                if (!java.util.Objects.equals(raw,prefs.getString(Store.key(id),null))) {
+                    Toast.makeText(host,"Liste modifiée sur un autre appareil. Rouvre la fiche.",Toast.LENGTH_LONG).show();
+                    return;
+                }
                 Store.save(prefs,id,text.getText().toString(),enabled.isChecked(),reviewed.isChecked(),margin.isChecked()?250:0);
                 box.dismiss();
                 Toast.makeText(host,"Passages enregistrés",Toast.LENGTH_SHORT).show();

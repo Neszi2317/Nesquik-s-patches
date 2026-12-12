@@ -15,7 +15,7 @@ mkdir -p "$scratch"/{runtime,jvm,archive/extensions} "$(dirname "$output")"
 # Only the public method signatures are compiled as bindings. Never package them.
 mkdir "$scratch/bindings"
 javac --release 11 -cp "$tools/android.jar" -d "$scratch/bindings" "$root"/bindings/*.java
-javac --release 11 -cp "$tools/android.jar:$scratch/bindings" -d "$scratch/runtime" "$root"/src/*.java
+javac --release 11 -cp "$tools/android.jar:$scratch/bindings" -d "$scratch/runtime" "$root"/src/*.java "$root"/../segment-sync/src/*.java
 jar cf "$scratch/runtime.jar" -C "$scratch/runtime" .
 java -cp "$tools/r8.jar" com.android.tools.r8.D8 --release --min-api 21 \
     --lib "$tools/android.jar" --classpath "$scratch/bindings" \

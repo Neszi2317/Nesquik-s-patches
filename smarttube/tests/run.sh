@@ -11,5 +11,5 @@ if [[ -z "${2:-}" ]]; then
   mvn -B -ntp -f "$d/../youtube/visual-segment-blocker/tests/pom.xml" org.apache.maven.plugins:maven-dependency-plugin:3.7.1:copy-dependencies -DoutputDirectory="$lib"
   for aar in "$lib"/*.aar; do unzip -p "$aar" classes.jar >"${aar%.aar}.jar"; done
 else lib=$(realpath "$2"); fi
-javac --release 17 -cp "$tools/android.jar:$lib/*" -d "$out" "$d"/bindings/*.java "$d"/src/*.java "$d"/tests/AndroidTest.java
+javac --release 17 -cp "$tools/android.jar:$lib/*" -d "$out" "$d"/bindings/*.java "$d"/src/*.java "$d"/../segment-sync/src/*.java "$d"/tests/AndroidTest.java
 java -Xmx1500m -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 -cp "$out:$lib/*:$tools/android.jar" org.junit.runner.JUnitCore fr.nesquik.tv.AndroidTest

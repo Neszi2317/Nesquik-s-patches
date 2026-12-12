@@ -11,7 +11,7 @@ public class CheckDex {
         for(String file : dex.getDexEntryNames())
             for(ClassDef c : dex.getEntry(file).getDexFile().getClasses())
                 if (classes.put(c.getType(),c)!=null) throw new AssertionError(c);
-        String ext="Lfr/nesquik/tv/";
+        String ext="Lfr/nesquik/";
         Map<String,Integer> hooks=new TreeMap<>();
         Set<String> links=new TreeSet<>();
         for(ClassDef c:classes.values()){
@@ -36,7 +36,7 @@ public class CheckDex {
             if(!found)throw new AssertionError(link);
         }
         System.out.println(hooks+" "+links.size()+" resolved links");
-        if(!hooks.equals(Map.of("attach",1,"detach",1,"event",4,"seek",1,"append",1,"video",1,"thumbnail",1)))
+        if(!hooks.equals(Map.of("start",1,"attach",1,"detach",1,"event",4,"seek",1,"append",1,"video",1,"thumbnail",1)))
             throw new AssertionError(hooks);
     }
 }

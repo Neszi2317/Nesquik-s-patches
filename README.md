@@ -9,6 +9,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
+| SmartTube | [SmartTube Visual Segments](smarttube/) · masque local et [synchro privée](segment-sync/) dans la préversion TV | 32.80, 32.71 |
 | YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · écran noir par plages horaires, audio conservé (expérimental) | 21.49.124 |
 | YouTube | Ask Native Action Bar 0.8.6 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |
 | YouTube | [Ask Flyout Menu – Shorts Support](youtube/ask-flyout-shorts/), expérimental | 21.30.216, 21.46.522, 21.47.483 |

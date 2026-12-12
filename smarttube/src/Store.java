@@ -25,5 +25,6 @@ final class Store {
         if (!reviewed && normalized.isEmpty()) change.remove(key(id));
         else change.putString(key(id),normalized);
         change.apply();
+        fr.nesquik.sync.Cloud.changed();
     }
 }
