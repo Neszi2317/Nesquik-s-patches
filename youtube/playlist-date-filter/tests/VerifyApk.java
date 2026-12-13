@@ -133,7 +133,7 @@ class VerifyApk {
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
         if (compactMenuFix) {
             verifyCompactMenu(classes);
-            if (!version.equals("21.49.128")) verifyRoundedCaptions(classes, version.equals("21.49.124") ? "Laucd;" : "Latdz;");
+            verifyRoundedCaptions(classes, version.equals("21.47.483") ? "Latdz;" : "Laucd;");
         }
         System.out.println("Watch later: one native completion hook and two Morphe request paths.");
         System.out.println("Takeout picker writes to the local store without invoking the playlist client.");
