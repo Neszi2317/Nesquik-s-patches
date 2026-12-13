@@ -30,7 +30,10 @@ class CheckDex {
                     if (!(ins instanceof ReferenceInstruction ref) || !(ref.getReference() instanceof MethodReference call)) continue;
                     String owner=call.getDefiningClass(),name=call.getName();
                     if (ours && owner.startsWith(mp) || !ours && owner.startsWith(vs)) links.add(call.toString());
-                    if (ours && (name.startsWith("patch_seek") || name.matches("seekTo|pause|setPlaybackSpeed|setVolume")))
+                    if (ours && name.equals("seekTo") && !(c.getType().equals(vs+"Blocker;") &&
+                        call.toString().equals(mp+"youtube/patches/VideoInformation;->seekTo(J)Z")))
+                        throw new AssertionError(call);
+                    if (ours && (name.startsWith("patch_seek") || name.matches("pause|setPlaybackSpeed|setVolume")))
                         throw new AssertionError(call);
                     if (!ours && (owner.startsWith(vs) || owner.startsWith(mp) && !c.getType().startsWith(mp) &&
                         name.matches("initializeInlinePlayback|disableBigBoardUpdate|isGestureDisabled|setFineScrubbingPreviewBitmap|videoTimeChanged|videoIdChanged|extractFlyoutIdFromMap|extractFlyoutIdFromObject|setBottomSheetFlyout|setPopupWindowFlyout")))
@@ -40,6 +43,7 @@ class CheckDex {
         }
         System.out.println(hooks);
         System.out.println(links.size()+" extension links");
+        if (!links.contains(mp+"youtube/patches/VideoInformation;->seekTo(J)Z")) throw new AssertionError(links);
         links.removeAll(methods);
         if (!links.isEmpty()) throw new AssertionError(links);
         for(String name : "register attach seek menu card settings loading inline preview newCard refreshSoon guardPreview videoTimeChanged videoIdChanged extractFlyoutIdFromMap extractFlyoutIdFromObject setBottomSheetFlyout setPopupWindowFlyout disableBigBoardUpdate isGestureDisabled setFineScrubbingPreviewBitmap".split(" "))

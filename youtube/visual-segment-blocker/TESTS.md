@@ -1,28 +1,31 @@
-# Vérification de Visual Segment Blocker 0.1.1
+# Vérification de Visual Segment Blocker 0.2.0
 
-## Résultats sur YouTube 21.49.124
+## Résultats sur YouTube 21.49.124 et 21.49.128
 
-APK d’entrée SHA-256 `57ee5cb287dc7080ec93063e97cb6484d0bcfb177e74cb31ef9bda44d47ab45f`. Java 21, Morphe Desktop 2.7.0. Les rapports proviennent du patcher. Les chemins locaux ont été retirés et les sources sont indiquées.
+SHA-256 de la 21.49.128 `8abaafe969b4c8b9938a3b56124fd44ad19e092596ec79d1e02942cc013f9ef2`. SHA-256 de la 21.49.124 `57ee5cb287dc7080ec93063e97cb6484d0bcfb177e74cb31ef9bda44d47ab45f`. Java 21, Morphe Desktop 2.7.0. Les rapports proviennent du patcher. Les chemins locaux ont été retirés et les sources sont indiquées.
 
 | Configuration | Résultat |
 | --- | --- |
-| [Module seul avec les deux prérequis officiels](tests/reports/mini.json) | Save to Watch later, Seekbar et Visual Segment Blocker appliqués sans SponsorBlock. APK non signé pour inspection. |
-| [Bundle 0.4.27 et Morphe 2.6.0-dev.2](tests/reports/full.json) | 136 patchs appliqués, APK signé, signature vérifiée. |
-| [Bundle 0.4.27 et Morphe 2.6.0-dev.7](tests/reports/seven.json) | 141 patchs appliqués, APK signé, signature vérifiée. |
+| Module et prérequis seuls sur [dev.2](tests/reports/mini.json), [dev.7](tests/reports/mini7.json) et [dev.12](tests/reports/mini12.json) | Save to Watch later, Seekbar et Visual Segment Blocker appliqués sans SponsorBlock. Trois APK non signés pour inspection. |
+| [Bundle 0.4.30 et Morphe 2.6.0-dev.2](tests/reports/full.json) | 21.49.124, 136 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.30 et Morphe 2.6.0-dev.7](tests/reports/seven.json) | 21.49.124, 141 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.30 et Morphe 2.6.0-dev.12](tests/reports/twelve.json) | 21.49.128, 142 patchs appliqués, APK signé, signature vérifiée. |
 | [Contrôle négatif](tests/reports/guard.json) | Refus attendu avec Seekbar seul, sans le système de menus des fiches. |
-| Catalogue Morphe | Le catalogue des 30 patchs est identique à celui de la 0.4.26, y compris les versions et la sélection par défaut. |
-| Vérificateur de la playlist sur dev.2 | 237 références officielles résolues, loupe compacte et chemin de dessin des sous-titres arrondis détectés. |
-| Analyse des trois APK produits | Les 29 références distinctes entre le module et l’hôte sont résolues. Les deux écritures d’identifiant, les menus flottants, la feuille de menu, la vue vidéo, le saut et les points d’accès aux aperçus sont présents. Aucun doublon de classe. |
-| Tests JVM | 500 126 assertions dont comparaison de 100 jeux de plages aléatoires sur 5 000 positions chacun. |
-| Robolectric 4.14.1, Android 14 | Douze tests avec doublures Morphe. Dialogues en français et anglais, format tablette paysage, fiche différente du lecteur, ID périmé, sauvegarde et suppression, position initiale inconnue, 00:00, changement de dimensions, reprise, pause, saut lent, 0,5× et 2×, changement de vidéo et libération du blocage des aperçus. |
+| Catalogue Morphe | Les 32 patchs de la 0.4.29 sont conservés. Seules la description et la liste des versions de Visual Segment Blocker changent. |
+| Vérificateur de la playlist sur dev.2 | 234 références officielles résolues, loupe compacte et chemin de dessin des sous-titres arrondis détectés. |
+| Analyse des six APK produits | Les 32 références distinctes entre le module et l’hôte sont résolues. Les deux écritures d’identifiant, les menus flottants, la feuille de menu, la vue vidéo, le saut et les points d’accès aux aperçus sont présents. Aucun doublon de classe. |
+| Tests JVM | 1 000 142 assertions dont comparaison de 100 jeux de plages aléatoires sur 5 000 positions chacun. |
+| Robolectric 4.14.1, Android 14 | 19 tests avec doublures Morphe. Dialogues en français et anglais, format tablette paysage, fiche différente du lecteur, ID périmé, sauvegarde et suppression, position initiale inconnue, 00:00, changement de dimensions, reprise, pause, saut lent, 0,5× et 2×, changement de vidéo et libération du blocage des aperçus. |
 
-Les tests de l’interface vérifient le rendu de l’œil barré sur les deux fonds, le contraste de la saisie et de la validation quand les thèmes Android et YouTube diffèrent, le pied de fenêtre avec une hauteur réduite et le placement de la préférence sans doublon. Le scénario de saisie ouvre le dialogue d’ajout, prend deux positions, refuse une marge invalide, puis restaure le JSON. Les trois variantes XML de réglages de chaque APK signé contiennent la clé `morphe_video_screen`. Le rendu sur un appareil physique reste à confirmer.
+La couverture aléatoire compare la protection visuelle et la destination des sauts à deux tableaux de référence indépendants. Les tests Android simulent un saut réussi, différé, refusé, bloqué et en exception, le retour arrière, un masque entourant un saut, la dernière seconde, une vidéo en direct et une autre commande de déplacement en cours. Les trois APK signés comprennent SponsorBlock, les sous-titres arrondis et la recherche en playlist. La coexistence pendant la lecture réelle reste à vérifier.
+
+Les tests de l’interface vérifient le collage, les choix par ligne et en masse, le presse-papiers, la pagination après remplacement de la liste, le rendu de l’œil barré sur les deux fonds, le contraste de la saisie et de la validation quand les thèmes Android et YouTube diffèrent, le pied de fenêtre avec une hauteur réduite et le placement de la préférence sans doublon. Le scénario de saisie ouvre le dialogue d’ajout, prend deux positions, refuse une marge invalide, puis restaure le JSON. Les trois variantes XML de réglages de chaque APK signé contiennent la clé `morphe_video_screen`. Le rendu sur un appareil physique reste à confirmer.
 
 La simulation injecte les positions, les états et les identifiants. Elle inspecte le masque et ses dimensions. Les tests de patching vérifient le code de l’APK et sa signature. Ils ne mesurent ni la latence du décodeur ni la continuité sonore.
 
 ## Reproduire
 
-Depuis la racine du dépôt, avec JDK 21, Maven et Python 3.11+. Les fichiers officiels pour les tests sont ceux des releases GitHub de Morphe. Le JAR 2.3.0 fournit les API de compilation du dépôt. Utiliser **Desktop 2.7.0** pour exécuter les patchs officiels 2.6.0-dev.2 et dev.7.
+Depuis la racine du dépôt, avec JDK 21, Maven et Python 3.11+. Les fichiers officiels pour les tests sont ceux des releases GitHub de Morphe. Le JAR 2.3.0 fournit les API de compilation du dépôt. Utiliser **Desktop 2.7.0** pour exécuter les patchs officiels 2.6.0-dev.2, dev.7 et dev.12.
 
 ```sh
 d=youtube/visual-segment-blocker
@@ -32,9 +35,10 @@ python3 tools/fetch-toolchain.py "$t" morphe.jar android.jar r8.jar json.jar ann
   kotlin-script-runtime-2.4.jar kotlin-coroutines.jar
 "$d/tests/run.sh" "$t"
 "$d/build.sh" "$t" "$t/visual-segments.mpp"
-python3 tools/merge-bundles.py --version 0.4.27 --r8 "$t/r8.jar" --android-jar "$t/android.jar" \
+python3 "$d/replace.py" bundles/Nesquiks-patches-0.4.29.mpp "$t/other.mpp"
+python3 tools/merge-bundles.py --version 0.4.30 --r8 "$t/r8.jar" --android-jar "$t/android.jar" \
   --morphe-jar "$t/morphe.jar" --output "$t/collection.mpp" \
-  bundles/Nesquiks-patches-0.4.25.mpp "$t/visual-segments.mpp"
+  "$t/other.mpp" "$t/visual-segments.mpp"
 cli=morphe-desktop-2.7.0-all.jar
 java -Xmx5g -jar "$cli" patch -p patches-2.6.0-dev.2.mpp \
   -e 'Playlist search' -e 'GmsCore support' -e 'Save to Watch later' \
@@ -46,7 +50,11 @@ java -Xmx5g -jar "$cli" patch -p patches-2.6.0-dev.2.mpp \
 java -Xmx4g -cp "$cli" "$d/tests/CheckDex.java" out.apk
 ```
 
+Pour reproduire la configuration 21.49.128, remplacer 21.49.124 par 21.49.128, dev.2 par dev.12 et « AI channel filter » par « Feed video actions » dans la commande de patching.
+
 ## Essais restant à effectuer dans YouTube
+
+Sur une vidéo de test sans contenu sensible, mélanger un masque, un saut et un saut imbriqué dans un masque. Vérifier la reprise du son au point demandé, l’absence de boucle, puis refaire le test en revenant en arrière et avec un saut SponsorBlock voisin.
 
 Sur téléphone et tablette, conserver une vidéo A en mini-lecteur puis choisir une vidéo B depuis chaque type de fiche. Enregistrer sur B des plages à 00:00 et au milieu, contrôler l’ID après réouverture et vérifier que A reste intacte. Tester après arrêt complet, puis pendant la rotation, les sauts avant et arrière, un saut SponsorBlock, le passage en plein écran, la lecture automatique, le mini-lecteur, la recherche précise et le PiP. Vérifier le son et les premières images sur une vidéo de test sans contenu sensible. Contrôler aussi les aperçus du flux, puis la libération du blocage après désactivation.
 

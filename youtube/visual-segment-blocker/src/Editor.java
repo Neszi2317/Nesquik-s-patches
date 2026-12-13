@@ -22,7 +22,7 @@ public final class Editor {
     public static void newCard(Object payload) { cardId = payload == null ? null : ""; }
     public static void card(String id) { cardId = id; }
 
-    private static String text(Context c,String fr,String en) {
+    static String text(Context c,String fr,String en) {
         return "fr".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage()) ? fr : en;
     }
 
@@ -54,7 +54,7 @@ public final class Editor {
         preference.setKey("nesquik_visual");
         preference.setPersistent(false);
         preference.setTitle("Visual Segment Blocker");
-        preference.setSummary(text(a,"Passages masqués, marge et sauvegarde locale","Hidden segments, margin and local backup"));
+        preference.setSummary(text(a,"Masquage, sauts et sauvegarde locale","Masks, skips and local backup"));
         preference.setOnPreferenceClickListener(p -> { manage(a); return true; });
         // Morphe can omit empty sections on minimal builds.
         for (String key : new String[]{"morphe_video_screen", "morphe_settings_screen_12_video",
@@ -124,15 +124,20 @@ public final class Editor {
         field.setSelection(field.length());
     }
 
+    static String invalid(Context c, IllegalArgumentException ex) {
+        return "MAX".equals(ex.getMessage()) ? text(c,"Liste trop longue","List too long")
+            : text(c,"Plage invalide, ligne ","Invalid range on line ")+ex.getMessage();
+    }
+
     static void edit(Activity a,String id) {
         Segments old = Blocker.data(a).videos.getOrDefault(id,Segments.EMPTY);
         Panel p = new Panel(a,text(a,"Masquer des passages","Hide visual segments"));
-        String unit = old.size() > 1 ? text(a," passages"," segments")
-                : text(a," passage",old.size()==1 ? " segment" : " segments");
-        p.label(id + "   ·   " + old.size() + unit).setGravity(Gravity.CENTER);
+        TextView count = p.label("");
+        count.setGravity(Gravity.CENTER);
         p.section(text(a,"Un intervalle par ligne","One range per line"));
-        EditText field = p.area(old.toString(),"00:15 - 00:28\n01:32 - 01:45");
-        field.setContentDescription(text(a,"Passages à masquer","Segments to hide"));
+        EditText field = p.area(old.toString(),"00:15 - 00:28 M\n01:32 - 01:45 S");
+        field.setContentDescription(text(a,"Passages à masquer ou à passer","Segments to mask or skip"));
+        Actions actions = new Actions(p,field,id,count);
         p.pair(text(a,"Ajouter","Add range"),() -> {
             Panel row = new Panel(a,text(a,"Nouvel intervalle","New range"));
             row.label(text(a,"Début et fin","Start and end"));
@@ -143,7 +148,7 @@ public final class Editor {
                     Segments parsed = Segments.parse(range.getText().toString());
                     if (parsed.size()==0) throw new IllegalArgumentException();
                     String before = field.getText().toString().trim();
-                    field.setText(before + (before.isEmpty() ? "" : "\n") + parsed);
+                    field.setText(before + (before.isEmpty() ? "" : "\n") + range.getText().toString().trim());
                     field.setSelection(field.length());
                     return true;
                 } catch (IllegalArgumentException ex) {
@@ -151,7 +156,10 @@ public final class Editor {
                     return false;
                 }
             });
-        },text(a,"Copier","Copy"),() -> copy(a,field.getText().toString()));
+        },text(a,"Copier","Copy"),() -> {
+            try { copy(a,actions.forCopy()); }
+            catch (IllegalArgumentException ex) { field.setError(invalid(a,ex)); }
+        });
         if (id.equals(VideoInformation.getLoadedVideoId())) {
             p.section(text(a,"Position actuelle","Current position"));
             p.pair(text(a,"Début","Start"),() -> stamp(a,id,field,true),
@@ -159,15 +167,14 @@ public final class Editor {
         }
         p.show(text(a,"Enregistrer","Save"),() -> {
             try {
-                Segments value = Segments.parse(field.getText().toString());
+                Segments value = actions.parse();
                 Segments.Library next = Segments.Library.decode(Blocker.data(a).encode());
                 if (value.size()==0) next.videos.remove(id); else next.videos.put(id,value);
                 Blocker.save(a,next);
                 message(a,value.size()+" passage(s) enregistré(s)",value.size()+" segment(s) saved");
                 return true;
             } catch (IllegalArgumentException ex) {
-                field.setError("MAX".equals(ex.getMessage()) ? text(a,"Liste trop longue","List too long")
-                    : text(a,"Plage invalide, ligne ","Invalid range on line ")+ex.getMessage());
+                field.setError(invalid(a,ex));
             } catch (Exception ex) { field.setError(text(a,"Sauvegarde impossible","Unable to save")); }
             return false;
         });
@@ -177,12 +184,12 @@ public final class Editor {
         Segments.Library current = Blocker.data(a);
         Panel p = new Panel(a,"Visual Segment Blocker");
         Switch enabled = new Switch(p.c);
-        enabled.setText(text(a,"Masquage actif","Masking enabled"));
+        enabled.setText(text(a,"Masquage et sauts actifs","Masks and skips enabled"));
         enabled.setTextColor(p.ink);
         enabled.setMinHeight(dp(p.c,48));
         enabled.setChecked(current.enabled);
         p.box.addView(enabled);
-        p.label(text(a,"Marge avant et après en ms (0 à 10 000)","Margin on each side in ms (0 to 10,000)"));
+        p.label(text(a,"Marge visuelle en ms (0 à 10 000)","Margin on each side in ms (0 to 10,000)"));
         EditText margin = p.area(String.valueOf(current.margin),"250");
         margin.setMinLines(1);
         margin.setSingleLine(true);

@@ -34,19 +34,49 @@ public class SegmentsTest {
                 json.replace("00:15","00:59"),json.replace("false","1")}) {
             try { Segments.Library.decode(bad); check(false); } catch (Exception ok) { check(true); }
         }
+        Segments mixed = Segments.parse("00:00-00:30 M\n00:03-00:06 S\n00:05-00:08 s\n00:28-00:41 S");
+        check(mixed.size()==3);
+        check(mixed.skipTarget(2999)==-1 && mixed.untilSkip(2999)==1);
+        check(mixed.skipTarget(3000)==8000 && mixed.skipTarget(7999)==8000);
+        check(mixed.skipTarget(8000)==-1 && mixed.distance(8000,0)<0);
+        check(mixed.skipTarget(28100)==41000 && mixed.skipTarget(41000)==-1);
+        check(mixed.distance(41249,250)<0 && mixed.distance(41250,250)>0);
+        check(Segments.parse("0:01-0:03 m\n0:07-0:10",true).skipTarget(1500)==-1);
+        check(Segments.parse("0:01-0:03 m\n0:07-0:10",true).skipTarget(7500)==10000);
+        for (String invalid : new String[]{"0:01-0:02 MS","0:01-0:02 Z","0:01-0:02 M S"}) {
+            try { Segments.parse(invalid); check(false); } catch (IllegalArgumentException ok) { check(true); }
+        }
+        String v1="{\"version\":1,\"marginMs\":333,\"enabled\":true,\"videos\":{\"A-bcd_12345\":\"00:00 - 00:01\"}}";
+        Segments.Library old = Segments.Library.decode(v1);
+        check(old.margin==333 && old.videos.get("A-bcd_12345").skipTarget(0)==-1);
+        old.videos.put("B-bcd_12345",mixed);
+        Segments.Library v2=Segments.Library.decode(old.encode());
+        check(v2.videos.get("A-bcd_12345").skipTarget(0)==-1);
+        check(v2.videos.get("B-bcd_12345").toString().equals(mixed.toString()));
+        for (String bad : new String[]{v1.replace("00:01","00:01 S"),v1.replace(":1,",":3,")}) {
+            try { Segments.Library.decode(bad); check(false); } catch (Exception ok) { check(true); }
+        }
         Random random = new Random(579);
         for (int n=0;n<100;n++) {
+            boolean[] jumps = new boolean[5000];
             boolean[] expected = new boolean[5000];
             StringBuilder rows = new StringBuilder();
             int margin = random.nextInt(50);
             for (int i=0;i<20;i++) {
                 int start=random.nextInt(4900), end=start+random.nextInt(99)+1;
-                rows.append(Segments.clock(start)+" - "+Segments.clock(end)+"\n");
+                boolean skip=random.nextBoolean();
+                rows.append(Segments.clock(start)+" - "+Segments.clock(end)+(skip?" S":" M")+"\n");
+                if(skip) java.util.Arrays.fill(jumps,start,end,true);
                 java.util.Arrays.fill(expected,Math.max(0,start-margin),Math.min(expected.length,end+margin),true);
             }
             Segments parsed = Segments.parse(rows.toString());
             check(Segments.parse(parsed.toString()).toString().equals(parsed.toString()));
-            for(int t=0;t<expected.length;t++) check((parsed.distance(t,margin)<0)==expected[t]);
+            long end=-1;
+            for(int t=expected.length-1;t>=0;t--) {
+                check((parsed.distance(t,margin)<0)==expected[t]);
+                if (!jumps[t]) end=-1; else if (end<0) end=t+1;
+                check(parsed.skipTarget(t)==end);
+            }
         }
         System.out.println(checks+" assertions OK");
     }

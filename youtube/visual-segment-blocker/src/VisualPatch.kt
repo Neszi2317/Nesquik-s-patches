@@ -33,19 +33,19 @@ private object Card : Fingerprint(
 @Suppress("unused")
 val visualSegmentBlocker = bytecodePatch(
     name = "Visual Segment Blocker",
-    description = "Black out local time ranges without muting audio. Enable Morphe 2.6.0-dev.2 Save to Watch later (or AI channel filter) and Seekbar for preview protection.",
+    description = "Mask the picture or skip each local time range. Enable Save to Watch later and Seekbar in Morphe Patches.",
     default = false
 ) {
     compatibleWith(Compatibility(name = "YouTube", packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK, appIconColor = 0xFF0033,
-        targets = listOf(AppTarget(version = "21.49.124", minSdk = 29))))
+        targets = listOf("21.49.124", "21.49.128").map { AppTarget(version = it, minSdk = 29) }))
     extendWith("extensions/visual-segments.dex")
 
     finalize {
         fun fail(reason: String): Nothing = throw PatchException("Visual Segment Blocker: $reason")
         fun entry(type: String, signature: String) = mutableClassDefByOrNull(type)?.methods
             ?.singleOrNull { it.toString() == "$type->$signature" && it.implementation != null }
-            ?: fail("Missing $signature. Use Morphe 2.6.0-dev.2 with Save to Watch later or AI channel filter.")
+            ?: fail("Missing $signature. Check your Morphe version and enable Save to Watch later and Seekbar.")
         fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
 
         // Check an actual injection. Merely having FlyoutUtils in the shared dex is insufficient.
@@ -90,6 +90,9 @@ val visualSegmentBlocker = bytecodePatch(
         val info = "${YT}patches/VideoInformation;"
         entry(info,"getLoadedVideoId()Ljava/lang/String;")
         entry(info,"localPlaybackTime()J")
+        entry(info,"getVideoLength()J")
+        entry(info,"isLiveStream()Z")
+        entry(info,"seekTo(J)Z")
         entry(info,"updatePlaybackSpeedValue(F)Z").addInstruction(0,"invoke-static {}, $RUN->refreshSoon()V")
         entry(info,"setVideoId(Ljava/lang/String;)V")
             .addInstruction(0,"invoke-static/range {p0 .. p0}, $RUN->loading(Ljava/lang/String;)V")

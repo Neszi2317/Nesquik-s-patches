@@ -28,6 +28,15 @@ public final class Blocker {
     private static long holdUntil, pendingSeekUntil;
     private static long lastPosition = -1;
     private static int stalledSamples;
+    private static long attemptedEnd = -1, externalEnd = -1, externalUntil;
+    private static boolean issuingSkip;
+    private static long awaitingPosition = -1, awaitingUntil;
+
+    private static void resetSeeks() {
+        holdUntil = pendingSeekUntil = externalUntil = 0;
+        awaitingPosition = attemptedEnd = externalEnd = lastPosition = -1;
+        stalledSamples = 0;
+    }
 
     private static SharedPreferences prefs(Context context) {
         return context.getApplicationContext().getSharedPreferences("nesquik_visual_v1", Context.MODE_PRIVATE);
@@ -50,6 +59,7 @@ public final class Blocker {
         String encoded = next.encode();
         if (encoded.length()>500000) throw new JSONException("MAX");
         prefs(context).edit().putString("backup",encoded).apply();
+        if (!next.enabled || library == null || !library.enabled) resetSeeks();
         library = next;
         syncFeed();
         sample();
@@ -113,7 +123,7 @@ public final class Blocker {
         AddOnApi.addNewVideoStartedListener(() -> main(() -> {
             current = "";
             paused = false;
-            holdUntil = pendingSeekUntil = 0;
+            resetSeeks();
             MAIN.removeCallbacks(UPDATE);
             protectedVideo = armed();
             paint(protectedVideo);
@@ -132,7 +142,7 @@ public final class Blocker {
             if (armed() && !current.equals(id)) {
                 protectedVideo = true;
                 paint(true);
-                holdUntil = pendingSeekUntil = 0;
+                resetSeeks();
             }
             // Both the ID event and the speed hook can precede the host's field write.
             refreshSoon();
@@ -148,6 +158,14 @@ public final class Blocker {
         main(() -> {
             if (!armed()) return;
             Segments list = library.videos.get(VideoInformation.getLoadedVideoId());
+            // A user or SponsorBlock seek takes precedence over a stale source position.
+            // Our own synchronous hook must not rearm the same skip.
+            if (!issuingSkip && list != null) {
+                awaitingPosition = -1;
+                externalEnd = list.skipTarget(target);
+                externalUntil = SystemClock.uptimeMillis() + 2000;
+                attemptedEnd = -1;
+            }
             boolean entering = list != null && list.distance(target,library.margin) < 0;
             pendingSeekUntil = entering ? SystemClock.uptimeMillis() + 2000 : 0;
             if (list != null && (covered || entering)) {
@@ -159,12 +177,40 @@ public final class Blocker {
         });
     }
 
+    // Called on the main thread after the overlay is armed. The host can report
+    // success before moving, return false, or invoke its time/seek hooks inline.
+    private static void trySkip(String id, long position, long target, long now) {
+        if (target < 0) attemptedEnd = -1;
+        if (target == externalEnd) externalUntil = 0;
+        if (target < 0 || target == attemptedEnd || paused || now < externalUntil) return;
+        long length = VideoInformation.getVideoLength();
+        if (length <= 0 || position >= length - 1000 || VideoInformation.isLiveStream()
+                || !id.equals(VideoInformation.getLoadedVideoId())) return;
+        // Match Morphe's last-second clamp. Never turn a forward skip into a rewind.
+        attemptedEnd = target;
+        issuingSkip = true;
+        try {
+            long destination = Math.min(target, length - 1000);
+            if (VideoInformation.seekTo(destination)) {
+                awaitingPosition = destination;
+                awaitingUntil = SystemClock.uptimeMillis() + 2000;
+                holdUntil = SystemClock.uptimeMillis() + 180;
+                // Schedule a fresh read even if the host has not sent its own callback.
+                refreshSoon();
+            }
+        } catch (RuntimeException failure) {
+            Log.w("VisualSegments","Skip unavailable, keeping mask",failure);
+        } finally {
+            issuingSkip = false;
+        }
+    }
+
     // Only one callback outstanding. Normal progress comes from Morphe (~1 Hz).
     // An extra sample is scheduled at the next boundary, adjusted for playback speed.
     private static void sample() {
         MAIN.removeCallbacks(UPDATE);
         if (!armed()) {
-            holdUntil = pendingSeekUntil = 0;
+            resetSeeks();
             protectedVideo = false;
             paint(false);
             return;
@@ -179,11 +225,11 @@ public final class Blocker {
             }
             if (!current.equals(id)) {
                 current = id;
-                holdUntil = pendingSeekUntil = 0;
+                resetSeeks();
             }
             Segments list = library.videos.get(id);
             protectedVideo = list != null;
-            if (list == null) { paint(false); return; }
+            if (list == null) { resetSeeks(); paint(false); return; }
             long position = VideoInformation.localPlaybackTime();
             if (position < 0) { paint(true); return; }
             long remaining = list.distance(position,library.margin);
@@ -192,7 +238,10 @@ public final class Blocker {
             // Recheck until the target is observed or the seek appears to have failed.
             if (remaining < 0) pendingSeekUntil = 0;
             long hold = holdUntil - now;
-            boolean pending = pendingSeekUntil > now;
+            // A controller can transiently return zero while preparing the target.
+            // Suppress recursive jumps until confirmed, cancelled or timed out.
+            if (position >= awaitingPosition || now >= awaitingUntil) awaitingPosition = -1;
+            boolean pending = pendingSeekUntil > now || awaitingPosition >= 0;
             stalledSamples = lastPosition == position ? stalledSamples + 1 : 0;
             lastPosition = position;
             float speed = VideoInformation.getPlaybackSpeed();
@@ -200,12 +249,17 @@ public final class Blocker {
             // Prepare the canvas one refresh in advance. Never reveal on an estimated position.
             boolean entering = !paused && remaining > 0 && remaining <= 20 * speed;
             paint(pending || hold > 0 || remaining < 0 || entering);
+            if (awaitingPosition < 0) trySkip(id,position,list.skipTarget(position),now);
             long delay = paused || remaining == Long.MAX_VALUE ? Long.MAX_VALUE :
                 Math.max(24,(long)(Math.abs(remaining)/speed) - (remaining>0 && !entering ? 20 : 0));
+            // A nested jump may begin long before the surrounding mask ends.
+            long nextJump = list.untilSkip(position);
+            if (!paused && nextJump != Long.MAX_VALUE)
+                delay = Math.min(delay, Math.max(12,(long)(nextJump/speed)));
             if (stalledSamples >= 3) delay = Math.max(delay,150);
             if (pending) delay = Math.min(delay,100);
             if (hold > 0) delay = Math.min(delay,hold);
-            if (delay < Long.MAX_VALUE) MAIN.postDelayed(UPDATE,delay);
+            if (delay < Long.MAX_VALUE && !MAIN.hasCallbacks(UPDATE)) MAIN.postDelayed(UPDATE,delay);
         } catch (RuntimeException ex) {
             protectedVideo = true;
             paint(true);

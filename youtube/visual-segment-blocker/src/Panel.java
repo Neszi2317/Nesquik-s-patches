@@ -71,7 +71,7 @@ final class Panel {
         box.addView(heading);
     }
 
-    private int dp(int n) { return Math.round(n * c.getResources().getDisplayMetrics().density); }
+    int dp(int n) { return Math.round(n * c.getResources().getDisplayMetrics().density); }
 
     private static int mix(int from, int to, float weight) {
         return Color.rgb(Math.round(Color.red(from)*(1-weight) + Color.red(to)*weight),
@@ -128,7 +128,7 @@ final class Panel {
         parent.addView(view, params);
     }
 
-    private Button pill(String label, boolean primary, Runnable action) {
+    Button pill(String label, boolean primary, Runnable action) {
         Button b = new Button(c, null, 0);
         b.setText(label);
         b.setTextSize(14);
@@ -153,7 +153,7 @@ final class Panel {
         row(box, pill(first, false, left), pill(second, false, right), 1f, 8);
     }
 
-    private void row(LinearLayout parent, Button left, Button right, float weight, int gap) {
+    void row(LinearLayout parent, Button left, Button right, float weight, int gap) {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(left, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));

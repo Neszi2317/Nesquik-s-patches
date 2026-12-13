@@ -7,14 +7,62 @@ import org.json.*;
 /** Immutable sorted pairs of milliseconds, inclusive start and exclusive end. */
 final class Segments {
     private static final String CLOCK = "(?:\\d{1,4}:)?\\d{1,4}:[0-5]\\d(?:[.,]\\d{1,3})?";
-    private static final Pattern ROW = Pattern.compile("^("+CLOCK+")\\s*(?:-->|-|–|—|→)\\s*("+CLOCK+")$");
+    private static final Pattern ROW = Pattern.compile("^("+CLOCK+")\\s*(?:-->|-|–|—|→)\\s*("+CLOCK+")(?:\\s*([MmSs]))?$");
     private static final Pattern ID = Pattern.compile("[a-zA-Z0-9_-]{11}");
-    private final long[] times;
-    static final Segments EMPTY = new Segments(new long[0]);
+    static final class Range {
+        final long start, end;
+        final boolean skip;
+        Range(long start, long end, boolean skip) {
+            this.start = start;
+            this.end = end;
+            this.skip = skip;
+        }
+        String label() { return clock(start) + " - " + clock(end); }
+    }
 
-    private Segments(long[] times) { this.times = times; }
+    private final List<Range> entries;
+    private final long[] times, skips;
+    static final Segments EMPTY = new Segments(Collections.emptyList());
+
+    // Keep masks and skips independent so a skip nested inside a mask remains editable.
+    // The mask covers their union, including skips that the player cannot perform.
+    private Segments(List<Range> rows) {
+        rows.sort(Comparator.comparingLong(r -> r.start));
+        List<Range> masks = merge(rows, false);
+        List<Range> jumps = merge(rows, true);
+        skips = bounds(jumps);
+        times = bounds(merge(rows, null));
+        entries = new ArrayList<>(masks);
+        entries.addAll(jumps);
+        entries.sort(Comparator.comparingLong(r -> r.start));
+    }
+
+    private static List<Range> merge(List<Range> rows, Boolean action) {
+        List<Range> result = new ArrayList<>();
+        for (Range r : rows) {
+            if (action != null && action != r.skip) continue;
+            int last = result.size()-1;
+            if (last < 0 || result.get(last).end < r.start) result.add(r);
+            else {
+                Range previous = result.get(last);
+                result.set(last, new Range(previous.start, Math.max(previous.end,r.end), r.skip));
+            }
+        }
+        return result;
+    }
+
+    private static long[] bounds(List<Range> rows) {
+        long[] out = new long[rows.size()*2];
+        int i=0;
+        for (Range row : rows) {
+            out[i++]=row.start;
+            out[i++]=row.end;
+        }
+        return out;
+    }
+
     static boolean valid(String id) { return id != null && ID.matcher(id).matches(); }
-    int size() { return times.length / 2; }
+    int size() { return entries.size(); }
 
     private static long millis(String value) {
         String[] parts = value.replace(',', '.').split("\\.");
@@ -32,9 +80,17 @@ final class Segments {
         return ms % 1000 == 0 ? minutes : minutes + String.format(Locale.ROOT,".%03d",ms%1000);
     }
 
-    static Segments parse(String input) {
+    static Segments parse(String input) { return parse(input,false); }
+
+    static Segments parse(String input, boolean defaultSkip) {
+        List<Range> lines = rows(input,defaultSkip);
+        return lines.isEmpty() ? EMPTY : new Segments(lines);
+    }
+
+    // Before merging, preserve input order for per-line editing.
+    static List<Range> rows(String input, boolean defaultSkip) {
         if (input.length() > 200000) throw new IllegalArgumentException("MAX");
-        List<long[]> rows = new ArrayList<>();
+        List<Range> rows = new ArrayList<>();
         int line = 0;
         for (String raw : input.replace("\r\n","\n").replace('\r','\n').replace("\uFEFF","").split("\n")) {
             ++line;
@@ -44,44 +100,53 @@ final class Segments {
                 if (!match.matches()) throw new IllegalArgumentException();
                 long start = millis(match.group(1)), end = millis(match.group(2));
                 if (start >= end) throw new IllegalArgumentException();
-                rows.add(new long[]{start,end});
+                String mode = match.group(3);
+                rows.add(new Range(start,end,mode == null ? defaultSkip : "S".equalsIgnoreCase(mode)));
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException(String.valueOf(line));
             }
         }
-        if (rows.isEmpty()) return EMPTY;
-        rows.sort(Comparator.comparingLong(a -> a[0]));
-        long[] out = new long[2 * rows.size()];
-        int used = 0;
-        for (long[] row : rows) {
-            if (used == 0 || row[0] > out[used-1]) out[used++] = row[0];
-            else --used;
-            out[used] = Math.max(out[used],row[1]);
-            used++;
-        }
-        return new Segments(Arrays.copyOf(out,used));
+        return rows;
     }
 
-    @Override public String toString() {
+    static String format(List<Range> rows, boolean explicit) {
         StringBuilder text = new StringBuilder();
-        for (int i=0; i<times.length; i+=2) {
-            if (i != 0) text.append('\n');
-            text.append(clock(times[i])).append(" - ").append(clock(times[i+1]));
+        for (Range row : rows) {
+            if (text.length() != 0) text.append('\n');
+            text.append(row.label());
+            if (row.skip) text.append(" S");
+            else if (explicit) text.append(" M");
         }
         return text.toString();
     }
 
-    // Negative time to end while covered, otherwise media milliseconds to the next start.
-    // Releasing only on a fresh position sample also handles pauses and buffering.
-    long distance(long now, int margin) {
-        int lo=0, hi=size();
+    @Override public String toString() { return format(entries,skips.length != 0); }
+
+    private static int firstEndingAfter(long[] pairs, long now) {
+        int lo=0, hi=pairs.length/2;
         while (lo<hi) {
             int mid=(lo+hi)>>>1;
-            if (times[mid*2+1]+margin <= now) lo=mid+1; else hi=mid;
+            if (pairs[mid*2+1] <= now) lo=mid+1; else hi=mid;
         }
-        if (lo == size()) return Long.MAX_VALUE;
-        long remaining = times[lo*2] - margin - now;
-        return remaining <= 0 ? now - times[lo*2+1] - margin : remaining;
+        return lo*2;
+    }
+
+    // No safety margin on jumps: never cut audio outside a requested range.
+    long skipTarget(long now) {
+        int i=firstEndingAfter(skips,now);
+        return i<skips.length && skips[i]<=now ? skips[i+1] : -1;
+    }
+
+    long untilSkip(long now) {
+        int i=firstEndingAfter(skips,now);
+        return i<skips.length ? (skips[i]>now ? skips[i] : skips[i+1])-now : Long.MAX_VALUE;
+    }
+
+    long distance(long now, int margin) {
+        int i=firstEndingAfter(times,now-margin);
+        if (i == times.length) return Long.MAX_VALUE;
+        long remaining = times[i] - margin - now;
+        return remaining <= 0 ? now - times[i+1] - margin : remaining;
     }
 
     static final class Library {
@@ -91,9 +156,12 @@ final class Segments {
 
         String encode() throws JSONException {
             JSONObject map = new JSONObject();
-            for (Map.Entry<String,Segments> entry : videos.entrySet())
-                map.put(entry.getKey(),entry.getValue().toString());
-            return new JSONObject().put("version",1).put("enabled",enabled)
+            for (Map.Entry<String,Segments> entry : videos.entrySet()) {
+                String text = entry.getValue().toString();
+                if (text.length() > 200000) throw new JSONException("MAX");
+                map.put(entry.getKey(),text);
+            }
+            return new JSONObject().put("version",2).put("enabled",enabled)
                     .put("marginMs",margin).put("videos",map).toString();
         }
 
@@ -101,7 +169,9 @@ final class Segments {
             if (json.length()>500000) throw new JSONException("MAX");
             JSONTokener tokener = new JSONTokener(json);
             JSONObject root = new JSONObject(tokener);
-            if (tokener.nextClean()!=0 || !Integer.valueOf(1).equals(root.get("version"))
+            Object version = root.get("version");
+            boolean legacy = Integer.valueOf(1).equals(version);
+            if (tokener.nextClean()!=0 || !(legacy || Integer.valueOf(2).equals(version))
                     || !(root.get("enabled") instanceof Boolean)
                     || !(root.get("marginMs") instanceof Integer)) throw new JSONException("format");
             Library result = new Library();
@@ -113,7 +183,7 @@ final class Segments {
                 String id = it.next();
                 if (!valid(id) || !(map.get(id) instanceof String)) throw new JSONException("video");
                 Segments value = parse(map.getString(id));
-                if (value.size()==0) throw new JSONException("empty");
+                if (value.size()==0 || (legacy && value.skips.length != 0)) throw new JSONException("empty");
                 result.videos.put(id,value);
             }
             return result;
