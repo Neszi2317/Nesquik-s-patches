@@ -1,5 +1,18 @@
 # Vérifications du filtre de dates
 
+## Version 0.2.7
+
+YouTube 21.49.128, Morphe Desktop 2.7.0 et Morphe Patches 2.6.0-dev.12. Les 139 patchs ont été appliqués. La signature et les 234 références à Morphe sont valides. Le contrôle porte sur la playlist uniquement pour cette version. Les 67 assertions JVM passent.
+
+La première compilation référençait encore la méthode à deux boutons de CustomDialog. Le contrôle DEX a détecté son absence dans dev.12. Le module construit désormais les trois rangées localement. Un essai isolé sous Robolectric (API 34, français, 360 dp et 320 dp en mode nuit) a ouvert le dialogue pour WL et une playlist ordinaire et transmis le texte par le clavier ou le bouton. Cet essai ne couvre ni le serveur ni le rendu sur un appareil Samsung.
+
+    java -jar morphe-desktop-2.7.0-all.jar patch \
+      -p patches-2.6.0-dev.12.mpp -e 'Playlist search' -e 'GmsCore support' \
+      -e 'Save to Watch later' -e 'Feed video actions' \
+      -p bundles/Nesquiks-patches-0.4.28.mpp -e 'YouTube: Playlist Search & Date Filter (21.49.128)' \
+      -o out.apk youtube-21.49.128.apk
+    java -Xmx3g -cp morphe-desktop-2.7.0-all.jar youtube/playlist-date-filter/tests/VerifyApk.java out.apk 21.49.128
+
 ## Version 0.2.6
 
 Sur l’APK **YouTube 21.49.124**, **Morphe Patches 2.6.0-dev.2** et **Nesquik’s patches 0.4.24** ont appliqué et signé l’APK avec 135 patchs sélectionnés. Un second essai a appliqué 137 patchs en ajoutant les deux extensions Ask encore hors de leur plage déclarée. Le contrôle DEX vérifie l’accès à la loupe en l’absence du bouton de recherche globale, la redirection vers le dialogue arrondi, les ajouts confirmés à « À regarder plus tard » et le tracé natif des sous-titres arrondis avec **Captions** activé. Les 67 assertions JVM du filtre par dates passent également.

@@ -12,7 +12,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
-import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.utils.SearchResultsSheet;
 import app.morphe.extension.youtube.patches.utils.requests.DatedPlaylistSearch;
 import app.morphe.extension.youtube.patches.utils.requests.DatedPlaylistSearch.Results;
@@ -59,7 +58,7 @@ final class PlaylistDateResults {
         bar.addView(status);
         previous = secondaryButton(activity, text("Précédent", "Previous"), () -> changePage(-1));
         next = secondaryButton(activity, text("Suivant", "Next"), () -> changePage(1));
-        navigation = CustomDialog.createButtonRow(activity, previous, next);
+        navigation = PlaylistDateDialog.buttonRow(activity, previous, next);
         navigation.setVisibility(View.GONE);
         bar.addView(navigation);
         String period = periodLabel(range);

@@ -113,6 +113,7 @@ public final class PlaylistDateDialog {
         edit.setHintTextColor(edit.getTextColors().withAlpha(179));
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT);
+        edit.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         content.addView(edit, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -142,7 +143,12 @@ public final class PlaylistDateDialog {
                 PlaylistDateResults.show(activity, locale, playlistId, query, range, controls.byAddition);
             }
         });
-        var actions = CustomDialog.createButtonRow(theme, cancel, controls.search);
+        edit.setOnEditorActionListener((view, action, event) -> {
+            if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) return false;
+            if (controls.search.isEnabled()) controls.search.performClick();
+            return true;
+        });
+        var actions = buttonRow(theme, cancel, controls.search);
         var searchParams = (LinearLayout.LayoutParams) controls.search.getLayoutParams();
         searchParams.weight = 1.35f;
         panel.addView(actions);
@@ -214,7 +220,7 @@ public final class PlaylistDateDialog {
 
             from = pickButton(true);
             until = pickButton(false);
-            layout.addView(CustomDialog.createButtonRow(theme, from, until));
+            layout.addView(buttonRow(theme, from, until));
 
             clear = textButton(theme, locale);
             clear.setText(phrase(locale, "Effacer les dates", "Clear dates"));
@@ -297,6 +303,19 @@ public final class PlaylistDateDialog {
             button.setText(date == null ? label : prefix + " " + format.format(date));
             button.setContentDescription(date == null ? label : label + ", " + format.format(date));
         }
+    }
+
+    // Morphe changed createButtonRow from two buttons to varargs in 2.6.
+    // Keep an identical layout across both runtime signatures.
+    static LinearLayout buttonRow(Context context, Button first, Button second) {
+        var row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        int height = dp(context, 44);
+        row.addView(first, new LinearLayout.LayoutParams(0, height, 1f));
+        var end = new LinearLayout.LayoutParams(0, height, 1f);
+        end.setMarginStart(dp(context, 8));
+        row.addView(second, end);
+        return row;
     }
 
     static Button secondaryButton(Context context, String text, Runnable onClick) {

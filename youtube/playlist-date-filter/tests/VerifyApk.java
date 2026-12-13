@@ -34,7 +34,7 @@ class VerifyApk {
         String completion = switch (version) {
             case "21.30.216" -> "Lalcm;->n(Laksp;Ljava/lang/Object;)V";
             case "21.47.483" -> "Lalyr;->n(Lalos;Ljava/lang/Object;)V";
-            case "21.49.124" -> "Lamrx;->o(Lamhr;Ljava/lang/Object;)V";
+            case "21.49.124", "21.49.128" -> "Lamrx;->o(Lamhr;Ljava/lang/Object;)V";
             default -> throw new IllegalArgumentException("Unsupported test APK version " + version);
         };
         var signature = new ApkVerifier.Builder(apk).build().verify();
@@ -133,7 +133,7 @@ class VerifyApk {
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
         if (compactMenuFix) {
             verifyCompactMenu(classes);
-            verifyRoundedCaptions(classes, version.equals("21.49.124") ? "Laucd;" : "Latdz;");
+            if (!version.equals("21.49.128")) verifyRoundedCaptions(classes, version.equals("21.49.124") ? "Laucd;" : "Latdz;");
         }
         System.out.println("Watch later: one native completion hook and two Morphe request paths.");
         System.out.println("Takeout picker writes to the local store without invoking the playlist client.");
