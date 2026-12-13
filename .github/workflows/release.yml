@@ -56,16 +56,26 @@ jobs:
       - name: Build and catalog the patches
         if: env.VERSION != ''
         run: |
-          if [[ -f "bundles/Nesquiks-patches-$VERSION.mpp" ]]; then
-            python3 tools/fetch-toolchain.py .toolchain morphe.jar
+          asset="Nesquiks-patches-$VERSION.mpp"
+          catalog="dist/patches-list-$VERSION.txt"
+          if [[ -f "bundles/$asset" ]]; then
             mkdir -p dist
-            cp "bundles/Nesquiks-patches-$VERSION.mpp" "dist/Nesquiks-patches-$VERSION.mpp"
+            cp "bundles/$asset" "dist/$asset"
+            # An offline list-patches export only applies to this exact prebuilt bundle.
+            digest=$(sha256sum "dist/$asset" | cut -d' ' -f1)
+            if [[ -s "bundles/catalogs/$digest.txt" ]]; then
+              cp "bundles/catalogs/$digest.txt" "$catalog"
+            else
+              python3 tools/fetch-toolchain.py .toolchain morphe.jar
+            fi
           else
             python3 tools/fetch-toolchain.py .toolchain
             tools/build-collection.sh "$VERSION" .toolchain
           fi
-          java -jar .toolchain/morphe.jar list-patches --with-packages --with-versions \
-            --patches "dist/Nesquiks-patches-$VERSION.mpp" > "dist/patches-list-$VERSION.txt"
+          if [[ ! -s "$catalog" ]]; then
+            java -jar .toolchain/morphe.jar list-patches --with-packages --with-versions \
+              --patches "dist/$asset" > "$catalog"
+          fi
           (cd dist && sha256sum "Nesquiks-patches-$VERSION.mpp" > "SHA256SUMS-$VERSION.txt")
       - name: Create release and update Morphe metadata
         if: env.VERSION != ''
