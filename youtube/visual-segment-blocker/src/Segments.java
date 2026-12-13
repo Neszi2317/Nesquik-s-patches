@@ -63,6 +63,7 @@ final class Segments {
 
     static boolean valid(String id) { return id != null && ID.matcher(id).matches(); }
     int size() { return entries.size(); }
+    Range range(int index) { return entries.get(index); }
 
     private static long millis(String value) {
         String[] parts = value.replace(',', '.').split("\\.");

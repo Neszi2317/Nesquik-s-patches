@@ -475,4 +475,89 @@ public class AndroidTest {
         click(dialog,"Enregistrer");
         assertEquals(40000,Blocker.data(a).videos.get(A).skipTarget(30000));
     }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void markersFollowBoundsAndSkipWinsOnOverlap() throws Exception {
+        loadActions("00:05-00:25 M\n00:15-00:20 S\n00:45-00:55 S\n00:50-00:58 M",10000);
+        video(A,30000);
+        Bitmap bitmap=Bitmap.createBitmap(760,96,Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(0xFF101010);
+        Canvas canvas=new Canvas(bitmap);
+        Rect track=new Rect(20,42,740,54);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF565656);
+        canvas.drawRoundRect(new RectF(track),6,6,paint);
+        paint.setColor(0xFFFF0033);
+        canvas.drawRect(20,42,380,54,paint);
+        Markers.recordTrack(renderer,track);
+        track.setEmpty();
+        Markers.drawMarkers(canvas,48);
+        canvas.drawCircle(380,48,15,paint);
+        snapshot(bitmap,"markers");
+        assertEquals(0xFFFF0033,bitmap.getPixel(79,48));
+        assertEquals(0xFFA56540,bitmap.getPixel(80,48));
+        assertEquals(Markers.MASK,bitmap.getPixel(199,48));
+        assertEquals(0xFFA259FF,bitmap.getPixel(200,48));
+        assertEquals(Markers.MASK,bitmap.getPixel(260,48));
+        assertEquals(0xFFFF0033,bitmap.getPixel(320,48));
+        assertEquals(Markers.SKIP,bitmap.getPixel(621,48));
+        assertEquals(Markers.MASK,bitmap.getPixel(681,48));
+        assertEquals(0xFF101010,bitmap.getPixel(200,54));
+        bitmap.eraseColor(Color.TRANSPARENT);
+        Markers.drawMarkers(canvas,48);
+        assertEquals(0,bitmap.getPixel(200,48)); // stale bounds are never reused
+        Markers.recordTrack(renderer,new Rect(0,10,360,16));
+        Markers.drawMarkers(canvas,13);
+        assertEquals(Markers.SKIP,bitmap.getPixel(90,13));
+        assertEquals(0,bitmap.getPixel(89,9));
+        assertEquals(0,VideoInformation.calls);
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void sharedLanePreservesSponsorBlockAndClipsToVideo() throws Exception {
+        loadActions("00:00-00:00.001 M\n00:10-00:30 M\n00:35-00:50 S\n00:59-01:10 S\n01:11-02:00 M",0);
+        video(A,32000);
+        Bitmap bitmap=Bitmap.createBitmap(760,96,Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(0xFF101010);
+        Canvas canvas=new Canvas(bitmap);
+        Rect track=new Rect(20,42,740,54);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF565656);
+        canvas.drawRect(track,paint);
+        paint.setColor(0xFF00D400);
+        canvas.drawRect(220,42,560,54,paint);
+        Markers.recordTrack(renderer,track);
+        Markers.drawSharedMarkers(canvas,48);
+        assertEquals(Markers.MASK,bitmap.getPixel(20,45));
+        assertEquals(0xFF565656,bitmap.getPixel(21,45));
+        assertEquals(Markers.MASK,bitmap.getPixel(240,45));
+        assertEquals(0xFF00D400,bitmap.getPixel(240,51));
+        assertEquals(Markers.SKIP,bitmap.getPixel(520,45));
+        assertEquals(0xFF00D400,bitmap.getPixel(520,51));
+        assertEquals(Markers.SKIP,bitmap.getPixel(739,45));
+        assertEquals(0xFF101010,bitmap.getPixel(740,45));
+        assertEquals(0,VideoInformation.calls);
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void markersClearOnDisableVideoSwitchLiveOrMissingDuration() throws Exception {
+        loadActions("00:05-00:25 M",0);
+        Bitmap bitmap=Bitmap.createBitmap(180,30,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        Runnable draw = () -> {
+            bitmap.eraseColor(0);
+            Markers.recordTrack(renderer,new Rect(0,8,180,12));
+            Markers.drawMarkers(canvas,10);
+        };
+        video(A,30000); draw.run(); assertEquals(Markers.MASK,bitmap.getPixel(36,10));
+        video(B,30000); draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+        video(A,30000); VideoInformation.live=true; draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+        VideoInformation.live=false; VideoInformation.length=0; draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+        VideoInformation.length=60000;
+        Blocker.save(a,new Segments.Library()); draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+        loadActions("00:05-00:25 S",0);
+        video(A,30000); draw.run(); assertEquals(Markers.SKIP,bitmap.getPixel(36,10));
+        Segments.Library l=Blocker.data(a); l.enabled=false; Blocker.save(a,l);
+        draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+    }
 }

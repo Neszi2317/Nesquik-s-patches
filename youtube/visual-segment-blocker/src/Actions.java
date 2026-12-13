@@ -1,5 +1,6 @@
 package fr.nesquik.visual;
 
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -85,11 +86,22 @@ final class Actions {
         return group;
     }
 
+    private void swatch(Button button, boolean skip) {
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setSize(p.dp(10),p.dp(10));
+        dot.setColor(skip ? Markers.SKIP : Markers.MASK);
+        button.setCompoundDrawablePadding(p.dp(4));
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(dot,null,null,null);
+    }
+
     private void choose(boolean value) {
         defaultSkip = value;
         defaults.removeAllViews();
         Button m = p.pill(mask+" (M)",!value,() -> choose(false));
         Button s = p.pill(skip+" (S)",value,() -> choose(true));
+        swatch(m,false);
+        swatch(s,true);
         m.setSelected(!value);
         s.setSelected(value);
         p.row(defaults,m,s,1f,6);
@@ -138,6 +150,7 @@ final class Actions {
             row.addView(time,new LinearLayout.LayoutParams(0,-2,1.55f));
             Button action = p.pill(range.skip ? skip : mask,range.skip,
                     () -> mark(raw,index,!range.skip));
+            swatch(action,range.skip);
             action.setSelected(range.skip);
             action.setContentDescription(range.label() + ", " + action.getText());
             row.addView(action,new LinearLayout.LayoutParams(0,-2,1f));

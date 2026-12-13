@@ -1,6 +1,6 @@
-# Visual Segment Blocker 0.2.0
+# Visual Segment Blocker 0.2.1
 
-Dans **Nesquik’s patches 0.4.30**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
+Dans **Nesquik’s patches 0.4.31**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
 
 ## Installation
 
@@ -29,6 +29,19 @@ Dans Morphe Manager, actualise la source Nesquik’s patches. Sélectionne **Vis
 ```
 
 La première plage conserve le son. La deuxième passe directement à 01:45. La troisième suit le choix par défaut et la dernière déclenche un saut. Les lettres minuscules sont acceptées. Pour chaque action, les plages adjacentes ou qui se chevauchent fusionnent à l’enregistrement. Si un saut de 00:12 à 00:15 se trouve dans un masque de 00:10 à 00:20, la lecture avance à 00:15 et l’écran reste noir jusqu’à 00:20, plus la marge visuelle.
+
+## Repères sur la barre de progression
+
+Les passages enregistrés apparaissent automatiquement dans le lecteur standard quand le module est actif. Les pastilles de l’éditeur reprennent les mêmes couleurs.
+
+- 🟤 **Masquer (M)** garde le son pendant l’écran noir.
+- 🟣 **Passer (S)** avance jusqu’à la fin du passage. Si les deux plages se chevauchent, la partie commune apparaît en violet.
+
+![Exemple de masque marron traversé par un saut violet, puis de saut suivi d’un masque](tests/reports/markers.png)
+
+*Rendu du module sur une barre simulée sous Android 14.* Les couleurs indiquent les horaires enregistrés, indépendamment de la marge de sécurité et du résultat effectif d’un saut. Chaque plage visible occupe au moins un pixel.
+
+Avec SponsorBlock inclus au patchage, les repères personnels occupent le haut de la barre pour laisser ses couleurs visibles en dessous. Le curseur est dessiné en dernier. Les repères ne s’affichent pas en direct ou si la durée est inconnue. Les lecteurs qui utilisent une autre barre ou qui omettent le dessin du curseur peuvent aussi les omettre.
 
 ## Interface et réglages
 
@@ -70,7 +83,7 @@ Les données sont privées à l’installation. Le module ne fait aucun appel r�
 - Le module se branche sur AddOnApi et VideoInformation, sans dépendance au code de SponsorBlock. Il utilise les événements de lecture et programme une vérification à la prochaine borne selon la vitesse. Un saut signalé vers une zone masquée arme le noir avant la mise à jour de la position. La fin est vérifiée sur l’horloge locale. L’écran peut rester noir pendant le chargement si l’identité ou la position est encore inconnue.
 - Le masque est un dessin opaque sur la vue de rendu interne de PlayerView. Il suit ses dimensions et ne reçoit pas les gestes. Le lecteur réduit et le PiP ne sont couverts que si Android conserve cette vue. Un changement de surface, une reprise ou un retard du fil graphique peuvent laisser passer des images. **Aucune garantie image par image**, même à 00:00. Pour un passage sensible, conserve une marge et utilise le lecteur standard.
 - Dès qu’une liste est active, le module demande à Morphe de suspendre **tous les aperçus automatiques du flux**. Leur lecteur séparé ne fournit pas d’identifiant fiable pour chaque image. Cette demande est retirée quand le masque est désactivé ou quand la dernière liste est supprimée. Le réglage permanent de YouTube reste intact. Si des aperçus passent encore, désactive « Lecture dans les flux » dans YouTube.
-- Pour toute la durée d’une vidéo enregistrée, les points d’accès de Seekbar bloquent les grandes prévisualisations, les bitmaps des petites vignettes Morphe et le geste de recherche précise. Les vignettes fixes, les interfaces expérimentales, les Shorts dans leur lecteur dédié, les autres appareils et le Cast restent hors garantie. Aucun marqueur supplémentaire n’est dessiné sur la barre.
+- Pour toute la durée d’une vidéo enregistrée, les points d’accès de Seekbar bloquent les grandes prévisualisations, les bitmaps des petites vignettes Morphe et le geste de recherche précise. Les vignettes fixes, les interfaces expérimentales, les Shorts dans leur lecteur dédié, les autres appareils et le Cast restent hors garantie.
 - Utilise les couples de versions du tableau. Les essais de lecture de cette version ont été simulés avec des doublures Morphe. Le comportement sur appareil réel reste à vérifier.
 
 [Tests et compilation](TESTS.md)

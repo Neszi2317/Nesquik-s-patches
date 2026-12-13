@@ -14,6 +14,7 @@ private const val FLY = "${YT}patches/utils/FlyoutUtils;"
 private const val RUN = "Lfr/nesquik/visual/Blocker;"
 private const val UI = "Lfr/nesquik/visual/Editor;"
 
+private object TimeBar : Fingerprint(returnType = "V", filters = listOf(string("timed_markers_width")))
 private object Controller : Fingerprint(filters = listOf(
     string("playVideo called on player response with no videoStreamingData.")
 ))
@@ -114,6 +115,36 @@ val visualSegmentBlocker = bytecodePatch(
             ?: fail("Missing local seek bridge")
         controller.methods.single { it.toString() == seekRef.toString() }
             .addInstruction(0,"invoke-static/range {p1 .. p2}, $RUN->seek(J)V")
+
+        // Match the native track geometry, not a screen width or a hard-coded obfuscated field.
+        // Seekbar patches may replace Canvas.drawCircle with a static custom-thumb call.
+        entry(TimeBar.classDef.type,"onDraw(Landroid/graphics/Canvas;)V").apply {
+            val code = implementation!!.instructions.toList()
+            val thumb = code.indexOfLast {
+                val call = it.ref() as? MethodReference
+                call?.name == "drawCircle" && it is FiveRegisterInstruction && it.registerCount == 5
+            }
+            if (thumb < 0) fail("Missing seekbar thumb")
+            val circle = code[thumb] as FiveRegisterInstruction
+            val rect = "Landroid/graphics/Rect;"
+            val geometry = (4 until thumb).singleOrNull { i ->
+                if (code[i].ref().toString() != "$rect->set(IIII)V") return@singleOrNull false
+                val set = code[i] as? FiveRegisterInstruction ?: return@singleOrNull false
+                val field = code[i-4] as? TwoRegisterInstruction ?: return@singleOrNull false
+                val track = code[i-4].ref() as? FieldReference ?: return@singleOrNull false
+                code[i-4].opcode == Opcode.IGET_OBJECT && field.registerA == set.registerC &&
+                    track.definingClass == definingClass && track.type == rect &&
+                    code[i-2].ref().toString() == "$rect->left:I" &&
+                    code[i-1].ref().toString() == "$rect->right:I"
+            } ?: fail("Unrecognized seekbar bounds")
+            val owner = (code[geometry-4] as TwoRegisterInstruction).registerB
+            val bounds = (code[geometry] as FiveRegisterInstruction).registerC
+            val shared = code.any { (it.ref() as? MethodReference)?.name == "drawSegmentTimeBars" }
+            val draw = if (shared) "drawSharedMarkers" else "drawMarkers"
+            val markers = "Lfr/nesquik/visual/Markers;"
+            addInstruction(thumb,"invoke-static {v${circle.registerC}, v${circle.registerE}}, $markers->$draw(Landroid/graphics/Canvas;F)V")
+            addInstruction(geometry+1,"invoke-static {v$owner, v$bounds}, $markers->recordTrack(Landroid/view/View;$rect)V")
+        }
 
         // Preserve the host's decision on every other video.
         val previews = "${YT}patches/SeekbarThumbnailPreviewPatch;"

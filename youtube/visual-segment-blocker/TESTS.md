@@ -1,4 +1,4 @@
-# Vérification de Visual Segment Blocker 0.2.0
+# Vérification de Visual Segment Blocker 0.2.1
 
 ## Résultats sur YouTube 21.49.124 et 21.49.128
 
@@ -7,15 +7,19 @@ SHA-256 de la 21.49.128 `8abaafe969b4c8b9938a3b56124fd44ad19e092596ec79d1e02942c
 | Configuration | Résultat |
 | --- | --- |
 | Module et prérequis seuls sur [dev.2](tests/reports/mini.json), [dev.7](tests/reports/mini7.json) et [dev.12](tests/reports/mini12.json) | Save to Watch later, Seekbar et Visual Segment Blocker appliqués sans SponsorBlock. Trois APK non signés pour inspection. |
-| [Bundle 0.4.30 et Morphe 2.6.0-dev.2](tests/reports/full.json) | 21.49.124, 136 patchs appliqués, APK signé, signature vérifiée. |
-| [Bundle 0.4.30 et Morphe 2.6.0-dev.7](tests/reports/seven.json) | 21.49.124, 141 patchs appliqués, APK signé, signature vérifiée. |
-| [Bundle 0.4.30 et Morphe 2.6.0-dev.12](tests/reports/twelve.json) | 21.49.128, 142 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.31 et Morphe 2.6.0-dev.2](tests/reports/full.json) | 21.49.124, 136 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.31 et Morphe 2.6.0-dev.7](tests/reports/seven.json) | 21.49.124, 141 patchs appliqués, APK signé, signature vérifiée. |
+| [Bundle 0.4.31 et Morphe 2.6.0-dev.12](tests/reports/twelve.json) | 21.49.128, 142 patchs appliqués, APK signé, signature vérifiée. |
 | [Contrôle négatif](tests/reports/guard.json) | Refus attendu avec Seekbar seul, sans le système de menus des fiches. |
-| Catalogue Morphe | Les 32 patchs de la 0.4.29 sont conservés. Seules la description et la liste des versions de Visual Segment Blocker changent. |
+| Catalogue Morphe | Les 32 patchs de la 0.4.30 sont conservés. Les sorties de `list-patches --with-packages --with-versions` sont identiques. |
 | Vérificateur de la playlist sur dev.2 | 234 références officielles résolues, loupe compacte et chemin de dessin des sous-titres arrondis détectés. |
-| Analyse des six APK produits | Les 32 références distinctes entre le module et l’hôte sont résolues. Les deux écritures d’identifiant, les menus flottants, la feuille de menu, la vue vidéo, le saut et les points d’accès aux aperçus sont présents. Aucun doublon de classe. |
+| Analyse des six APK produits | Les 34 références distinctes entre le module et l’hôte sont résolues. Les deux écritures d’identifiant, les menus flottants, la feuille de menu, la vue vidéo, le saut et les points d’accès aux aperçus sont présents. Aucun doublon de classe. |
 | Tests JVM | 1 000 142 assertions dont comparaison de 100 jeux de plages aléatoires sur 5 000 positions chacun. |
-| Robolectric 4.14.1, Android 14 | 19 tests avec doublures Morphe. Dialogues en français et anglais, format tablette paysage, fiche différente du lecteur, ID périmé, sauvegarde et suppression, position initiale inconnue, 00:00, changement de dimensions, reprise, pause, saut lent, 0,5× et 2×, changement de vidéo et libération du blocage des aperçus. |
+| Robolectric 4.14.1, Android 14 | 22 tests avec doublures Morphe. Dialogues en français et anglais, format tablette paysage, fiche différente du lecteur, ID périmé, sauvegarde et suppression, position initiale inconnue, 00:00, changement de dimensions, reprise, pause, saut lent, 0,5× et 2×, changement de vidéo et libération du blocage des aperçus. |
+
+Les trois tests de dessin sur Canvas Android vérifient les pixels du marron et du violet, leur position sur deux largeurs, la priorité du saut, le bord droit, un masque de 1 ms et le maintien de la partie inférieure d’une bande SponsorBlock simulée. Ils vérifient aussi la disparition des repères après changement de vidéo, suppression, désactivation, passage au direct ou perte de la durée. L’[aperçu](tests/reports/markers.png) utilise une piste et un curseur de test.
+
+Dans les six APK, `CheckDex.java` vérifie la capture du rectangle de la barre juste après sa mise à jour et l’appel de dessin juste avant le curseur. Il compare les registres du rectangle, du Canvas et de l’ordonnée. Dans les trois APK avec SponsorBlock, il exige que les repères personnels soient dessinés immédiatement après les siens.
 
 La couverture aléatoire compare la protection visuelle et la destination des sauts à deux tableaux de référence indépendants. Les tests Android simulent un saut réussi, différé, refusé, bloqué et en exception, le retour arrière, un masque entourant un saut, la dernière seconde, une vidéo en direct et une autre commande de déplacement en cours. Les trois APK signés comprennent SponsorBlock, les sous-titres arrondis et la recherche en playlist. La coexistence pendant la lecture réelle reste à vérifier.
 
@@ -35,10 +39,10 @@ python3 tools/fetch-toolchain.py "$t" morphe.jar android.jar r8.jar json.jar ann
   kotlin-script-runtime-2.4.jar kotlin-coroutines.jar
 "$d/tests/run.sh" "$t"
 "$d/build.sh" "$t" "$t/visual-segments.mpp"
-python3 "$d/replace.py" bundles/Nesquiks-patches-0.4.29.mpp "$t/other.mpp"
-python3 tools/merge-bundles.py --version 0.4.30 --r8 "$t/r8.jar" --android-jar "$t/android.jar" \
+python3 "$d/replace.py" bundles/Nesquiks-patches-0.4.30.mpp "$t/other-0.4.30.mpp"
+python3 tools/merge-bundles.py --version 0.4.31 --r8 "$t/r8.jar" --android-jar "$t/android.jar" \
   --morphe-jar "$t/morphe.jar" --output "$t/collection.mpp" \
-  "$t/other.mpp" "$t/visual-segments.mpp"
+  "$t/other-0.4.30.mpp" "$t/visual-segments.mpp"
 cli=morphe-desktop-2.7.0-all.jar
 java -Xmx5g -jar "$cli" patch -p patches-2.6.0-dev.2.mpp \
   -e 'Playlist search' -e 'GmsCore support' -e 'Save to Watch later' \
@@ -50,9 +54,20 @@ java -Xmx5g -jar "$cli" patch -p patches-2.6.0-dev.2.mpp \
 java -Xmx4g -cp "$cli" "$d/tests/CheckDex.java" out.apk
 ```
 
+Pour vérifier le dessin sans SponsorBlock avec les deux prérequis, exécuter aussi le test minimal.
+
+```sh
+java -Xmx5g -jar "$cli" patch --exclusive --unsigned -p patches-2.6.0-dev.2.mpp \
+  -e 'Save to Watch later' -e 'Seekbar' -p "$t/visual-segments.mpp" \
+  -e 'Visual Segment Blocker' -o mini.apk -r mini-results.json youtube-21.49.124.apk
+java -Xmx4g -cp "$cli" "$d/tests/CheckDex.java" mini.apk unsigned
+```
+
 Pour reproduire la configuration 21.49.128, remplacer 21.49.124 par 21.49.128, dev.2 par dev.12 et « AI channel filter » par « Feed video actions » dans la commande de patching.
 
 ## Essais restant à effectuer dans YouTube
+
+Contrôler le placement du marron et du violet sur téléphone et tablette, en portrait et en plein écran, avec et sans SponsorBlock. Tester le chevauchement avec un repère SponsorBlock, le changement de vidéo et le rafraîchissement après modification en pause.
 
 Sur une vidéo de test sans contenu sensible, mélanger un masque, un saut et un saut imbriqué dans un masque. Vérifier la reprise du son au point demandé, l’absence de boucle, puis refaire le test en revenant en arrière et avec un saut SponsorBlock voisin.
 

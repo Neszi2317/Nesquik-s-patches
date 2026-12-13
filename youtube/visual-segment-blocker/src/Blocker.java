@@ -61,8 +61,15 @@ public final class Blocker {
         prefs(context).edit().putString("backup",encoded).apply();
         if (!next.enabled || library == null || !library.enabled) resetSeeks();
         library = next;
+        Markers.refresh();
         syncFeed();
         sample();
+    }
+
+    static Segments markers() {
+        if (!armed()) return null;
+        String id = VideoInformation.getLoadedVideoId();
+        return id == null ? null : library.videos.get(id);
     }
 
     private static boolean armed() {
