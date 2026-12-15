@@ -506,15 +506,17 @@ public class AndroidTest {
         bitmap.eraseColor(Color.TRANSPARENT);
         Markers.drawMarkers(canvas,48);
         assertEquals(0,bitmap.getPixel(200,48)); // stale bounds are never reused
-        Markers.recordTrack(renderer,new Rect(0,10,360,16));
-        Markers.drawMarkers(canvas,13);
-        assertEquals(Markers.SKIP,bitmap.getPixel(90,13));
-        assertEquals(0,bitmap.getPixel(89,9));
+        Markers.recordTrack(renderer,new Rect(0,10,360,15));
+        Markers.drawMarkers(canvas,12.5f);
+        assertEquals(Markers.SKIP,bitmap.getPixel(90,10));
+        assertEquals(Markers.SKIP,bitmap.getPixel(90,14));
+        assertEquals(0,bitmap.getPixel(90,9));
+        assertEquals(0,bitmap.getPixel(90,15));
         assertEquals(0,VideoInformation.calls);
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void sharedLanePreservesSponsorBlockAndClipsToVideo() throws Exception {
+    public void sharedLaneUsesFullTrackAndOnlyOverridesOverlaps() throws Exception {
         loadActions("00:00-00:00.001 M\n00:10-00:30 M\n00:35-00:50 S\n00:59-01:10 S\n01:11-02:00 M",0);
         video(A,32000);
         Bitmap bitmap=Bitmap.createBitmap(760,96,Bitmap.Config.ARGB_8888);
@@ -527,15 +529,18 @@ public class AndroidTest {
         paint.setColor(0xFF00D400);
         canvas.drawRect(220,42,560,54,paint);
         Markers.recordTrack(renderer,track);
-        Markers.drawSharedMarkers(canvas,48);
-        assertEquals(Markers.MASK,bitmap.getPixel(20,45));
-        assertEquals(0xFF565656,bitmap.getPixel(21,45));
-        assertEquals(Markers.MASK,bitmap.getPixel(240,45));
-        assertEquals(0xFF00D400,bitmap.getPixel(240,51));
-        assertEquals(Markers.SKIP,bitmap.getPixel(520,45));
-        assertEquals(0xFF00D400,bitmap.getPixel(520,51));
-        assertEquals(Markers.SKIP,bitmap.getPixel(739,45));
-        assertEquals(0xFF101010,bitmap.getPixel(740,45));
+        Markers.drawSharedMarkers(canvas,45);
+        assertEquals(Markers.MASK,bitmap.getPixel(20,42));
+        assertEquals(0xFF565656,bitmap.getPixel(21,42));
+        assertEquals(0xFF101010,bitmap.getPixel(240,41));
+        assertEquals(Markers.MASK,bitmap.getPixel(240,42));
+        assertEquals(Markers.MASK,bitmap.getPixel(240,53));
+        assertEquals(0xFF101010,bitmap.getPixel(240,54));
+        assertEquals(0xFF00D400,bitmap.getPixel(410,53));
+        assertEquals(Markers.SKIP,bitmap.getPixel(520,42));
+        assertEquals(Markers.SKIP,bitmap.getPixel(520,53));
+        assertEquals(Markers.SKIP,bitmap.getPixel(739,53));
+        assertEquals(0xFF101010,bitmap.getPixel(740,53));
         assertEquals(0,VideoInformation.calls);
     }
 

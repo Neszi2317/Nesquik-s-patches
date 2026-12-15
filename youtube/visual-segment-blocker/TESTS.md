@@ -1,4 +1,16 @@
-# Vérification de Visual Segment Blocker 0.2.2
+# Vérification de Visual Segment Blocker
+
+## Alignement des repères — Nesquik’s patches 0.4.35
+
+Le test de rendu partagé colore la piste de haut en bas, même si l’ordonnée
+du curseur est différente de celle de la piste. Il vérifie l’absence de pixels
+hors de la barre, la conservation de SponsorBlock hors des chevauchements
+et la limite droite de la vidéo. Sans SponsorBlock, le test vérifie aussi
+une piste de hauteur impaire.
+
+Par rapport à la 0.4.34, seules l’extension d’exécution du module et la version
+du manifeste changent dans le bundle. Le catalogue des 32 patchs reste identique.
+Le rendu en lecture sur un S24 physique reste à confirmer.
 
 ## YouTube 21.49.128 et Nesquik’s patches 0.4.33
 

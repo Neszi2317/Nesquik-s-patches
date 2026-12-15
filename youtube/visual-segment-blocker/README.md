@@ -1,6 +1,6 @@
 # Visual Segment Blocker 0.2.2
 
-Dans **Nesquik’s patches 0.4.33**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
+Dans **Nesquik’s patches 0.4.35**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
 
 ## Installation
 
@@ -41,7 +41,7 @@ Les passages enregistrés apparaissent automatiquement dans le lecteur standard 
 
 *Rendu du module sur une barre simulée sous Android 14.* Les couleurs indiquent les horaires enregistrés, indépendamment de la marge de sécurité et du résultat effectif d’un saut. Chaque plage visible occupe au moins un pixel.
 
-Avec SponsorBlock inclus au patchage, les repères personnels occupent le haut de la barre pour laisser ses couleurs visibles en dessous. Le curseur est dessiné en dernier. Les repères ne s’affichent pas en direct ou si la durée est inconnue. Les lecteurs qui utilisent une autre barre ou qui omettent le dessin du curseur peuvent aussi les omettre.
+En portrait et en plein écran, la couleur remplit la hauteur de la piste native. Quand une plage personnelle chevauche SponsorBlock, sa couleur a priorité seulement sur la partie commune. Le curseur est dessiné en dernier. Les repères ne s’affichent pas en direct ou si la durée est inconnue. Les lecteurs qui utilisent une autre barre ou qui omettent le dessin du curseur peuvent aussi les omettre.
 
 ## Interface et réglages
 

@@ -29,29 +29,24 @@ public final class Markers {
         if (view != null) view.postInvalidateOnAnimation();
     }
 
-    public static void drawMarkers(Canvas canvas, float centerY) {
-        draw(canvas,centerY,false);
+    public static void drawMarkers(Canvas canvas, float ignoredThumbY) {
+        draw(canvas);
     }
 
-    public static void drawSharedMarkers(Canvas canvas, float centerY) {
-        draw(canvas,centerY,true);
+    // Keep the same bytecode hook; local colors take precedence only where they overlap.
+    public static void drawSharedMarkers(Canvas canvas, float ignoredThumbY) {
+        draw(canvas);
     }
 
-    private static void draw(Canvas canvas, float centerY, boolean shared) {
+    private static void draw(Canvas canvas) {
         if (track.isEmpty() || canvas == null) return;
         try {
             Segments list = Blocker.markers();
             if (list == null || VideoInformation.isLiveStream()) return;
             long duration = VideoInformation.getVideoLength();
             if (duration <= 0) return;
-            int height = track.height();
-            float bottom = centerY + height / 2;
-            float top = bottom - height;
-            if (shared) {
-                // Leave the lower half of SponsorBlock's stripe intact, even at overlaps.
-                bottom = top + Math.max(1,height/2);
-                top -= Math.max(1,height/4);
-            }
+            // The thumb can have a different center. Use the actual track edges,
+            // including when SponsorBlock has already drawn its own intervals.
             double scale = (double) track.width() / duration;
             // Paint masks first. A nested skip always wins, regardless of input order.
             for (int pass=0; pass<2; ++pass) {
@@ -62,7 +57,7 @@ public final class Markers {
                     if (r.skip != (pass==1)) continue;
                     int left = Math.min(track.right-1,track.left+(int)Math.round(r.start*scale));
                     int right = track.left+(int)Math.round(Math.min(r.end,duration)*scale);
-                    canvas.drawRect(left,top,Math.max(left+1,right),bottom,paint);
+                    canvas.drawRect(left,track.top,Math.max(left+1,right),track.bottom,paint);
                 }
             }
         } finally {
