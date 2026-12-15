@@ -63,21 +63,32 @@ val visualSegmentBlocker = bytecodePatch(
         // Snapshot only the IDs actually written while decoding a menu. No fallback to a playing video.
         entry(FLY,"extractFlyoutIdFromObject(Ljava/lang/Object;)V")
             .addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
-        var stores = 0
+        val lockup = "$FLY->getLockupVideoId([B)Ljava/lang/String;"
+        val writes = mutableMapOf<String, Int>()
         mutableClassDefByOrNull(FLY)!!.methods.filter {
             it.name in listOf("extractFlyoutIdFromObject", "setFlyoutVideoId")
         }.forEach { method ->
             val code = method.implementation!!.instructions.toList()
-            code.indices.reversed().filter {
+            val stores = code.indices.reversed().filter {
                 code[it].opcode == Opcode.SPUT_OBJECT &&
-                    (code[it].ref() as? FieldReference)?.name == "flyoutVideoId"
-            }.forEach {
+                    code[it].ref().toString() == "$FLY->flyoutVideoId:Ljava/lang/String;"
+            }
+            // Morphe 2.7 also decodes cards without a description from the lockup.
+            val fallback = code.indices.filter { code[it].ref().toString() == lockup }
+            if (fallback.isNotEmpty()) {
+                val i = fallback.singleOrNull() ?: fail("Ambiguous lockup reader")
+                if (method.name != "extractFlyoutIdFromObject" || i+2 !in stores ||
+                    code[i+1].opcode != Opcode.MOVE_RESULT_OBJECT ||
+                    (code[i+1] as OneRegisterInstruction).registerA != (code[i+2] as OneRegisterInstruction).registerA
+                ) fail("Unrecognized lockup ID store")
+            }
+            writes[method.name] = stores.size - fallback.size
+            stores.forEach {
                 val r = (code[it] as OneRegisterInstruction).registerA
                 method.addInstruction(it+1,"invoke-static/range {v$r .. v$r}, $UI->card(Ljava/lang/String;)V")
-                stores++
             }
         }
-        if (stores != 2) fail("Unrecognized card and history ID stores")
+        if (writes != mapOf("extractFlyoutIdFromObject" to 1, "setFlyoutVideoId" to 1)) fail("Unrecognized card and history ID stores")
 
         entry("${YT}settings/preference/YouTubePreferenceFragment;","initialize()V").apply {
             val sort = implementation!!.instructions.indexOfFirst {

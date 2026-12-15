@@ -1,6 +1,6 @@
-# Visual Segment Blocker 0.2.1
+# Visual Segment Blocker 0.2.2
 
-Dans **Nesquik’s patches 0.4.31**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
+Dans **Nesquik’s patches 0.4.33**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
 
 ## Installation
 
@@ -9,7 +9,7 @@ Dans Morphe Manager, actualise la source Nesquik’s patches. Sélectionne **Vis
 | YouTube Android | Morphe Patches testé |
 | --- | --- |
 | 21.49.124 | 2.6.0-dev.2 ou 2.6.0-dev.7 |
-| 21.49.128 | 2.6.0-dev.12 |
+| 21.49.128 | 2.6.0-dev.12 ou 2.7.0-dev.1 |
 
 ## Choisir une action
 

@@ -1,5 +1,12 @@
-# Vérification de Visual Segment Blocker 0.2.1
+# Vérification de Visual Segment Blocker 0.2.2
 
+## YouTube 21.49.128 et Nesquik’s patches 0.4.33
+
+La 0.4.32 échoue sur Morphe Patches 2.7.0-dev.1 car getLockupVideoId fournit un troisième point de lecture pour les fiches sans description. CheckDex vérifie désormais chaque écriture de flyoutVideoId dans les deux méthodes de décodage et le registre transmis à Editor.card.
+
+Essais sur APK signé avec Morphe Desktop 2.7.1-dev.5, SponsorBlock, Seekbar, Save to Watch later, recherche en playlist et sous-titres arrondis activés. Morphe 2.7.0-dev.1 utilise trois captures et 2.6.0-dev.12 en utilise deux. Les essais ne couvrent pas le rendu sur un appareil physique.
+
+## Archives de la version 0.2.1
 ## Résultats sur YouTube 21.49.124 et 21.49.128
 
 SHA-256 de la 21.49.128 `8abaafe969b4c8b9938a3b56124fd44ad19e092596ec79d1e02942cc013f9ef2`. SHA-256 de la 21.49.124 `57ee5cb287dc7080ec93063e97cb6484d0bcfb177e74cb31ef9bda44d47ab45f`. Java 21, Morphe Desktop 2.7.0. Les rapports proviennent du patcher. Les chemins locaux ont été retirés et les sources sont indiquées.

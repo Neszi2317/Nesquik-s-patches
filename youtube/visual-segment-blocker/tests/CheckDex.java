@@ -79,7 +79,24 @@ class CheckDex {
         if (!links.isEmpty()) throw new AssertionError(links);
         for(String name : "register attach seek menu card settings loading inline preview newCard refreshSoon guardPreview videoTimeChanged videoIdChanged extractFlyoutIdFromMap extractFlyoutIdFromObject setBottomSheetFlyout setPopupWindowFlyout disableBigBoardUpdate isGestureDisabled setFineScrubbingPreviewBitmap".split(" "))
             if (!hooks.containsKey(name)) throw new AssertionError(name);
-        if (hooks.get("card")!=2 || hooks.get("guardPreview")!=2) throw new AssertionError(hooks);
+        String fly = mp+"youtube/patches/utils/FlyoutUtils;";
+        int expectedCards = methods.contains(fly+"->getLockupVideoId([B)Ljava/lang/String;") ? 3 : 2;
+        int checked = 0;
+        for (var m : classes.get(fly).getMethods()) {
+            if (!Set.of("extractFlyoutIdFromObject", "setFlyoutVideoId").contains(m.getName())) continue;
+            var it = m.getImplementation().getInstructions().iterator();
+            while (it.hasNext()) {
+                var store = it.next();
+                if (store.getOpcode()!=Opcode.SPUT_OBJECT || !ref(store).equals(fly+"->flyoutVideoId:Ljava/lang/String;")) continue;
+                var capture = it.next();
+                if (!ref(capture).equals(vs+"Editor;->card(Ljava/lang/String;)V") ||
+                    !(capture instanceof RegisterRangeInstruction range) ||
+                    range.getStartRegister()!=((OneRegisterInstruction)store).getRegisterA())
+                    throw new AssertionError("Wrong video ID capture in " + m);
+                checked++;
+            }
+        }
+        if (checked!=expectedCards || hooks.get("card")!=expectedCards || hooks.get("guardPreview")!=2) throw new AssertionError(hooks);
         if (hooks.getOrDefault("recordTrack",0)!=1 || hooks.getOrDefault("drawMarkers",0)!=(args.length==1?0:1)
                 || hooks.getOrDefault("drawSharedMarkers",0)!=(args.length==1?1:0)) throw new AssertionError(hooks);
         System.out.println("OK");
