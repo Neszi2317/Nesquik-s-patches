@@ -1,5 +1,29 @@
 # Vérification de Visual Segment Blocker
 
+## Compatibilité des réglages — Nesquik’s patches 0.4.36
+
+Morphe Patches 2.7.0-dev.2 a déplacé l’appel à `sortPreferenceGroups` dans
+`initializeMainScreen`. Visual Segment Blocker installe désormais sa préférence
+juste après l’affectation de l’écran, avant que Morphe le prépare et le trie.
+L’extension d’exécution et le catalogue des 32 patchs sont inchangés.
+
+Sur YouTube 21.49.128 avec Morphe Desktop 2.7.1-dev.5 et Patches 2.7.0-dev.2,
+la 0.4.35 reproduit « Settings screen not recognized ». La 0.4.36 produit un
+APK signé avec 141 patchs, dont SponsorBlock, Seekbar et Save to Watch later.
+`CheckDex.java` valide la signature, les 34 références de l’extension et les
+points d’insertion, dont le tracé sur la barre. Aucun essai sur S24 physique.
+
+`CheckSettingsHook.java` exécute le point d’insertion contre les extensions
+officielles 2.6.0-dev.12, 2.7.0-dev.1 et 2.7.0-dev.2. Il vérifie qu’un seul
+appel est inséré, au bon emplacement et avec le bon registre, et qu’un écran
+non reconnu est refusé. Exécution après compilation du module :
+
+```sh
+java -cp "morphe-desktop.jar:visual-segments.mpp" \
+  youtube/visual-segment-blocker/tests/CheckSettingsHook.java \
+  patches-2.6.0-dev.12.mpp patches-2.7.0-dev.1.mpp patches-2.7.0-dev.2.mpp
+```
+
 ## Alignement des repères — Nesquik’s patches 0.4.35
 
 Le test de rendu partagé colore la piste de haut en bas, même si l’ordonnée

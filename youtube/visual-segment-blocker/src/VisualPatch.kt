@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.iface.reference.*
@@ -13,6 +14,21 @@ private const val YT = "Lapp/morphe/extension/youtube/"
 private const val FLY = "${YT}patches/utils/FlyoutUtils;"
 private const val RUN = "Lfr/nesquik/visual/Blocker;"
 private const val UI = "Lfr/nesquik/visual/Editor;"
+private const val SETTINGS = "${YT}settings/preference/YouTubePreferenceFragment;"
+
+// Install the preference once the XML screen is ready, before the host prepares it.
+// Morphe 2.7.0-dev.2 moved sorting into a shared helper; that call is not a stable anchor.
+internal fun installSettingsHook(initialize: MutableMethod) {
+    val code = initialize.implementation!!.instructions
+    val screenStore = code.indices.singleOrNull { i ->
+        val instruction = code[i]
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IPUT_OBJECT && field?.definingClass == SETTINGS &&
+            field.name == "preferenceScreen" && field.type == "Landroid/preference/PreferenceScreen;"
+    } ?: throw PatchException("Visual Segment Blocker: Settings screen not recognized")
+    initialize.addInstruction(screenStore + 1,
+        "invoke-static/range {p0 .. p0}, $UI->settings(Landroid/preference/PreferenceFragment;)V")
+}
 
 private object TimeBar : Fingerprint(returnType = "V", filters = listOf(string("timed_markers_width")))
 private object Controller : Fingerprint(filters = listOf(
@@ -90,13 +106,7 @@ val visualSegmentBlocker = bytecodePatch(
         }
         if (writes != mapOf("extractFlyoutIdFromObject" to 1, "setFlyoutVideoId" to 1)) fail("Unrecognized card and history ID stores")
 
-        entry("${YT}settings/preference/YouTubePreferenceFragment;","initialize()V").apply {
-            val sort = implementation!!.instructions.indexOfFirst {
-                (it.ref() as? MethodReference)?.name == "sortPreferenceGroups"
-            }
-            if (sort < 0) fail("Settings screen not recognized")
-            addInstruction(sort,"invoke-static/range {p0 .. p0}, $UI->settings(Landroid/preference/PreferenceFragment;)V")
-        }
+        installSettingsHook(entry(SETTINGS,"initialize()V"))
         entry("${YT}addon/AddOnManager;","registerAddOns()V")
             .addInstruction(0,"invoke-static {}, $RUN->register()V")
         val info = "${YT}patches/VideoInformation;"
