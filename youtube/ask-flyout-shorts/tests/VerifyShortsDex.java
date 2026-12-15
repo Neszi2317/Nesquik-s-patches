@@ -35,7 +35,7 @@ public final class VerifyShortsDex {
                     for (var instruction : method.getImplementation().getInstructions()) {
                         if (instruction instanceof ReferenceInstruction reference
                                 && reference.getReference() instanceof MethodReference target) {
-                            if (target.getDefiningClass().startsWith(ASK) || target.getDefiningClass().equals(PLAYER)) {
+                            if (target.getDefiningClass().startsWith(ASK) || target.getDefiningClass().equals(PLAYER) || target.getDefiningClass().equals(FLYOUT)) {
                                 calls.merge(method.getDefiningClass() + method.getName() + " -> "
                                         + target.getDefiningClass() + target.getName(), 1, Integer::sum);
                             }
@@ -51,7 +51,11 @@ public final class VerifyShortsDex {
         require(calls, FLYOUT, "extractFlyoutIdFromObject", HELPER, "clearCardId");
         require(calls, FLYOUT, "setFlyoutVideoId", HELPER, "recordCardId");
         require(calls, OFFICIAL, "onMenuItemTapped", MENU_ITEM, "getVideoId");
-        require(calls, OFFICIAL, "showAskPanel", ASK + "AskFlyoutMenuPatch$CommandExecutorAccess;", "patch_executeCommand");
+        boolean delegated = calls.containsKey(OFFICIAL + "showAskPanel -> " + OFFICIAL + "executePanelCommand");
+        if (delegated) require(calls, OFFICIAL, "showAskPanel", OFFICIAL, "executePanelCommand");
+        if (calls.containsKey(FLYOUT + "extractFlyoutIdFromObject -> " + FLYOUT + "getLockupVideoId"))
+            require(calls, FLYOUT, "extractFlyoutIdFromObject", HELPER, "recordCardId");
+        require(calls, OFFICIAL, delegated ? "executePanelCommand" : "showAskPanel", ASK + "AskFlyoutMenuPatch$CommandExecutorAccess;", "patch_executeCommand");
         if (args.length == 3 && args[2].equals("player")) {
             require(calls, OFFICIAL, "showAskPanel", PLAYER, "adaptPanelCommand");
             require(calls, OFFICIAL, "onMenuItemTapped", PLAYER, "onNativeMenuTap");

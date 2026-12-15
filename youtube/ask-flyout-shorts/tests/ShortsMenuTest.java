@@ -97,6 +97,8 @@ public final class ShortsMenuTest {
         // Prime the same cache that a prior eligible video would populate.
         setTemplateField("templateVideoId", OTHER);
         setTemplateField("templatePanel", panel);
+        try { setTemplateField("templateOfSession", true); }
+        catch (NoSuchFieldException olderMorphe) { /* Older Ask uses the cached panel directly. */ }
 
         var command = new AtomicReference<byte[]>();
         CommandExecutorAccess executor = command::set;

@@ -4,7 +4,7 @@ Ce patch expérimental ajoute **✦ Résumer la vidéo** au menu ⋮ des fiches 
 
 ## Installation
 
-1. Dans Morphe Manager, actualise Nesquik’s patches vers **0.4.17**. Pour la source officielle Morphe, les versions testées incluent **2.4.0-dev.12** et **2.5.0-dev.5**.
+1. Dans Morphe Manager, actualise Nesquik’s patches vers **0.4.34**. Pour la source officielle Morphe, les versions testées incluent **2.7.0-dev.1**, **2.6.0-dev.12**,  **2.4.0-dev.12** et **2.5.0-dev.5**.
 2. Sélectionne **Ask flyout menu** dans la source officielle et **Ask Flyout Menu – Shorts Support** dans Nesquik’s patches. Le bouton **ZZ Ask native action button** peut être sélectionné simultanément sur ses versions compatibles.
 3. Repatche ton APK YouTube original puis installe la mise à jour. Dans YouTube, active l’ajout de l’entrée Ask au menu dans les **paramètres Morphe → Flux**.
 4. Depuis l’accueil, les abonnements ou la recherche, ouvre le menu ⋮ d’une fiche Shorts puis touche **Résumer la vidéo**.
@@ -16,6 +16,9 @@ Le moteur utilise les menus natifs de flux qui exposent une cible vidéo non amb
 | YouTube | Résultat |
 | --- | --- |
 | 21.47.483 | APK fourni, patching avec validation des fingerprints et bouton Ask sous le lecteur. Application du bundle et des patchs YouTube compatibles, 132 patchs au total. Patching et signature avec Morphe 2.4.0-dev.15. Correctif 0.4.17 testé avec 135 patchs appliqués, dont Ask, le bouton sous le lecteur, Add to queue et Clone app, avec Morphe 2.5.0-dev.5. |
+| 21.49.128 | Morphe 2.7.0-dev.1 et 2.6.0-dev.12. Contrôle des trois appels natifs, du clic et de la demande de résumé sur données simulées. |
+
+Avec la version 1.0.2, le contrôle du patch officiel recherche son appel dans YouTube. Les fiches sans description peuvent fournir leur identifiant par getLockupVideoId. Sur 21.49.128 avec Morphe 2.7.0-dev.1, 144 patchs ont été appliqués en sélection normale et 145 avec le bouton Ask sous le lecteur forcé hors de sa plage déclarée. Ce dernier essai exclut les anciens modules de sous-titres et de recherche réservés à d’autres versions. Le test local ne confirme pas la disponibilité du service Ask sur un compte donné.
 | 21.30.216 | Patching avec validation des fingerprints, Ask officiel et bouton sous le lecteur. |
 | 21.46.522 | Patching avec validation des fingerprints et Ask officiel. |
 

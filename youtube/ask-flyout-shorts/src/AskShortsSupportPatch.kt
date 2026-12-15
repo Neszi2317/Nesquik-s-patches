@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.*
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -43,6 +43,7 @@ val askShortsSupport = bytecodePatch(
                 AppTarget(version = "21.30.216", minSdk = 29),
                 AppTarget(version = "21.46.522", minSdk = 29),
                 AppTarget(version = "21.47.483", minSdk = 29),
+                AppTarget(version = "21.49.128", minSdk = 29, isExperimental = true),
             ),
         )
     )
@@ -52,11 +53,22 @@ val askShortsSupport = bytecodePatch(
     // official hooks are present by finalize, and the player button uses other methods.
     finalize {
         val official = mutableClassDefByOrNull(OFFICIAL)
-        val enabled = official?.methods?.singleOrNull { it.name == "isPatchIncluded" }
-            ?.implementation?.instructions?.firstOrNull() as? NarrowLiteralInstruction
-        if (enabled?.narrowLiteral != 1) {
-            throw PatchException("Enable the official Ask flyout menu patch with Shorts Support.")
+            ?: throw PatchException("Missing official Ask flyout menu extension.")
+        // Morphe 2.7 removed isPatchIncluded. Check the actual menu injection
+        // instead of treating a bundled extension class as an enabled patch.
+        var installed = false
+        classDefForEach { cls ->
+            if (!installed && !cls.type.startsWith("Lapp/morphe/extension/")) {
+                installed = cls.methods.any { method ->
+                    method.implementation?.instructions?.any { ins ->
+                        (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                            (ins as? ReferenceInstruction)?.reference.toString() ==
+                                "$OFFICIAL->addMenuItem($ACCESS)Ljava/lang/Object;"
+                    } == true
+                }
+            }
         }
+        if (!installed) throw PatchException("Enable the official Ask flyout menu patch with Shorts Support.")
         val menuHook = official.methods.singleOrNull {
             it.name == "addMenuItem" && it.parameterTypes.map(CharSequence::toString) == listOf(ACCESS)
                 && it.returnType == "Ljava/lang/Object;"
@@ -86,6 +98,21 @@ val askShortsSupport = bytecodePatch(
         } ?: throw PatchException("Feed flyout video ID store is ambiguous.")
         val cardRegister = (cardCode[cardStore] as OneRegisterInstruction).registerA
 
+        // A Short in the new feed can lack a description. Only capture a
+        // lockup ID after Morphe writes it to this menu's video field.
+        val source = readSource.implementation!!.instructions.toList()
+        for (i in source.indices.reversed()) {
+            if ((source[i] as? ReferenceInstruction)?.reference.toString() !=
+                "$FLYOUT_UTILS->getLockupVideoId([B)Ljava/lang/String;") continue
+            val store = source.getOrNull(i + 2)
+            if (store?.opcode != Opcode.SPUT_OBJECT ||
+                (store as? ReferenceInstruction)?.reference.toString() !=
+                    "$FLYOUT_UTILS->flyoutVideoId:Ljava/lang/String;")
+                throw PatchException("Unsupported Shorts lockup ID store.")
+            val id = (store as OneRegisterInstruction).registerA
+            readSource.addInstruction(i + 3,
+                "invoke-static/range { v$id .. v$id }, $HELPER->recordCardId(Ljava/lang/String;)V")
+        }
         readSource.addInstruction(0, "invoke-static {}, $HELPER->clearCardId()V")
         readCardId.addInstruction(
             cardStore + 1,

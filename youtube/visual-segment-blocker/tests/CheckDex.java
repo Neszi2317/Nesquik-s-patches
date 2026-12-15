@@ -89,6 +89,13 @@ class CheckDex {
                 var store = it.next();
                 if (store.getOpcode()!=Opcode.SPUT_OBJECT || !ref(store).equals(fly+"->flyoutVideoId:Ljava/lang/String;")) continue;
                 var capture = it.next();
+                // Ask Shorts may capture the same ID before the visual editor.
+                if (ref(capture).equals(mp+"youtube/patches/ask/AskShortsSupport;->recordCardId(Ljava/lang/String;)V")) {
+                    if (!(capture instanceof RegisterRangeInstruction askRange) ||
+                        askRange.getStartRegister()!=((OneRegisterInstruction)store).getRegisterA())
+                        throw new AssertionError("Wrong Shorts video ID in " + m);
+                    capture = it.next();
+                }
                 if (!ref(capture).equals(vs+"Editor;->card(Ljava/lang/String;)V") ||
                     !(capture instanceof RegisterRangeInstruction range) ||
                     range.getStartRegister()!=((OneRegisterInstruction)store).getRegisterA())
