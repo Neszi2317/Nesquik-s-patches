@@ -1,5 +1,11 @@
 # Vérifications du filtre de dates
 
+## Version 0.2.8
+
+Sur YouTube 21.49.128 avec Desktop 2.7.1-dev.5, la version 0.4.31 échoue avec Morphe Patches 2.7.0-dev.1 car SaveToWatchLaterRequest a disparu. Le bouton utilise maintenant une commande native. La version 0.4.32 conserve le contrôle de la réponse native et de EditPlaylistRequest, et vérifie aussi la requête dédiée quand elle existe.
+
+Les essais avec 2.7.0-dev.1 (141 patchs) et 2.6.0-dev.12 (140 patchs) passent avec les options ci-dessous en remplaçant les versions du bundle et de Morphe. Les deux APK signés passent VerifyApk avec 234 références résolues. Les 67 assertions JVM passent. Le test ne couvre pas une session connectée sur téléphone.
+
 ## Version 0.2.7
 
 YouTube 21.49.128, Morphe Desktop 2.7.0 et Morphe Patches 2.6.0-dev.12. Les 139 patchs ont été appliqués. La signature et les 234 références à Morphe sont valides. Le contrôle porte sur la playlist uniquement pour cette version. Les 67 assertions JVM passent.

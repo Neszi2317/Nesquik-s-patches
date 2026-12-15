@@ -127,7 +127,10 @@ class VerifyApk {
         if (visibleSearchActions != (compactMenuFix ? 1 : 0)) {
             throw new AssertionError("Unexpected number of pinned playlist actions: " + visibleSearchActions);
         }
-        if (nativeConfirmations != 1 || morpheConfirmations != 3 || morpheBodies != 2) {
+        boolean separateSave = classes.containsKey(
+                "Lapp/morphe/extension/youtube/patches/utils/requests/SaveToWatchLaterRequest;");
+        if (nativeConfirmations != 1 || morpheConfirmations != (separateSave ? 3 : 1)
+                || morpheBodies != (separateSave ? 2 : 1)) {
             throw new AssertionError("Watch later hooks: " + nativeConfirmations + " / " + morpheConfirmations + " / " + morpheBodies);
         }
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
@@ -135,7 +138,7 @@ class VerifyApk {
             verifyCompactMenu(classes);
             verifyRoundedCaptions(classes, version.equals("21.47.483") ? "Latdz;" : "Laucd;");
         }
-        System.out.println("Watch later: one native completion hook and two Morphe request paths.");
+        System.out.println("Watch later: one native completion hook and " + morpheBodies + " Morphe request path(s).");
         System.out.println("Takeout picker writes to the local store without invoking the playlist client.");
         System.out.println("APK signature valid. One playlist toolbar hook and one dialog redirection.");
         System.out.println(linkedReferences + " official runtime references resolved. No duplicate Dex classes.");

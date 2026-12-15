@@ -1,6 +1,6 @@
 # YouTube Playlist Search & Date Filter
 
-Version du module **0.2.7**, incluse dans **Nesquik’s patches 0.4.28**.
+Version du module **0.2.8**, incluse dans **Nesquik’s patches 0.4.32**.
 
 ## Installation
 
@@ -8,7 +8,7 @@ Version du module **0.2.7**, incluse dans **Nesquik’s patches 0.4.28**.
 2. Sélectionne **Playlist search** dans Morphe Patches et la variante correspondante dans la source Nesquik. Pour une installation sans root, sélectionne également le support GmsCore selon ton installation habituelle.
 3. Sur **21.30.216**, utilise **YouTube: Playlist Search & Date Filter** avec [Morphe 2.4.0-dev.9](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.9). Sur **21.47.483**, utilise **YouTube: Playlist Search & Date Filter (21.47.483)** avec [Morphe 2.5.0](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0), [Morphe 2.5.0-dev.11](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0-dev.11) ou [Morphe 2.4.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.4.0-dev.12).
 4. Sur **21.49.124**, utilise **YouTube: Playlist Search & Date Filter (21.49.124)** avec [Morphe Patches 2.6.0-dev.2](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.6.0-dev.2). Active les versions expérimentales dans les réglages des sources si 21.49.124 n’apparaît pas.
-5. Sur **21.49.128**, active les versions expérimentales et utilise **YouTube: Playlist Search & Date Filter (21.49.128)** avec [Morphe Patches 2.6.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.6.0-dev.12). Sur ordinateur, utilise Morphe Desktop 2.7.0. La version 2.6.3 échoue dans ExperimentalAppNoticePatch sur cet APK.
+5. Sur **21.49.128**, active les versions expérimentales et utilise **YouTube: Playlist Search & Date Filter (21.49.128)** avec [Morphe Patches 2.7.0-dev.1](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0-dev.1) ou [Morphe Patches 2.6.0-dev.12](https://github.com/MorpheApp/morphe-patches/releases/tag/v2.6.0-dev.12). Pour 2.7.0-dev.1, le test utilise Morphe Desktop 2.7.1-dev.5. La version 2.6.3 échoue dans ExperimentalAppNoticePatch sur cet APK.
 6. Ouvre une playlist et touche sa loupe Morphe dans la barre d’actions. Dans **Rechercher dans la playlist**, saisis un texte, une date ou les deux, puis touche **Rechercher**.
 7. Pour retrouver la recherche textuelle habituelle, ouvre la même boîte de dialogue, touche **Effacer les dates**, puis **Rechercher**. **Annuler** abandonne les changements de la boîte de dialogue.
 

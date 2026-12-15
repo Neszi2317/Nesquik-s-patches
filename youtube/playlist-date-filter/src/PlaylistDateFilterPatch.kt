@@ -67,7 +67,7 @@ val playlistDateFilter2149124 = playlistDateFilterPatch(
 
 @Suppress("unused")
 val playlistDateFilter2149128 = playlistDateFilterPatch(
-    "YouTube: Playlist Search & Date Filter (21.49.128)", "21.49.128", "2.6.0-dev.12",
+    "YouTube: Playlist Search & Date Filter (21.49.128)", "21.49.128", "2.7.0-dev.1 or 2.6.0-dev.12",
     PlaylistEditSchema("Lamrx;", "Lamhr;", "Lbivx;", "Lbmng;", "Lbivy;", "Lbiwb;", "Lbiwc;", "Lbdef;", "o"),
 )
 
@@ -205,11 +205,14 @@ private fun playlistDateFilterPatch(
             "invoke-static { v$requestRegister, v$responseRegister }, " +
                 "$EVENTS->nativeResponse(Ljava/lang/Object;Ljava/lang/Object;)V")
 
-        // Morphe's player Save to Watch later button sends its own JSON request.
-        // Also cover Morphe callers that use its generic playlist editing request.
-        for (name in listOf("SaveToWatchLaterRequest", "EditPlaylistRequest")) {
-            val direct = mutableClassDefBy(REQUEST_CLASSES + name + ";").methods.singleOrNull { candidate ->
-                candidate.name == "sendRequest" && candidate.parameterTypes.firstOrNull() == "Ljava/lang/String;"
+        // Morphe 2.7 routes player saves through a native command (covered above).
+        // The editor is mandatory. Older extensions also have a separate WL request.
+        for (name in listOf("EditPlaylistRequest", "SaveToWatchLaterRequest")) {
+            val request = mutableClassDefByOrNull(REQUEST_CLASSES + name + ";")
+            if (request == null && name == "SaveToWatchLaterRequest") continue
+            val direct = request?.methods?.singleOrNull { candidate ->
+                candidate.name == "sendRequest" && candidate.parameterTypes.firstOrNull() == "Ljava/lang/String;" &&
+                    candidate.returnType == "Lorg/json/JSONObject;"
             } ?: throw PatchException("Unsupported Morphe Watch later response. Use $officialVersion.")
             val directInstructions = direct.implementation!!.instructions
             val bodyIndex = directInstructions.indices.singleOrNull { index ->
