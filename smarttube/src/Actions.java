@@ -63,7 +63,7 @@ final class Actions {
             Segments.Zone zone=null;
             switch(k){
                 case 2:
-                    ZoneEditor.open(c,r.zone,z->{
+                    LiveEdit.edit(text,r.zone,z->{
                         rows.set(i,new Segments.Range(r.start,r.end,false,z));
                         update(text,rows);
                     });

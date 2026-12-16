@@ -37,7 +37,7 @@ public class CheckDex {
             if(!found)throw new AssertionError(link);
         }
         System.out.println(hooks+" "+links.size()+" resolved links");
-        if(!hooks.equals(Map.of("attach",1,"detach",1,"event",4,"seek",1,"append",1,"video",1,"thumbnail",1,"markers",1)))
+        if(!hooks.equals(Map.ofEntries(Map.entry("attach",1),Map.entry("detach",1),Map.entry("event",4),Map.entry("seek",1),Map.entry("append",1),Map.entry("video",1),Map.entry("thumbnail",1),Map.entry("markers",1),Map.entry("line",1),Map.entry("rounded",1),Map.entry("appendPlayer",1))))
             throw new AssertionError(hooks);
     }
 }

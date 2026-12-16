@@ -2,7 +2,7 @@
 from zipfile import ZipFile
 from sys import argv
 old = 'org.smarttube.stable'
-new = 'org.nesquik.tvlocal2'
+new = 'org.nesquik.tvlocal3'
 assert len(old)==len(new)
 with ZipFile(argv[1]) as source, ZipFile(argv[2], 'w') as dest:
     for info in source.infolist():
@@ -15,7 +15,7 @@ with ZipFile(argv[1]) as source, ZipFile(argv[2], 'w') as dest:
         elif info.filename == 'resources.arsc':
             for encoding in ['ascii','utf-16le']:
                 data = data.replace(old.encode(encoding),new.encode(encoding))
-            data = data.replace(b'\x09\x09SmartTube\x00', b'\x09\x09ST Local2\x00')
+            data = data.replace(b'\x09\x09SmartTube\x00', b'\x09\x09ST Local3\x00')
         elif info.filename.startswith('res/') and info.filename.endswith('.xml'):
             data = data.replace(old.encode(),new.encode())
         dest.writestr(info,data)

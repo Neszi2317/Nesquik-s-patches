@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.nesquik.tv.test">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28"/>
     <application android:hasCode="true"/>
-    <instrumentation android:name=".Probe" android:targetPackage="org.nesquik.tvlocal2"/>
-    <instrumentation android:name=".MenuProbe" android:targetPackage="org.nesquik.tvlocal2"/>
+    <instrumentation android:name=".Probe" android:targetPackage="org.nesquik.tvlocal3"/>
+    <instrumentation android:name=".MenuProbe" android:targetPackage="org.nesquik.tvlocal3"/>
 </manifest>

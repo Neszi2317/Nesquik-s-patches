@@ -31,6 +31,25 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
     private long holdUntil;
     private boolean closed;
 
+    static Mask forVideo(String id) {
+        Mask m=current.get();
+        return m!=null && !m.closed && id!=null && id.equals(m.id) ? m : null;
+    }
+    boolean valid(){return !closed && current.get()==this && cover.isAttachedToWindow();}
+    long position(){return Math.max(0,player.getCurrentPosition());}
+    long duration(){return player.getDuration();}
+    View surface(){return owner.getSurfaceView();}
+    android.app.Activity activity(){
+        android.content.Context c=cover.getContext();
+        while(c instanceof android.content.ContextWrapper){
+            if(c instanceof android.app.Activity)return (android.app.Activity)c;
+            android.content.Context base=((android.content.ContextWrapper)c).getBaseContext();
+            if(base==c)break;
+            c=base;
+        }
+        return null;
+    }
+
     public static void attach(PlaybackFragment fragment, SimpleExoPlayer player) {
         Mask previous = current.get();
         if (previous != null) previous.close();

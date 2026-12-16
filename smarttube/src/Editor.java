@@ -67,7 +67,15 @@ public final class Editor {
     }
 
     public static void append(AppDialogPresenter dialog, Video video) {
-        if (video == null || !Segments.valid(video.videoId)) return;
+        append(dialog,video,false);
+    }
+
+    public static void appendPlayer(AppDialogPresenter dialog,Video video){
+        append(dialog,video,true);
+    }
+
+    private static void append(AppDialogPresenter dialog,Video video,boolean player){
+        if (dialog == null || video == null || !Segments.valid(video.videoId)) return;
         String id = video.videoId;
         Context c = dialog.getContext();
         if (c == null) return;
@@ -78,6 +86,7 @@ public final class Editor {
         SpannableString title = new SpannableString("   "+TITLE+state);
         title.setSpan(new CenteredEye(icon(c)),0,1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         dialog.appendSingleButton(UiOptionItem.from(title,null,option -> {
+            if(player && LiveEdit.launch(dialog,id))return;
             Context active = dialog.getContext();
             if (active instanceof Activity && !((Activity)active).isFinishing()) open((Activity)active,id);
         }));
@@ -94,6 +103,10 @@ public final class Editor {
     }
 
     static void open(Activity host, String id) {
+        open(host,id,null);
+    }
+
+    static void open(Activity host,String id,LiveEdit live) {
         SharedPreferences prefs = Store.prefs(host);
         String raw = prefs.getString(Store.key(id),null);
         AlertDialog.Builder builder = panel(host);
@@ -113,6 +126,13 @@ public final class Editor {
         info.setTextColor(0xffc7d1d1);
         info.setTextSize(14);
         form.addView(info);
+        Button here=null;
+        if(live!=null){
+            here=new Button(c,null,android.R.attr.borderlessButtonStyle);
+            here.setAllCaps(false);
+            here.setText("Régler la zone à "+Segments.clock(live.at));
+            form.addView(here);
+        }
 
         // A normal Android text editor keeps the platform InputConnection intact.
         // Do not filter intermediate IME compositions or read the phone clipboard.
@@ -160,7 +180,13 @@ public final class Editor {
                 .setPositiveButton("Enregistrer",null).setNegativeButton("Annuler",null)
                 .setNeutralButton("Effacer",null).create();
         box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                | (live==null ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                : WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN));
+        if(live!=null){
+            live.editor=box;
+            text.setTag(live);
+            here.setOnClickListener(v -> live.here(text));
+        }
         box.show();
         Button save = box.getButton(AlertDialog.BUTTON_POSITIVE);
         Button clear = box.getButton(AlertDialog.BUTTON_NEUTRAL);
@@ -190,6 +216,11 @@ public final class Editor {
                 text.setError("MAX".equals(ex.getMessage()) ? "Liste trop longue" : "Plage invalide à la ligne "+ex.getMessage());
             }
         });
+        if(here!=null){
+            here.setFocusableInTouchMode(true);
+            here.requestFocus();
+            return;
+        }
         text.requestFocus();
         text.post(() -> {
             if (!box.isShowing() || !text.hasFocus()) return;

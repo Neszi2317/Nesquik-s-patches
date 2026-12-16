@@ -1,6 +1,8 @@
 package fr.nesquik.tv;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
+import android.graphics.drawable.ColorDrawable;
 import android.content.Context;
 import android.graphics.*;
 import android.view.*;
@@ -49,6 +51,53 @@ final class ZoneEditor extends View {
         guide.box.show();
         guide.requestFocus();
     }
+    private View video;
+    private final int[] a=new int[2], b0=new int[2];
+
+    static void onVideo(LiveEdit live,View surface,Segments.Zone initial,Result result){
+        Dialog overlay=new Dialog(live.host,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        Window window=overlay.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.getDecorView().setSystemUiVisibility(SYSTEM_UI_FLAG_FULLSCREEN|SYSTEM_UI_FLAG_HIDE_NAVIGATION|SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        FrameLayout root=new FrameLayout(live.host);
+        TextView label=new TextView(live.host);
+        int pad=(int)(10*surface.getResources().getDisplayMetrics().density);
+        label.setPadding(2*pad,pad,2*pad,pad);
+        label.setBackgroundColor(0xd020252b);
+        label.setTextColor(Color.WHITE);
+        label.setGravity(Gravity.CENTER);
+        label.setTextSize(15);
+        ZoneEditor guide=new ZoneEditor(live.host,label,initial);
+        guide.video=surface;
+        root.addView(guide,new FrameLayout.LayoutParams(-1,-1));
+        root.addView(label,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+        guide.refresh();
+        overlay.setContentView(root);
+        overlay.setOnKeyListener((d,key,event)->{
+            if(key!=KeyEvent.KEYCODE_BACK)return false;
+            if(event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()){
+                Editor.panel(live.host).setTitle("Zone à masquer")
+                    .setMessage(guide.value().toString())
+                    .setPositiveButton("Appliquer",(q,i)->{
+                        if(live.surface()==surface)result.accept(guide.value());
+                        else Actions.message(live.host,"La vidéo a changé");
+                        overlay.dismiss();
+                    }).setNeutralButton("Ajuster",null)
+                    .setNegativeButton("Annuler",(q,i)->overlay.dismiss()).show();
+            }
+            return true;
+        });
+        View.OnLayoutChangeListener resize=(v,l,t,r,b,ol,ot,or,ob)->guide.invalidate();
+        surface.addOnLayoutChangeListener(resize);
+        overlay.setOnDismissListener(d->{
+            surface.removeOnLayoutChangeListener(resize);
+            if(!live.host.isFinishing() && !live.host.isDestroyed())live.editor.show();
+        });
+        overlay.show();
+        window.setLayout(-1,-1);
+        guide.requestFocus();
+    }
     Segments.Zone value(){return new Segments.Zone(x,y,w,h);}
     private static int clamp(int n,int min,int max){return Math.max(min,Math.min(n,max));}
     @Override public boolean onKeyDown(int key,KeyEvent e){
@@ -67,11 +116,23 @@ final class ZoneEditor extends View {
         return true;
     }
     private void refresh(){
+        if(video!=null && label.getLayoutParams()!=null){
+            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)label.getLayoutParams();
+            lp.gravity=(y+h/2<500?Gravity.BOTTOM:Gravity.TOP)|Gravity.CENTER_HORIZONTAL;
+            label.setLayoutParams(lp);
+        }
         label.setText((resizing?"Taille":"Position")+"   ·   "+value()+"\nFlèches pour régler   ·   OK pour changer de mode\nRetour pour accéder aux boutons");
         invalidate();
     }
     @Override protected void onDraw(Canvas canvas){
         float width=Math.min(getWidth(),getHeight()*16f/9),height=width*9/16;
+        if(video!=null){
+            video.getLocationOnScreen(a);
+            getLocationOnScreen(b0);
+            canvas.translate(a[0]-b0[0],a[1]-b0[1]);
+            width=video.getWidth();
+            height=video.getHeight();
+        }else{
         canvas.translate((getWidth()-width)/2,(getHeight()-height)/2);
         p.setColor(0xff344452);
         canvas.drawRect(0,0,width,height,p);
@@ -79,6 +140,7 @@ final class ZoneEditor extends View {
         for(int i=1;i<10;i++){
             canvas.drawLine(i*width/10,0,i*width/10,height,p);
             canvas.drawLine(0,i*height/10,width,i*height/10,p);
+        }
         }
         p.setColor(Color.BLACK);
         float l=width*x/1000,t=height*y/1000,r=width*(x+w)/1000,b=height*(y+h)/1000;

@@ -3,6 +3,9 @@ package fr.nesquik.tv.patch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.*
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
@@ -19,7 +22,7 @@ private const val MASK = "Lfr/nesquik/tv/Mask;"
 @Suppress("unused")
 val smartTubeSegments = bytecodePatch(
     name = "SmartTube Visual Segments",
-    description = "Masquer des passages sur SmartTube. Masques, zones et sauts avec repères colorés.",
+    description = "Masques, sauts, réglage des zones en lecture et sous-titres arrondis.",
     default = false
 ) {
     compatibleWith(Compatibility(name = "SmartTube", packageName = "org.smarttube.stable",
@@ -61,6 +64,50 @@ val smartTubeSegments = bytecodePatch(
                 invoke-static {v0, v1}, Lfr/nesquik/tv/Editor;->append($DIALOG$VIDEO)V
             """)
         }
+        // Open the video editor from the HQ panel before the native category list.
+        val base = "${COMMON}app/models/playback/BasePlayerController;"
+        val hq = "${COMMON}app/models/playback/controllers/HQDialogController;"
+        val panel = "onHighQualityClicked()V"
+        val quality = anchor(hq,panel,"$hq->addQualityCategories()V")
+        field(hq,"mAppDialogPresenter:$DIALOG")
+        method(base,"getVideo()$VIDEO")
+        method(DIALOG,"closeDialog()V")
+        anchor(hq,panel,"$DIALOG->showDialog(Ljava/lang/CharSequence;Ljava/lang/Runnable;)V")
+        method(hq,panel).apply {
+            if(implementation!!.registerCount !in 3..16 || quality!=1 ||
+                anchor(hq,panel,"$hq->fitVideoIntoDialog()V")!=0) fail("playback menu")
+            addInstructions(quality, """
+                invoke-virtual {p0}, $base->getVideo()$VIDEO
+                move-result-object v1
+                iget-object v0, p0, $hq->mAppDialogPresenter:$DIALOG
+                invoke-static {v0, v1}, Lfr/nesquik/tv/Editor;->appendPlayer($DIALOG$VIDEO)V
+            """)
+        }
+        // Keep ExoPlayer's text, positioning, spans and bitmap renderer intact.
+        val painter = "Lcom/google/android/exoplayer2/ui/SubtitlePainter;"
+        val span = "Lcom/liskovsoft/sharedutils/misc/PaddingBackgroundColorSpan;"
+        val caption = "Lfr/nesquik/tv/CaptionCorners;"
+        val canvas = "Landroid/graphics/Canvas;"
+        val paintType = "Landroid/graphics/Paint;"
+        val line = "drawBackground($canvas${paintType}IIIIILjava/lang/CharSequence;III)V"
+        anchor(painter,"setupTextLayout()V","$span-><init>(I)V")
+        val rectangle = "Landroid/graphics/Rect;"
+        val lineIndex = anchor(span,line,"$canvas->drawRect($rectangle$paintType)V")
+        method(span,line).apply {
+            val call=implementation!!.instructions.elementAt(lineIndex) as? FiveRegisterInstruction ?: fail("line registers")
+            if(call.opcode!=Opcode.INVOKE_VIRTUAL || call.registerCount!=3)fail("line draw")
+            replaceInstruction(lineIndex,
+                "invoke-static {v${call.registerC}, v${call.registerD}, v${call.registerE}}, $caption->line($canvas$rectangle$paintType)V")
+        }
+        val textLayout="drawTextLayout($canvas)V"
+        val windowIndex=anchor(painter,textLayout,"$canvas->drawRect(FFFF$paintType)V")
+        method(painter,textLayout).apply {
+            val call=implementation!!.instructions.elementAt(windowIndex) as? RegisterRangeInstruction ?: fail("window registers")
+            if(call.opcode!=Opcode.INVOKE_VIRTUAL_RANGE || call.registerCount!=6)fail("window draw")
+            replaceInstruction(windowIndex,
+                "invoke-static/range {v${call.startRegister} .. v${call.startRegister+5}}, $caption->rounded(${canvas}FFFF$paintType)V")
+        }
+
         val created = anchor(PLAYER,"createPlayer()V","$CTRL->setPlayer($EXO)V")
         method(PLAYER,"createPlayer()V").apply {
             if (implementation!!.registerCount !in 2..16 ||
