@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Produce an aligned, unsigned ST Local+ from a verified 32.80s release.
+# Produce an aligned, unsigned ST Local+ from a verified 32.97s release.
 set -euo pipefail
 d=$(cd "$(dirname "$0")" && pwd)
 tools=$(realpath "${1:?toolchain directory}")
@@ -10,12 +10,12 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
 case "$(sha256sum "$source_apk" | cut -d' ' -f1)" in
- a91a1412dc43a2ae4fd2a1ab836fcbb9a0196cf45df17d3ee5d69ef491a4f28a|bc0457a71df784febebf74735c1e0b2db272da65a23d5708e0e50f09d6911282) ;;
- *) echo 'Expected original 32.80s universal or x86 APK' >&2; exit 1;;
+ 0942e84feef8beb3e1c31e6e03bfe403eaaa1b8b0e6dd203bedb42a9808d397a|c2bba5df736e749d560e809e48ac55cd4ba097ee10e68759e937945786a8b637) ;;
+ *) echo 'Expected original 32.97s universal or x86 APK' >&2; exit 1;;
 esac
 apksigner verify --print-certs "$source_apk" >cert
 grep -Fx 'Signer #1 certificate SHA-256 digest: 109735aa24fe85e2e1623ebb3b1ecc4bf4263f4c6374e4411d646bfa2eda482a' cert
-java -jar "$tools/morphe.jar" patch -p "$d/SmartTube-Local-0.2.0.mpp" --exclusive \
+java -jar "$tools/morphe.jar" patch -p "$d/SmartTube-Local-0.3.0.mpp" --exclusive \
   -e "SmartTube Visual Segments" --unsigned -o out.apk -r patch.json "$source_apk"
 javac -cp "$tools/morphe.jar" -d . "$d/tests/CheckDex.java"
 java -cp ".:$tools/morphe.jar" CheckDex out.apk

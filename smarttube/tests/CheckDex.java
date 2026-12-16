@@ -37,7 +37,7 @@ public class CheckDex {
             if(!found)throw new AssertionError(link);
         }
         System.out.println(hooks+" "+links.size()+" resolved links");
-        if(!hooks.equals(Map.of("attach",1,"detach",1,"event",4,"seek",1,"append",1,"video",1,"thumbnail",1)))
+        if(!hooks.equals(Map.of("attach",1,"detach",1,"event",4,"seek",1,"append",1,"video",1,"thumbnail",1,"markers",1)))
             throw new AssertionError(hooks);
     }
 }

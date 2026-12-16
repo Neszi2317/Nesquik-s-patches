@@ -1,7 +1,8 @@
 package fr.nesquik.tv;
 
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -12,14 +13,19 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment;
 import java.lang.ref.WeakReference;
 
-/** Main-thread callbacks. No player transport, track, volume or surface mutations. */
+/** Main-thread callbacks. Only explicit skips request a seek through SmartTube. */
 public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenceChangeListener {
     private static WeakReference<Mask> current = new WeakReference<>(null);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final PlaybackFragment owner;
     private final SimpleExoPlayer player;
     private final SharedPreferences prefs;
-    private final View cover;
+    private final Curtain cover;
+    private final Segments.Window window=new Segments.Window();
+    private final Timeline timeline=new Timeline();
+    private WeakReference<View> bar=new WeakReference<>(null);
+    private long attempted=-1;
+    private boolean jumping;
     private String id;
     private Policy policy;
     private long holdUntil;
@@ -40,8 +46,7 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         owner = fragment;
         player = engine;
         prefs = Store.prefs(root.getContext());
-        cover = new View(root.getContext());
-        cover.setBackgroundColor(Color.BLACK);
+        cover = new Curtain(fragment.getSurfaceView());
         cover.setVisibility(View.INVISIBLE);
         cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         cover.setFocusable(false);
@@ -77,12 +82,16 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         closed = true;
         current.clear();
         main.removeCallbacks(this);
+        main.removeCallbacks(skip);
         prefs.unregisterOnSharedPreferenceChangeListener(this);
         if (cover.getParent() instanceof ViewGroup) ((ViewGroup)cover.getParent()).removeView(cover);
     }
 
     private void reload() {
         policy = Store.load(prefs,id);
+        attempted=-1;
+        View progress=bar.get();
+        if(progress!=null) progress.invalidate();
         run();
     }
     public void onSharedPreferenceChanged(SharedPreferences source, String key) {
@@ -96,7 +105,7 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
 
     public static void seek(long target) {
         Mask m = current.get();
-        if (m != null && m.policy.active() && (m.policy.hide(target) || m.cover.getVisibility()==View.VISIBLE)) {
+        if (m != null && m.policy.active() && (m.policy.hide(target) || m.policy.list.hasZone(target,m.policy.margin) || m.cover.getVisibility()==View.VISIBLE)) {
             m.holdUntil = SystemClock.uptimeMillis()+120;
             m.run();
         }
@@ -107,8 +116,36 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         return m != null && m.policy.active() ? null : bitmap;
     }
 
+    public static void markers(View view,Canvas canvas,RectF track) {
+        Mask m=current.get();
+        if(m==null || m.closed || m.policy==null || !m.policy.active()) return;
+        if(m.bar.get()!=view) m.bar=new WeakReference<>(view);
+        m.timeline.draw(canvas,track,m.policy.list,m.player.getDuration(),view.getResources().getDisplayMetrics().density);
+    }
+
+    private void jump(){
+        if(closed || jumping || !policy.active() || !player.getPlayWhenReady() || player.getPlaybackState()!=3)return;
+        long pos=player.getCurrentPosition();
+        long target=policy.list.skipTarget(pos);
+        long duration=player.getDuration();
+        if(target<=pos || target==attempted || duration<=pos)return;
+        attempted=target;
+        jumping=true;
+        try {
+            owner.setPositionMs(Math.min(target,duration));
+        } catch(IllegalStateException ignored) {
+            // A non-seekable or released player keeps the safety mask.
+        } finally {
+            jumping=false;
+        }
+        main.removeCallbacks(this);
+        main.postDelayed(this,32);
+    }
+
+    private final Runnable skip=this::jump;
     public void run() {
         main.removeCallbacks(this);
+        main.removeCallbacks(skip);
         if (closed || policy == null) return;
         if (!policy.active()) {
             cover.setVisibility(View.INVISIBLE);
@@ -119,10 +156,15 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         int state = player.getPlaybackState();
         // IDLE and BUFFERING can still display the frame from before a seek.
         boolean pending = state == 1 || state == 2;
-        boolean hidden = hold > 0 || (pending && cover.getVisibility()==View.VISIBLE) || policy.hide(position);
-        cover.setVisibility(hidden ? View.VISIBLE : View.INVISIBLE);
+        window.update(policy.list,position,policy.margin,0);
+        boolean hidden = hold > 0 || policy.hide(position);
+        if (!pending || hidden || cover.getVisibility()!=View.VISIBLE) cover.display(hidden,window.visible);
+        long target=policy.list.skipTarget(position);
+        if(target<0 && state==3) attempted=-1;
+        if(hold<=0 && state==3 && player.getPlayWhenReady() && target>=0 && attempted!=target && !jumping)
+            main.post(skip);
         if (hold > 0) main.postDelayed(this,hold);
         else if (state == 3 && player.getPlayWhenReady())
-            main.postDelayed(this,policy.delay(position,player.getPlaybackParameters().speed));
+            main.postDelayed(this,policy.delay(position,player.getPlaybackParameters().speed,window.delay));
     }
 }

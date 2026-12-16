@@ -19,12 +19,12 @@ private const val MASK = "Lfr/nesquik/tv/Mask;"
 @Suppress("unused")
 val smartTubeSegments = bytecodePatch(
     name = "SmartTube Visual Segments",
-    description = "Masquer des passages sur SmartTube. Écran noir, audio et commandes conservés.",
+    description = "Masquer des passages sur SmartTube. Masques, zones et sauts avec repères colorés.",
     default = false
 ) {
     compatibleWith(Compatibility(name = "SmartTube", packageName = "org.smarttube.stable",
         apkFileType = ApkFileType.APK, appIconColor = 0xD9232E,
-        targets = listOf("32.80","32.71").map { AppTarget(version = it, minSdk = 21) }))
+        targets = listOf("32.97","32.80","32.71").map { AppTarget(version = it, minSdk = 21) }))
     extendWith("extensions/smarttube-segments.dex")
 
     finalize {
@@ -77,6 +77,28 @@ val smartTubeSegments = bytecodePatch(
         for (event in listOf("onPositionDiscontinuity(I)V","onPlayerStateChanged(ZI)V","onSeekProcessed()V",
                 "onPlaybackParametersChanged(Lcom/google/android/exoplayer2/PlaybackParameters;)V"))
             method(CTRL,event).addInstruction(0,"invoke-static {}, $MASK->event()V")
+
+        // The knob is loaded after SponsorBlock rectangles. v3 is overwritten with
+        // the knob paint before any use. Avoid altering the native segment list.
+        val bar = "${ROOT}tv/ui/mod/leanback/misc/SeekBar;"
+        val draw = "onDraw(Landroid/graphics/Canvas;)V"
+        val track = "$bar->mBackgroundRect:Landroid/graphics/RectF;"
+        val knob = anchor(bar,draw,"$bar->mKnobx:I")
+        val paint = anchor(bar,draw,"$bar->mKnobPaint:Landroid/graphics/Paint;")
+        anchor(bar,draw,track)
+        method(PLAYER,"setPositionMs(J)V")
+        method(bar,draw).apply {
+            val code = implementation!!.instructions.toList()
+            if (implementation!!.registerCount != 6 || paint != knob+6 ||
+                code.subList(knob,paint+1).map { it.opcode } != listOf(Opcode.IGET,Opcode.INT_TO_FLOAT,
+                    Opcode.INVOKE_VIRTUAL,Opcode.MOVE_RESULT,Opcode.DIV_INT_LIT8,Opcode.INT_TO_FLOAT,Opcode.IGET_OBJECT) ||
+                (code[paint] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA != 3)
+                fail("progress bar registers")
+            addInstructions(knob+1, """
+                iget-object v3, p0, $track
+                invoke-static {p0, p1, v3}, $MASK->markers(Landroid/view/View;Landroid/graphics/Canvas;Landroid/graphics/RectF;)V
+            """)
+        }
 
         val provider = "${ROOT}tv/ui/playback/previewtimebar/StoryboardSeekDataProvider;"
         val bitmap = "Landroid/graphics/Bitmap;"

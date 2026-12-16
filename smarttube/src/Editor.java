@@ -48,6 +48,24 @@ public final class Editor {
         return d;
     }
 
+    static final class CenteredEye extends ImageSpan {
+        CenteredEye(BitmapDrawable icon){super(icon);}
+        @Override public int getSize(Paint p,CharSequence t,int a,int b,Paint.FontMetricsInt fm){
+            if(fm!=null)p.getFontMetricsInt(fm);
+            return Math.round(p.getTextSize()*1.14f);
+        }
+        @Override public void draw(Canvas canvas,CharSequence t,int a,int b,float x,int top,int y,int bottom,Paint p){
+            android.graphics.drawable.Drawable d=getDrawable();
+            float size=getSize(p,t,a,b,null);
+            float center=y+(p.ascent()+p.descent())*.5f;
+            int saved=canvas.save();
+            canvas.translate(x,center-size*.5f);
+            canvas.scale(size/d.getBounds().width(),size/d.getBounds().height());
+            d.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+    }
+
     public static void append(AppDialogPresenter dialog, Video video) {
         if (video == null || !Segments.valid(video.videoId)) return;
         String id = video.videoId;
@@ -58,7 +76,7 @@ public final class Editor {
         int count = raw == null || raw.isEmpty() ? 0 : 1+countLines(raw);
         String state = count == 0 ? "" : "  ·  "+count+(count == 1 ? " passage" : " passages");
         SpannableString title = new SpannableString("   "+TITLE+state);
-        title.setSpan(new ImageSpan(icon(c),ImageSpan.ALIGN_BASELINE),0,1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        title.setSpan(new CenteredEye(icon(c)),0,1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         dialog.appendSingleButton(UiOptionItem.from(title,null,option -> {
             Context active = dialog.getContext();
             if (active instanceof Activity && !((Activity)active).isFinishing()) open((Activity)active,id);
@@ -71,7 +89,7 @@ public final class Editor {
         return n;
     }
 
-    private static AlertDialog.Builder panel(Context c) {
+    static AlertDialog.Builder panel(Context c) {
         return new AlertDialog.Builder(c,android.R.style.Theme_Material_Dialog_Alert);
     }
 
@@ -87,7 +105,11 @@ public final class Editor {
         form.setPadding(pad,0,pad,0);
         scroll.addView(form);
         TextView info = new TextView(c);
-        info.setText("Une plage par ligne   ·   "+id);
+        SpannableString legend=new SpannableString("● Masquer     ● Sauter     ·     Une plage par ligne");
+        legend.setSpan(new android.text.style.ForegroundColorSpan(Timeline.MASK),0,1,33);
+        int dot=legend.toString().lastIndexOf('●');
+        legend.setSpan(new android.text.style.ForegroundColorSpan(Timeline.SKIP),dot,dot+1,33);
+        info.setText(legend);
         info.setTextColor(0xffc7d1d1);
         info.setTextSize(14);
         form.addView(info);
@@ -105,8 +127,8 @@ public final class Editor {
         text.setContentDescription("Passages à masquer, une plage par ligne");
         text.setTypeface(Typeface.MONOSPACE);
         text.setTextSize(18);
-        text.setMinLines(3);
-        text.setMaxLines(5);
+        text.setMinLines(2);
+        text.setMaxLines(4);
         text.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         text.setVerticalScrollBarEnabled(true);
         text.setHint("00:12-00:27\n02:40-02:42\n01:04:15-01:04:39");
@@ -114,8 +136,24 @@ public final class Editor {
         text.setSelection(text.length());
         form.addView(text);
 
+        LinearLayout row=new LinearLayout(c);
+        Button actions=new Button(c, null, android.R.attr.borderlessButtonStyle);
+        actions.setText("Passages et zones");
+        actions.setAllCaps(false);
+        Button copy=new Button(c, null, android.R.attr.borderlessButtonStyle);
+        copy.setText("Copier la liste");
+        copy.setAllCaps(false);
+        row.addView(actions,new LinearLayout.LayoutParams(0,-2,1.15f));
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        form.addView(row);
+        actions.setOnClickListener(v -> {
+            InputMethodManager keyboard=(InputMethodManager)c.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(text.getWindowToken(),0);
+            Actions.choose(text);
+        });
+        copy.setOnClickListener(v -> Actions.copy(c,text.getText().toString()));
         CheckBox enabled = new CheckBox(c);
-        enabled.setText("Masquage actif sur cette TV");
+        enabled.setText("Masques et sauts actifs sur cette TV");
         enabled.setChecked(prefs.getBoolean("enabled",true));
         form.addView(enabled);
         AlertDialog box = builder.setIcon(icon(c)).setTitle(TITLE).setView(scroll)
@@ -136,7 +174,7 @@ public final class Editor {
             Layout layout = text.getLayout();
             int cursor = text.getSelectionEnd();
             if (layout == null || cursor < 0 || layout.getLineForOffset(cursor)<layout.getLineCount()-1) return false;
-            return enabled.requestFocus();
+            return actions.requestFocus();
         });
         enabled.setOnKeyListener((v,key,event) -> key == KeyEvent.KEYCODE_DPAD_DOWN
                 && event.getAction()==KeyEvent.ACTION_DOWN && save.requestFocus());
