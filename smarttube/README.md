@@ -18,6 +18,8 @@ Aucun serveur de synchronisation. Les données restent dans les préférences pr
 5. Pour reprendre une zone, choisir **Copier les coordonnées** sur la première plage puis **Appliquer la zone copiée** sur l’autre. La dernière zone copiée reste disponible sur cette TV, même si le presse-papiers est désactivé. **Copier ce passage** et **Copier la liste** utilisent le presse-papiers Android de la TV. Aucune copie automatique vers le téléphone.
 6. Valider avec **Enregistrer**. Les modifications restent provisoires jusque-là. **Effacer** vide la liste de la vidéo et **Annuler** préserve la version précédente. La case d’activation concerne toutes les vidéos de cette installation.
 
+![Éditeur 32.97 sur émulateur après fermeture du clavier](tests/editor-32.97.png)
+
 ## Format commun au téléphone et à la TV
 
 ```text
