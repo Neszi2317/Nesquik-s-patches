@@ -275,7 +275,7 @@ public class AndroidTest {
         panel.draw(new Canvas(render));
         assertEquals(dark ? 0xFF080808 : Color.WHITE,render.getPixel(width/2,10));
         snapshot(render,dark ? "editor-dark" : "editor-light");
-        edit.setText("00:15 - 00:28 M\n01:32 - 01:45 S\n04:10 - 05:23 M");
+        edit.setText("00:15 - 00:28 M\n01:32 - 01:45 S\n04:10 - 05:23 Z(100,50,400,300)");
         click(dialog,"Personnaliser les passages  ▾");
         idle(1);
         panel.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
@@ -564,5 +564,159 @@ public class AndroidTest {
         video(A,30000); draw.run(); assertEquals(Markers.SKIP,bitmap.getPixel(36,10));
         Segments.Library l=Blocker.data(a); l.enabled=false; Blocker.save(a,l);
         draw.run(); assertEquals(0,bitmap.getPixel(36,10));
+    }
+
+    Bitmap renderMask() throws Exception {
+        Bitmap frame=Bitmap.createBitmap(renderer.getWidth(),renderer.getHeight(),Bitmap.Config.ARGB_8888);
+        frame.eraseColor(Color.CYAN);
+        if (black()) {
+            var f=Blocker.class.getDeclaredField("views");
+            f.setAccessible(true);
+            var cover=(android.graphics.drawable.Drawable)((java.util.Map<?,?>)f.get(null)).get(renderer);
+            cover.draw(new Canvas(frame));
+        }
+        return frame;
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void zonePixelsFollowTimeAndResize() throws Exception {
+        loadActions("00:01-00:04 Z(250,250,500,500)\n00:02-00:03 Z(0,0,100,100)\n00:02.5-00:02.8 M",0);
+        video(A,1000);
+        renderer.layout(0,0,400,200);
+        Bitmap frame=renderMask();
+        assertEquals(Color.CYAN,frame.getPixel(99,50));
+        assertEquals(Color.BLACK,frame.getPixel(100,50));
+        assertEquals(Color.BLACK,frame.getPixel(299,149));
+        assertEquals(Color.CYAN,frame.getPixel(300,149));
+        video(A,2000);
+        frame=renderMask();
+        assertEquals(Color.BLACK,frame.getPixel(1,1));
+        assertEquals(Color.BLACK,frame.getPixel(200,100));
+        assertEquals(Color.CYAN,frame.getPixel(60,40));
+        video(A,2500);
+        assertEquals(Color.BLACK,renderMask().getPixel(60,40));
+        video(A,3000);
+        renderer.layout(0,0,801,401);
+        frame=renderMask();
+        assertEquals(Color.CYAN,frame.getPixel(1,1));
+        assertEquals(Color.BLACK,frame.getPixel(600,300));
+        assertEquals(Color.CYAN,frame.getPixel(601,300));
+        video(A,4000);
+        assertFalse(black());
+        video(A,1250);
+        assertTrue(black());
+        video(B,1250);
+        assertFalse(black());
+        assertEquals(0,VideoInformation.calls);
+    }
+
+    @Test public void zoneSchedulerRespectsPauseSpeedSeekAndMargin() throws Exception {
+        loadActions("00:03-00:06 Z(0,0,200,200)",250);
+        VideoInformation.speed=2;
+        video(A,1000);
+        assertFalse(black());
+        VideoInformation.time=2710;
+        idle(855);
+        assertTrue(black());
+        AddOnApi.state.accept("PAUSED"); idle(0);
+        assertFalse(black());
+        Blocker.seek(3500);
+        assertTrue(black());
+        VideoInformation.time=3500; idle(200);
+        assertTrue(black());
+        AddOnApi.state.accept("PLAYING"); idle(0);
+        VideoInformation.time=6250; idle(1375);
+        assertFalse(black());
+        assertEquals(0,VideoInformation.calls);
+    }
+
+    private static void drag(View view,float x,float y,float endX,float endY,boolean cancel) {
+        for(int action:new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE,
+                cancel ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP}) {
+            MotionEvent event=MotionEvent.obtain(0,10,action,action==0?x:endX,action==0?y:endY,0);
+            assertTrue(view.dispatchTouchEvent(event));
+            event.recycle();
+        }
+    }
+
+    private ZoneEditor board(Dialog dialog) {
+        ViewGroup content=dialog.findViewById(android.R.id.content);
+        return (ZoneEditor)((ViewGroup)content.getChildAt(0)).getChildAt(0);
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers="fr-rFR-w360dp-h780dp-xhdpi")
+    public void gridDrawCancelCopyAndSaveForAnotherCard() throws Exception {
+        video(B,3000);
+        Editor.edit(a,A);
+        Dialog parent=ShadowDialog.getLatestDialog();
+        EditText field=input(parent.getWindow().getDecorView());
+        field.setText("00:01-00:08 S");
+        click(parent,"Personnaliser les passages  ▾");
+        click(parent,"Zone"); idle(20);
+        Dialog d=ShadowDialog.getLatestDialog();
+        click(d,"16:9"); click(d,"9:16");
+        View root=(View)board(d).getParent();
+        root.measure(View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1100,View.MeasureSpec.EXACTLY));
+        root.layout(0,0,720,1100);
+        Bitmap shot=Bitmap.createBitmap(720,1100,Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(shot));
+        ZoneEditor edit=board(d);
+        drag(edit,60,150,392,482,false);
+        drag(edit,230,300,330,400,false);
+        drag(edit,490,580,630,620,false);
+        drag(edit,260,300,700,770,true);
+        root.draw(new Canvas(shot));
+        snapshot(shot,"zone-grid");
+        click(d,"Valider"); idle(1);
+        assertTrue(parent.isShowing());
+        Segments.Zone z=Segments.parse(field.getText().toString()).range(0).zone;
+        assertNotNull(z);
+        assertTrue(z.x>150 && z.y>150 && z.w>600 && z.h>500 && z.w>z.h);
+        assertTrue(Blocker.data(a).videos.isEmpty());
+        String draft=field.getText().toString();
+        click(parent,"Zone"); idle(10);
+        d=ShadowDialog.getLatestDialog();
+        click(d,"Carré"); click(d,"Annuler"); idle(1);
+        assertEquals(draft,field.getText().toString());
+        click(parent,"Copier");
+        assertTrue(a.getSystemService(android.content.ClipboardManager.class).getPrimaryClip()
+                .getItemAt(0).getText().toString().contains(z.toString()));
+        click(parent,"Enregistrer");
+        assertEquals(z.toString(),Blocker.data(a).videos.get(A).range(0).zone.toString());
+        assertFalse(Blocker.data(a).videos.containsKey(B));
+        assertFalse(black());
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void editorUsesRendererOriginAndRejectsChangedVideo() throws Exception {
+        video(A,4000);
+        Editor.edit(a,A);
+        Dialog parent=ShadowDialog.getLatestDialog();
+        EditText field=input(parent.getWindow().getDecorView());
+        field.setText("00:01-00:08");
+        click(parent,"Personnaliser les passages  ▾");
+        click(parent,"Zone"); idle(20);
+        Dialog d=ShadowDialog.getLatestDialog();
+        click(d,"↑"); click(d,"↓");
+        renderer.layout(40,100,440,300);
+        ZoneEditor edit=board(d);
+        int[] r=new int[2], e=new int[2];
+        renderer.getLocationOnScreen(r); edit.getLocationOnScreen(e);
+        int x=r[0]-e[0], y=r[1]-e[1];
+        edit.draw(new Canvas(Bitmap.createBitmap(550,600,Bitmap.Config.ARGB_8888)));
+        click(d,"Carré");
+        drag(edit,x+20,y+20,x+160,y+100,false);
+        click(d,"Valider"); idle(1);
+        assertEquals("00:01-00:08 Z(50,100,200,400)",field.getText().toString());
+        click(parent,"Zone"); idle(20);
+        d=ShadowDialog.getLatestDialog();
+        video(B,1000);
+        click(d,"Valider"); idle(1);
+        assertTrue(parent.isShowing());
+        assertEquals("00:01-00:08 Z(50,100,200,400)",field.getText().toString());
+        click(parent,"Tout passer");
+        assertEquals("00:01-00:08 S",field.getText().toString());
     }
 }

@@ -24,6 +24,7 @@ public final class Blocker {
     private static Segments.Library library;
     private static volatile boolean protectedVideo;
     private static boolean covered, paused;
+    private static final Segments.Window regions = new Segments.Window();
     private static String current = "";
     private static long holdUntil, pendingSeekUntil;
     private static long lastPosition = -1;
@@ -61,6 +62,7 @@ public final class Blocker {
         prefs(context).edit().putString("backup",encoded).apply();
         if (!next.enabled || library == null || !library.enabled) resetSeeks();
         library = next;
+        regions.update(Segments.EMPTY,0,0,0);
         Markers.refresh();
         syncFeed();
         sample();
@@ -80,8 +82,31 @@ public final class Blocker {
     private static final class Cover extends ColorDrawable implements View.OnLayoutChangeListener,
             View.OnAttachStateChangeListener {
         boolean shown;
-        Cover() { super(Color.BLACK); }
-        void show(View view, boolean visible) {
+        private final Paint ink = new Paint();
+        private Segments.Zone[] zones = Segments.NONE;
+        Cover() { super(Color.BLACK); ink.setColor(Color.BLACK); }
+
+        @Override public int getOpacity() {
+            return zones.length==0 ? PixelFormat.OPAQUE : PixelFormat.TRANSLUCENT;
+        }
+
+        @Override public void draw(Canvas canvas) {
+            if (zones.length==0) { super.draw(canvas); return; }
+            Rect b=getBounds();
+            for (Segments.Zone z : zones) {
+                // Round outwards so fractional edge pixels are always covered.
+                canvas.drawRect(b.left+z.x*b.width()/1000, b.top+z.y*b.height()/1000,
+                        b.left+((z.x+z.w)*b.width()+999)/1000,
+                        b.top+((z.y+z.h)*b.height()+999)/1000,ink);
+            }
+        }
+
+        void show(View view, boolean visible) { show(view,visible,Segments.NONE); }
+        void show(View view, boolean visible, Segments.Zone[] next) {
+            if (zones != next) {
+                zones = next;
+                if (shown) invalidateSelf();
+            }
             if (visible == shown) return;
             if (visible) {
                 setBounds(0,0,view.getWidth(),view.getHeight());
@@ -117,9 +142,24 @@ public final class Blocker {
         }
     }
 
-    private static void paint(boolean black) {
-        covered = black;
-        views.forEach((v,c) -> { if (v.isAttachedToWindow()) c.show(v,black); });
+    static View rendererFor(String id, View root) {
+        if (!id.equals(VideoInformation.getLoadedVideoId())) return null;
+        View candidate = null;
+        for (View v : views.keySet()) {
+            if (v.getRootView()!=root || !v.isShown() || !v.isAttachedToWindow()
+                    || v.getWidth()<=0 || v.getHeight()<=0) continue;
+            if (candidate!=null) return null;
+            candidate=v;
+        }
+        return candidate;
+    }
+
+    private static void paint(boolean black) { paint(black,Segments.NONE); }
+
+    private static void paint(boolean full, Segments.Zone[] zones) {
+        covered = full || zones.length!=0;
+        Segments.Zone[] visible = full ? Segments.NONE : zones;
+        views.forEach((v,c) -> { if (v.isAttachedToWindow()) c.show(v,covered,visible); });
     }
 
     private static void main(Runnable action) {
@@ -173,7 +213,7 @@ public final class Blocker {
                 externalUntil = SystemClock.uptimeMillis() + 2000;
                 attemptedEnd = -1;
             }
-            boolean entering = list != null && list.distance(target,library.margin) < 0;
+            boolean entering = list != null && (list.distance(target,library.margin) < 0 || list.hasZone(target,library.margin));
             pendingSeekUntil = entering ? SystemClock.uptimeMillis() + 2000 : 0;
             if (list != null && (covered || entering)) {
                 // A seek can initially report the previous frame. Keep the cover across that window.
@@ -243,7 +283,7 @@ public final class Blocker {
             long now = SystemClock.uptimeMillis();
             // The controller can still point to the source during a slow seek.
             // Recheck until the target is observed or the seek appears to have failed.
-            if (remaining < 0) pendingSeekUntil = 0;
+            if (remaining < 0 || list.hasZone(position,library.margin)) pendingSeekUntil = 0;
             long hold = holdUntil - now;
             // A controller can transiently return zero while preparing the target.
             // Suppress recursive jumps until confirmed, cancelled or timed out.
@@ -255,10 +295,13 @@ public final class Blocker {
             if (!(speed > 0 && speed <= 8)) speed = 1;
             // Prepare the canvas one refresh in advance. Never reveal on an estimated position.
             boolean entering = !paused && remaining > 0 && remaining <= 20 * speed;
-            paint(pending || hold > 0 || remaining < 0 || entering);
+            regions.update(list,position,library.margin,paused ? 0 : (long)Math.ceil(20*speed));
+            paint(pending || hold > 0 || remaining < 0 || entering, regions.visible);
             if (awaitingPosition < 0) trySkip(id,position,list.skipTarget(position),now);
             long delay = paused || remaining == Long.MAX_VALUE ? Long.MAX_VALUE :
                 Math.max(24,(long)(Math.abs(remaining)/speed) - (remaining>0 && !entering ? 20 : 0));
+            if (!paused && regions.delay!=Long.MAX_VALUE)
+                delay = Math.min(delay,Math.max(12,(long)(regions.delay/speed)));
             // A nested jump may begin long before the surrounding mask ends.
             long nextJump = list.untilSkip(position);
             if (!paused && nextJump != Long.MAX_VALUE)

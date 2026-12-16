@@ -35,8 +35,8 @@ final class Actions {
         mask = text(p.c,"Masquer","Mask");
         skip = text(p.c,"Passer","Skip");
         p.section(text(p.c,"Action par défaut","Default action"));
-        p.label(text(p.c,"Pour les lignes sans M ou S.",
-                "For lines without M or S."));
+        p.label(text(p.c,"Pour un cache partiel, choisis « Zone » dans les options de chaque passage.",
+                "Choose “Area” under Customize segments to mask part of the picture."));
         defaults = column();
         toggle = p.pill("",false,() -> {
             expanded = !expanded;
@@ -133,8 +133,8 @@ final class Actions {
                     "Paste ranges to choose an action per line."));
             return;
         }
-        p.row(details,p.pill(text(p.c,"Tout masquer","Mask all"),false,() -> mark(raw,-1,false)),
-                p.pill(text(p.c,"Tout passer","Skip all"),false,() -> mark(raw,-1,true)),1f,2);
+        p.row(details,p.pill(text(p.c,"Tout masquer","Mask all"),false,() -> mark(raw,-1,"M")),
+                p.pill(text(p.c,"Tout passer","Skip all"),false,() -> mark(raw,-1,"S")),1f,2);
         page = Math.min(page,(rows.size()-1)/PAGE);
         int start = page * PAGE;
         int end = Math.min(start + PAGE,rows.size());
@@ -147,13 +147,22 @@ final class Actions {
             time.setTextColor(p.ink);
             time.setTextSize(14);
             time.setText(range.label());
-            row.addView(time,new LinearLayout.LayoutParams(0,-2,1.55f));
-            Button action = p.pill(range.skip ? skip : mask,range.skip,
-                    () -> mark(raw,index,!range.skip));
-            swatch(action,range.skip);
+            row.addView(time,new LinearLayout.LayoutParams(0,-2,1.42f));
+            Button action = p.pill(range.zone!=null ? text(p.c,"Entier","Full") : range.skip ? skip : mask,range.skip,
+                    () -> mark(raw,index,range.skip || range.zone!=null ? "M" : "S"));
+            if (range.zone==null) swatch(action,range.skip);
             action.setSelected(range.skip);
             action.setContentDescription(range.label() + ", " + action.getText());
             row.addView(action,new LinearLayout.LayoutParams(0,-2,1f));
+            Button zone=p.pill(text(p.c,"Zone","Area"),range.zone!=null,
+                    () -> ZoneEditor.open(p,id,range.zone,z -> mark(raw,index,z.toString())));
+            if (range.zone!=null) swatch(zone,false);
+            zone.setSelected(range.zone!=null);
+            zone.setContentDescription(range.label()+text(p.c,", Définir la zone",", Set area"));
+            zone.setPadding(p.dp(4),p.dp(8),p.dp(4),p.dp(8));
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,.78f);
+            params.setMarginStart(p.dp(5));
+            row.addView(zone,params);
             row.setPadding(0,p.dp(6),0,0);
             details.addView(row);
         }
@@ -178,14 +187,14 @@ final class Actions {
     }
 
     // Only the chosen lines acquire explicit suffixes. Other lines still follow the default.
-    private void mark(String raw, int index, boolean value) {
+    private void mark(String raw, int index, String suffix) {
         if (!raw.contentEquals(field.getText())) return;
         String[] lines = raw.replace("\r\n","\n").replace('\r','\n').replace("\uFEFF","").split("\n",-1);
         int n=0;
         for (int i=0;i<lines.length;i++) {
             if (lines[i].trim().isEmpty()) continue;
             if (index<0 || index==n)
-                lines[i]=lines[i].trim().replaceFirst("\\s*[MmSs]$","") + (value ? " S" : " M");
+                lines[i]=lines[i].trim().replaceFirst("\\s*(?:[MmSs]|[Zz]\\([0-9,]+\\))$","") + " " + suffix;
             n++;
         }
         String replacement = String.join("\n",lines);

@@ -50,7 +50,7 @@ private object Card : Fingerprint(
 @Suppress("unused")
 val visualSegmentBlocker = bytecodePatch(
     name = "Visual Segment Blocker",
-    description = "Mask the picture or skip each local time range. Enable Save to Watch later and Seekbar in Morphe Patches.",
+    description = "Mask a touch-selected area, hide the full picture or skip each local time range. Enable Save to Watch later and Seekbar in Morphe Patches.",
     default = false
 ) {
     compatibleWith(Compatibility(name = "YouTube", packageName = "com.google.android.youtube",

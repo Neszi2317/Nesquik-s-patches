@@ -1,5 +1,22 @@
 # Vérification de Visual Segment Blocker
 
+## Caches tactiles · 0.3.0 dans la collection 0.4.38
+
+Morphe Desktop 2.7.1-dev.5 et JDK 21. Les quatre APK ont été générés puis inspectés par `tests/CheckDex.java`. Les 34 références entre le module et l’hôte sont résolues dans chaque cas.
+
+| YouTube | Patches Morphe | Collection avec SponsorBlock, signature vérifiée | Module avec Save to Watch later et Seekbar, non signé |
+| --- | --- | --- | --- |
+| 21.49.124 | 2.6.0-dev.2 | [136 patchs](tests/reports/zone-124.json) | [3 patchs](tests/reports/zone-mini124.json) |
+| 21.49.128 | 2.7.0-dev.3 | [144 patchs](tests/reports/zone-128.json) | [3 patchs](tests/reports/zone-mini128.json) |
+
+Le catalogue contient toujours 32 patchs. Seule la description du bloqueur change. Les autres extensions embarquées sont identiques à celles de la 0.4.37.
+
+- **JVM** — 1 200 159 assertions. Coordonnées invalides, fusion par rectangle, lecture des sauvegardes v1 et v2, aller-retour v3 et comparaison des caches visibles avec une référence calculée indépendamment sur 200 000 positions, dont des retours arrière.
+- **Android 14 simulé** — 26 tests Robolectric. Pixels dans et hors du cache, arrondi des bords au changement de taille, rectangles simultanés, priorité du noir intégral, délai à 2×, pause, déplacement manuel, changement de vidéo, dessin libre, carré, déplacement, redimensionnement, annulation et copie. Le test du placement utilise une vue de rendu simulée décalée dans la fenêtre. La [grille de placement](tests/reports/zone-grid.png) correspond à une fiche différente du lecteur.
+- **Sur appareil** — aucun essai de lecture réelle pour cette version. Vérifier en particulier le cadrage après rotation, le zoom, les bandes noires et la conservation de la surface en mini-lecteur et PiP. Les tests ne mesurent pas la latence du décodeur ni le son.
+
+Pour reconstruire la collection, suivre les commandes de compilation ci-dessous avec la 0.4.37 comme entrée, `other-0.4.37.mpp` comme intermédiaire et la version de sortie 0.4.38. Pour la 21.49.128, utiliser 2.7.0-dev.3 avec **Feed video actions** et **Ask flyout menu** côté Morphe et **Ask Flyout Menu – Shorts Support** côté collection. Les sections suivantes décrivent les vérifications des versions antérieures.
+
 ## Morphe Patches 2.7.0-dev.3 — Nesquik’s patches 0.4.37
 
 Sur YouTube 21.49.128, la 0.4.36 échoue sur Visual Segment Blocker, les

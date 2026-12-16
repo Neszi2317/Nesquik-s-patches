@@ -1,6 +1,6 @@
-# Visual Segment Blocker 0.2.2
+# Visual Segment Blocker 0.3.0
 
-Dans **Nesquik’s patches 0.4.37**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
+Dans **Nesquik’s patches 0.4.38**, tu peux cacher une zone fixe, masquer toute l’image avec le son ou sauter le passage. Les listes sont locales et SponsorBlock reste facultatif.
 
 ## Installation
 
@@ -9,15 +9,35 @@ Dans Morphe Manager, actualise la source Nesquik’s patches. Sélectionne **Vis
 | YouTube Android | Morphe Patches testé |
 | --- | --- |
 | 21.49.124 | 2.6.0-dev.2 ou 2.6.0-dev.7 |
-| 21.49.128 | 2.6.0-dev.12 ou 2.7.0-dev.1 |
+| 21.49.128 | 2.6.0-dev.12, 2.7.0-dev.1 ou 2.7.0-dev.3 |
 
 ## Choisir une action
 
 1. Sur une fiche vidéo, ouvre **⋮ → Masquer des passages**. Vérifie l’identifiant affiché et colle les horaires. La vidéo peut rester fermée.
 2. Choisis l’action des lignes sans lettre. **Masquer (M)** garde le son et noircit l’image. **Passer (S)** saute l’image et le son. Chaque ouverture commence sur **Masquer** pour les lignes sans indication.
-3. Déplie **Personnaliser les passages**. Chaque bouton à droite indique l’action actuelle. Touche-le pour basculer entre les deux. **Tout masquer** et **Tout passer** réécrivent toutes les lignes de cette vidéo, y compris les exceptions. Tu peux ensuite modifier les exceptions une par une. La liste présente huit lignes par page.
+3. Déplie **Personnaliser les passages**. Le bouton **Masquer** ou **Passer** permet de basculer entre les deux. **Zone** ouvre le réglage du cache partiel. **Tout masquer** et **Tout passer** réécrivent toutes les lignes de cette vidéo, y compris les zones et leurs coordonnées. Tu peux ensuite modifier les exceptions une par une. La liste présente huit lignes par page.
 4. Appuie sur **Enregistrer**. Une liste vide supprime la fiche. Une ligne invalide empêche la sauvegarde et signale son numéro.
 5. Le même menu dans le lecteur cible la vidéo en cours. **Début** et **Fin** lisent la position au moment de chaque appui. **Ajouter** ouvre la saisie manuelle. **Copier** reprend les horaires avec leurs lettres, même quand les lignes collées n’en avaient pas.
+
+## Placer un cache fixe au doigt
+
+1. Pour viser précisément, mets la vidéo en pause sur une image de référence et ouvre **⋮ → Masquer des passages**. Ajoute l’intervalle, par exemple `00:15 - 00:28`.
+2. Dans **Personnaliser les passages**, touche **Zone** à droite de cet intervalle.
+3. Déplace le rectangle noir par son centre. Tire un coin pour régler sa largeur et sa hauteur, ou trace un nouveau rectangle en partant de l’extérieur. **Carré** égalise les côtés et **Libre** les rend indépendants. La flèche déplace les commandes si elles gênent.
+4. Appuie sur **Valider**, puis **Enregistrer** dans la liste. Le cache reste à cet endroit pendant l’intervalle, avec la marge visuelle configurée. L’audio continue. Les poignées disparaissent pendant la lecture.
+5. Pour ajuster la zone, touche de nouveau **Zone**. **Entier** la remplace par un écran noir complet. Efface toute la ligne pour supprimer le passage.
+
+Si la vidéo est fermée, si tu édites une autre fiche ou si le lecteur ne fournit pas une surface unique, une grille remplace l’image. Le bouton de format alterne entre 16:9, 9:16 et 1:1. Choisis celui de la vidéo avant de tracer. Aucun cliché de la vidéo n’est capturé. Un masque déjà actif reste en place pendant l’édition.
+
+<img src="tests/reports/zone-grid.png" width="360" alt="Grille de placement avec quatre poignées et choix du carré, simulation Android">
+
+Les coordonnées sont relatives à la surface vidéo. Elles suivent son redimensionnement. Le cache reste fixe et ne suit pas les objets en mouvement. Un zoom, un recadrage ou un changement de bandes noires peut modifier l’alignement avec le contenu. Pendant un changement de vidéo ou un déplacement, le lecteur peut être entièrement noir un court instant en attendant la position confirmée.
+
+### Copier une zone
+
+L’éditeur écrit automatiquement `00:15 - 00:28 Z(100,50,400,300)`. Les quatre entiers donnent la position depuis la gauche, la position depuis le haut, la largeur et la hauteur en millièmes. Cet exemple commence à 10 % du bord gauche et à 5 % du haut et couvre 40 % de la largeur sur 30 % de la hauteur. Chaque dimension doit être positive et le rectangle doit tenir dans l’image.
+
+Pour afficher plusieurs caches simultanés, crée plusieurs lignes avec les mêmes horaires et règle chaque zone. Deux plages qui se touchent ou se chevauchent fusionnent uniquement si leurs rectangles sont identiques. Un écran noir complet couvre les zones et un saut conserve la priorité.
 
 ## Exemple
 
@@ -34,7 +54,7 @@ La première plage conserve le son. La deuxième passe directement à 01:45. La 
 
 Les passages enregistrés apparaissent automatiquement dans le lecteur standard quand le module est actif. Les pastilles de l’éditeur reprennent les mêmes couleurs.
 
-- 🟤 **Masquer (M)** garde le son pendant l’écran noir.
+- 🟤 **Masquer (M)** et **Zone (Z)** conservent le son.
 - 🟣 **Passer (S)** avance jusqu’à la fin du passage. Si les deux plages se chevauchent, la partie commune apparaît en violet.
 
 ![Exemple de masque marron traversé par un saut violet, puis de saut suivi d’un masque](tests/reports/markers.png)
@@ -45,7 +65,7 @@ En portrait et en plein écran, la couleur remplit la hauteur de la piste native
 
 ## Interface et réglages
 
-Dans **Paramètres → Morphe → Vidéo → Visual Segment Blocker**, tu peux désactiver les deux actions, régler la marge, revoir les vidéos et gérer la sauvegarde JSON. Valide les réglages avec **Appliquer**. En l’absence de la rubrique Vidéo, cherche le réglage sous **Lecteur**, puis à la racine de Morphe.
+Dans **Paramètres → Morphe → Vidéo → Visual Segment Blocker**, tu peux désactiver toutes les actions, régler la marge, revoir les vidéos et gérer la sauvegarde JSON. Valide les réglages avec **Appliquer**. En l’absence de la rubrique Vidéo, cherche le réglage sous **Lecteur**, puis à la racine de Morphe.
 
 Rendus de test Android 14 avec un identifiant fictif et les couleurs noir et blanc de Morphe simulées.
 
@@ -59,17 +79,17 @@ Rendus de test Android 14 avec un identifiant fictif et les couleurs noir et bla
 
 Une plage par ligne, début inclus et fin exclue. Les secondes ont deux chiffres, de 00 à 59. Les fractions facultatives acceptent de un à trois chiffres, avec point ou virgule. Les séparateurs acceptés sont `-`, `–`, `—`, `→` et `-->`. La marge vaut **250 ms** de chaque côté par défaut et se règle entre 0 et 10 000 ms. Elle protège l’image et ne rallonge aucun saut. Les temps exportés restent inchangés.
 
-Les anciennes sauvegardes JSON v1 et les listes déjà présentes restent en mode masquage. Le module enregistre les actions dans la version 2 du format, avec la même clé de stockage. Exporte une copie avant de revenir à une ancienne version du patch, qui ne sait pas lire la v2.
+Le module lit les sauvegardes JSON v1 et v2 en conservant les actions existantes. Il écrit la v3 dès qu’au moins une vidéo a un cache partiel, et la v2 sinon. Les versions antérieures du patch ne lisent pas la v3. Exporte une sauvegarde avant de revenir à une ancienne version.
 
 Les données sont privées à l’installation. Le module ne fait aucun appel réseau. Les autres patchs et YouTube conservent leurs propres comportements. L’export copie le JSON dans le presse-papiers Android. Conserve-le dans un fichier avant de désinstaller l’application. La restauration remplace les réglages et toutes les listes après validation. Limites de 200 000 caractères par liste et de 500 000 pour la sauvegarde.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "enabled": true,
   "marginMs": 250,
   "videos": {
-    "A1234567890": "00:00 - 00:08 M\n01:32 - 01:45 S"
+    "A1234567890": "00:00 - 00:08 M\n01:32 - 01:45 S\n02:00 - 02:15 Z(100,50,400,300)"
   }
 }
 ```

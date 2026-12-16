@@ -53,8 +53,33 @@ public class SegmentsTest {
         Segments.Library v2=Segments.Library.decode(old.encode());
         check(v2.videos.get("A-bcd_12345").skipTarget(0)==-1);
         check(v2.videos.get("B-bcd_12345").toString().equals(mixed.toString()));
-        for (String bad : new String[]{v1.replace("00:01","00:01 S"),v1.replace(":1,",":3,")}) {
+        for (String bad : new String[]{v1.replace("00:01","00:01 S"),v1.replace(":1,",":4,")}) {
             try { Segments.Library.decode(bad); check(false); } catch (Exception ok) { check(true); }
+        }
+        Segments partial = Segments.parse("00:01-00:04 Z(0,20,500,700)\n00:03-00:05 Z(0,20,500,700)\n"
+                +"00:02-00:03 Z(800,800,200,200)\n00:04-00:06 M\n00:04-00:05 S",true);
+        check(partial.size()==4 && partial.distance(2000,0)==2000 && partial.skipTarget(3000)==-1);
+        check(partial.hasZone(750,250) && !partial.hasZone(5250,250));
+        Segments.Window frame = new Segments.Window();
+        frame.update(partial,749,250,0);
+        check(frame.visible.length==0 && frame.delay==1);
+        frame.update(partial,750,250,0);
+        check(frame.visible.length==1 && frame.delay==1000);
+        frame.update(partial,2000,0,0);
+        check(frame.visible.length==2 && frame.delay==1000);
+        frame.update(partial,3000,0,0);
+        check(frame.visible.length==1 && frame.delay==2000);
+        frame.update(partial,5000,0,0);
+        check(frame.visible.length==0 && frame.delay==Long.MAX_VALUE);
+        frame.update(partial,1980,0,20);
+        check(frame.visible.length==2 && frame.delay==1020);
+        old.videos.put("Z-bcd_12345",partial);
+        String spatial = old.encode();
+        check(Segments.Library.decode(spatial).videos.get("Z-bcd_12345").toString().equals(partial.toString()));
+        for (String invalid : new String[]{"Z(0,0,0,1)","Z(1000,0,1,1)","Z(1,1,1000,20)","Z(0,0,99,1001)",
+                "Z(0,0,1)","Z(-1,0,1,1)","S Z(1,2,3,4)","Z(1,2,3,4) M"}) {
+            try { Segments.parse("00:00-00:10 "+invalid); check(false); }
+            catch (IllegalArgumentException ok) { check(true); }
         }
         Random random = new Random(579);
         for (int n=0;n<100;n++) {
@@ -76,6 +101,25 @@ public class SegmentsTest {
                 check((parsed.distance(t,margin)<0)==expected[t]);
                 if (!jumps[t]) end=-1; else if (end<0) end=t+1;
                 check(parsed.skipTarget(t)==end);
+            }
+        }
+        // A naive reference raster for simultaneous regions, repeated footprints and random seeks.
+        for (int n=0;n<40;n++) {
+            int[] expected=new int[5000];
+            int margin=random.nextInt(50), lead=random.nextInt(80);
+            StringBuilder rows=new StringBuilder();
+            for (int i=0;i<80;i++) {
+                int start=random.nextInt(4500), end=start+1+random.nextInt(499), x=random.nextInt(16);
+                rows.append(Segments.clock(start)+" - "+Segments.clock(end)+" Z("+x+",0,25,1000)\n");
+                for (int t=Math.max(0,start-margin-lead);t<Math.min(end+margin,5000);t++) expected[t]|=1<<x;
+            }
+            Segments list=Segments.parse(rows.toString());
+            for (int t=0;t<5000;t++) {
+                int now=t%2==0 ? t : random.nextInt(5000);
+                frame.update(list,now,margin,lead);
+                int seen=0;
+                for (Segments.Zone z : frame.visible) seen|=1<<z.x;
+                check(seen==expected[now] && frame.delay>0);
             }
         }
         System.out.println(checks+" assertions OK");

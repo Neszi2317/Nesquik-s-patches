@@ -30,12 +30,14 @@ final class Panel {
     final Context c;
     final LinearLayout box;
     final int ink;
-    private final Dialog dialog;
+    final Dialog dialog;
+    final Activity host;
     private final LinearLayout panel;
     private final int secondary, field, muted;
     private final boolean dark;
 
     Panel(Activity a, String title) {
+        host=a;
         // YouTube can be dark while Android is light (and vice versa).
         int surface = ThemeUtils.getDialogBackgroundColor();
         dark = Color.luminance(surface) < 0.18f;
