@@ -76,35 +76,68 @@ val visualSegmentBlocker = bytecodePatch(
             addInstruction(1,"move-result p1")
         }
 
-        // Snapshot only the IDs actually written while decoding a menu. No fallback to a playing video.
-        entry(FLY,"extractFlyoutIdFromObject(Ljava/lang/Object;)V")
-            .addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
-        val lockup = "$FLY->getLockupVideoId([B)Ljava/lang/String;"
-        val writes = mutableMapOf<String, Int>()
-        mutableClassDefByOrNull(FLY)!!.methods.filter {
-            it.name in listOf("extractFlyoutIdFromObject", "setFlyoutVideoId")
-        }.forEach { method ->
-            val code = method.implementation!!.instructions.toList()
-            val stores = code.indices.reversed().filter {
-                code[it].opcode == Opcode.SPUT_OBJECT &&
-                    code[it].ref().toString() == "$FLY->flyoutVideoId:Ljava/lang/String;"
-            }
-            // Morphe 2.7 also decodes cards without a description from the lockup.
-            val fallback = code.indices.filter { code[it].ref().toString() == lockup }
-            if (fallback.isNotEmpty()) {
-                val i = fallback.singleOrNull() ?: fail("Ambiguous lockup reader")
-                if (method.name != "extractFlyoutIdFromObject" || i+2 !in stores ||
-                    code[i+1].opcode != Opcode.MOVE_RESULT_OBJECT ||
-                    (code[i+1] as OneRegisterInstruction).registerA != (code[i+2] as OneRegisterInstruction).registerA
-                ) fail("Unrecognized lockup ID store")
-            }
-            writes[method.name] = stores.size - fallback.size
-            stores.forEach {
-                val r = (code[it] as OneRegisterInstruction).registerA
-                method.addInstruction(it+1,"invoke-static/range {v$r .. v$r}, $UI->card(Ljava/lang/String;)V")
-            }
+        // The map and direct routes now fan into a shared RenderNext decoder.
+        // Mark a map as a card even when its payload is absent, so a failed decode
+        // cannot fall back to the currently playing video.
+        val fromObject = entry(FLY,"extractFlyoutIdFromObject(Ljava/lang/Object;)V")
+        val fromMap = entry(FLY,"extractFlyoutIdFromMap(Ljava/util/Map;)V")
+        val decode = "extractFlyoutId(Ljava/lang/Object;Landroid/view/View;)V"
+        val sharedDecoder = fromMap.implementation!!.instructions.any {
+            it.ref().toString() == "$FLY->$decode"
         }
-        if (writes != mapOf("extractFlyoutIdFromObject" to 1, "setFlyoutVideoId" to 1)) fail("Unrecognized card and history ID stores")
+        if (sharedDecoder) {
+            if (fromObject.implementation!!.instructions.none { it.ref().toString() == "$FLY->$decode" })
+                fail("Unrecognized direct flyout decoder")
+            fun capture(method: MutableMethod, expected: Int) {
+                val instructions = method.implementation!!.instructions.toList()
+                val stores = instructions.indices.reversed().filter {
+                    instructions[it].opcode == Opcode.SPUT_OBJECT &&
+                        instructions[it].ref().toString() == "$FLY->flyoutVideoId:Ljava/lang/String;"
+                }
+                if (stores.size != expected) fail("Unrecognized flyout ID stores in ${method.name}")
+                for (i in stores) {
+                    val r = (instructions[i] as OneRegisterInstruction).registerA
+                    method.addInstruction(i+1,"invoke-static/range {v$r .. v$r}, $UI->card(Ljava/lang/String;)V")
+                }
+            }
+            capture(entry(FLY,decode),2)
+            capture(entry(FLY,"setFlyoutVideoId(Ljava/lang/String;)V"),1)
+            fromMap.addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
+            fromObject.addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
+        } else {
+            if (fromMap.implementation!!.instructions.none {
+                it.ref().toString() == "$FLY->extractFlyoutIdFromObject(Ljava/lang/Object;)V"
+            }) fail("Unrecognized legacy flyout decoder")
+            // Snapshot only the IDs actually written while decoding a menu. No fallback to a playing video.
+            entry(FLY,"extractFlyoutIdFromObject(Ljava/lang/Object;)V")
+                .addInstruction(0,"invoke-static/range {p0 .. p0}, $UI->newCard(Ljava/lang/Object;)V")
+            val lockup = "$FLY->getLockupVideoId([B)Ljava/lang/String;"
+            val writes = mutableMapOf<String, Int>()
+            mutableClassDefByOrNull(FLY)!!.methods.filter {
+                it.name in listOf("extractFlyoutIdFromObject", "setFlyoutVideoId")
+            }.forEach { method ->
+                val code = method.implementation!!.instructions.toList()
+                val stores = code.indices.reversed().filter {
+                    code[it].opcode == Opcode.SPUT_OBJECT &&
+                        code[it].ref().toString() == "$FLY->flyoutVideoId:Ljava/lang/String;"
+                }
+                // Morphe 2.7 also decodes cards without a description from the lockup.
+                val fallback = code.indices.filter { code[it].ref().toString() == lockup }
+                if (fallback.isNotEmpty()) {
+                    val i = fallback.singleOrNull() ?: fail("Ambiguous lockup reader")
+                    if (method.name != "extractFlyoutIdFromObject" || i+2 !in stores ||
+                        code[i+1].opcode != Opcode.MOVE_RESULT_OBJECT ||
+                        (code[i+1] as OneRegisterInstruction).registerA != (code[i+2] as OneRegisterInstruction).registerA
+                    ) fail("Unrecognized lockup ID store")
+                }
+                writes[method.name] = stores.size - fallback.size
+                stores.forEach {
+                    val r = (code[it] as OneRegisterInstruction).registerA
+                    method.addInstruction(it+1,"invoke-static/range {v$r .. v$r}, $UI->card(Ljava/lang/String;)V")
+                }
+            }
+            if (writes != mapOf("extractFlyoutIdFromObject" to 1, "setFlyoutVideoId" to 1)) fail("Unrecognized card and history ID stores")
+        }
 
         installSettingsHook(entry(SETTINGS,"initialize()V"))
         entry("${YT}addon/AddOnManager;","registerAddOns()V")

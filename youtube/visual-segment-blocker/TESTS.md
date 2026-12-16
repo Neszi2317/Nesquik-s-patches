@@ -1,5 +1,23 @@
 # Vérification de Visual Segment Blocker
 
+## Morphe Patches 2.7.0-dev.3 — Nesquik’s patches 0.4.37
+
+Sur YouTube 21.49.128, la 0.4.36 échoue sur Visual Segment Blocker, les
+sous-titres arrondis et l’extension Ask pour les Shorts (si activée).
+Morphe a introduit un décodeur RenderNext partagé et une étape supplémentaire
+dans le calcul du contour des sous-titres. La 0.4.37 reconnaît les deux formes
+du décodeur et conserve la gestion de l’ancien chemin. Une fiche RenderNext
+non décodable ne peut pas déclencher l’éditeur pour la vidéo en cours.
+Le module Shorts n’a changé que de point de lecture de l’identifiant ;
+la disponibilité d’Ask reste gérée par YouTube. Les extensions d’exécution
+DEX et le catalogue des 32 patchs sont inchangés.
+
+Sur l’APK YouTube 21.49.128, Morphe Desktop 2.7.1-dev.5 applique 143 patchs
+avec Morphe Patches 2.7.0-dev.3, sans échec, y compris les trois correctifs,
+la recherche dans les playlists et SponsorBlock. Un essai avec 2.7.0-dev.2
+applique aussi les trois patchs dans une configuration minimale de sept patchs.
+Aucun essai de lecture sur appareil physique.
+
 ## Compatibilité des réglages — Nesquik’s patches 0.4.36
 
 Morphe Patches 2.7.0-dev.2 a déplacé l’appel à `sortPreferenceGroups` dans

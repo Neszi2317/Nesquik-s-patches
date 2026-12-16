@@ -80,44 +80,76 @@ val askShortsSupport = bytecodePatch(
 
         val flyout = mutableClassDefByOrNull(FLYOUT_UTILS)
             ?: throw PatchException("Missing native feed flyout helpers.")
-        val readSource = flyout.methods.singleOrNull {
-            it.name == "extractFlyoutIdFromObject" && it.parameterTypes.map(CharSequence::toString) ==
-                listOf("Ljava/lang/Object;") && it.returnType == "V"
-        } ?: throw PatchException("Unsupported feed flyout source hook.")
-        val readCardId = flyout.methods.singleOrNull {
-            it.name == "setFlyoutVideoId" && it.parameterTypes.map(CharSequence::toString) ==
-                listOf("[B", "Ljava/lang/String;") && it.returnType == "V"
-        } ?: throw PatchException("Unsupported feed flyout card lookup.")
-        val cardCode = readCardId.implementation?.instructions?.toList()
-            ?: throw PatchException("Missing feed flyout card lookup instructions.")
-        val cardStore = cardCode.indices.singleOrNull {
-            val instruction = cardCode[it]
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == FLYOUT_UTILS
-                && field.name == "flyoutVideoId" && field.type == "Ljava/lang/String;"
-        } ?: throw PatchException("Feed flyout video ID store is ambiguous.")
-        val cardRegister = (cardCode[cardStore] as OneRegisterInstruction).registerA
-
-        // A Short in the new feed can lack a description. Only capture a
-        // lockup ID after Morphe writes it to this menu's video field.
-        val source = readSource.implementation!!.instructions.toList()
-        for (i in source.indices.reversed()) {
-            if ((source[i] as? ReferenceInstruction)?.reference.toString() !=
-                "$FLYOUT_UTILS->getLockupVideoId([B)Ljava/lang/String;") continue
-            val store = source.getOrNull(i + 2)
-            if (store?.opcode != Opcode.SPUT_OBJECT ||
-                (store as? ReferenceInstruction)?.reference.toString() !=
-                    "$FLYOUT_UTILS->flyoutVideoId:Ljava/lang/String;")
-                throw PatchException("Unsupported Shorts lockup ID store.")
-            val id = (store as OneRegisterInstruction).registerA
-            readSource.addInstruction(i + 3,
-                "invoke-static/range { v$id .. v$id }, $HELPER->recordCardId(Ljava/lang/String;)V")
+        val modernDecoder = flyout.methods.singleOrNull {
+            it.toString() == "$FLYOUT_UTILS->extractFlyoutId(Ljava/lang/Object;Landroid/view/View;)V"
         }
-        readSource.addInstruction(0, "invoke-static {}, $HELPER->clearCardId()V")
-        readCardId.addInstruction(
-            cardStore + 1,
-            "invoke-static/range { v$cardRegister .. v$cardRegister }, $HELPER->recordCardId(Ljava/lang/String;)V",
-        )
+        if (modernDecoder != null) {
+            val wrappers = flyout.methods.filter {
+                it.toString() == "$FLYOUT_UTILS->extractFlyoutIdFromMap(Ljava/util/Map;)V" ||
+                    it.toString() == "$FLYOUT_UTILS->extractFlyoutIdFromObject(Ljava/lang/Object;)V"
+            }
+            if (wrappers.size != 2 || wrappers.any { method ->
+                method.implementation?.instructions?.none {
+                    (it as? ReferenceInstruction)?.reference.toString() == modernDecoder.toString()
+                } != false
+            }) throw PatchException("Unsupported RenderNext flyout entry points.")
+            val setter = flyout.methods.singleOrNull {
+                it.toString() == "$FLYOUT_UTILS->setFlyoutVideoId(Ljava/lang/String;)V"
+            } ?: throw PatchException("Unsupported RenderNext flyout card setter.")
+            for ((method, count) in listOf(modernDecoder to 2, setter to 1)) {
+                val ins = method.implementation!!.instructions.toList()
+                val stores = ins.indices.reversed().filter {
+                    ins[it].opcode == Opcode.SPUT_OBJECT &&
+                        (ins[it] as? ReferenceInstruction)?.reference.toString() ==
+                            "$FLYOUT_UTILS->flyoutVideoId:Ljava/lang/String;"
+                }
+                if (stores.size != count) throw PatchException("Unsupported RenderNext flyout ID stores.")
+                stores.forEach { index ->
+                    val r = (ins[index] as OneRegisterInstruction).registerA
+                    method.addInstruction(index + 1, "invoke-static/range {v$r .. v$r}, $HELPER->recordCardId(Ljava/lang/String;)V")
+                }
+            }
+            wrappers.forEach { it.addInstruction(0, "invoke-static {}, $HELPER->clearCardId()V") }
+        } else {
+            val readSource = flyout.methods.singleOrNull {
+                it.name == "extractFlyoutIdFromObject" && it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Ljava/lang/Object;") && it.returnType == "V"
+            } ?: throw PatchException("Unsupported feed flyout source hook.")
+            val readCardId = flyout.methods.singleOrNull {
+                it.name == "setFlyoutVideoId" && it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("[B", "Ljava/lang/String;") && it.returnType == "V"
+            } ?: throw PatchException("Unsupported feed flyout card lookup.")
+            val cardCode = readCardId.implementation?.instructions?.toList()
+                ?: throw PatchException("Missing feed flyout card lookup instructions.")
+            val cardStore = cardCode.indices.singleOrNull {
+                val instruction = cardCode[it]
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == FLYOUT_UTILS
+                    && field.name == "flyoutVideoId" && field.type == "Ljava/lang/String;"
+            } ?: throw PatchException("Feed flyout video ID store is ambiguous.")
+            val cardRegister = (cardCode[cardStore] as OneRegisterInstruction).registerA
+
+            // A Short in the new feed can lack a description. Only capture a
+            // lockup ID after Morphe writes it to this menu's video field.
+            val source = readSource.implementation!!.instructions.toList()
+            for (i in source.indices.reversed()) {
+                if ((source[i] as? ReferenceInstruction)?.reference.toString() !=
+                    "$FLYOUT_UTILS->getLockupVideoId([B)Ljava/lang/String;") continue
+                val store = source.getOrNull(i + 2)
+                if (store?.opcode != Opcode.SPUT_OBJECT ||
+                    (store as? ReferenceInstruction)?.reference.toString() !=
+                        "$FLYOUT_UTILS->flyoutVideoId:Ljava/lang/String;")
+                    throw PatchException("Unsupported Shorts lockup ID store.")
+                val id = (store as OneRegisterInstruction).registerA
+                readSource.addInstruction(i + 3,
+                    "invoke-static/range { v$id .. v$id }, $HELPER->recordCardId(Ljava/lang/String;)V")
+            }
+            readSource.addInstruction(0, "invoke-static {}, $HELPER->clearCardId()V")
+            readCardId.addInstruction(
+                cardStore + 1,
+                "invoke-static/range { v$cardRegister .. v$cardRegister }, $HELPER->recordCardId(Ljava/lang/String;)V",
+            )
+        }
 
         val code = menu.implementation?.instructions?.toList()
             ?: throw PatchException("Missing official Ask menu item instructions.")

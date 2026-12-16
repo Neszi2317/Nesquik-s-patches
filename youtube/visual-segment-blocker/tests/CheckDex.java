@@ -80,10 +80,25 @@ class CheckDex {
         for(String name : "register attach seek menu card settings loading inline preview newCard refreshSoon guardPreview videoTimeChanged videoIdChanged extractFlyoutIdFromMap extractFlyoutIdFromObject setBottomSheetFlyout setPopupWindowFlyout disableBigBoardUpdate isGestureDisabled setFineScrubbingPreviewBitmap".split(" "))
             if (!hooks.containsKey(name)) throw new AssertionError(name);
         String fly = mp+"youtube/patches/utils/FlyoutUtils;";
-        int expectedCards = methods.contains(fly+"->getLockupVideoId([B)Ljava/lang/String;") ? 3 : 2;
+        boolean modern = methods.contains(fly+"->extractFlyoutId(Ljava/lang/Object;Landroid/view/View;)V");
+        int expectedCards = modern || methods.contains(fly+"->getLockupVideoId([B)Ljava/lang/String;") ? 3 : 2;
+        if (hooks.get("newCard") != (modern ? 2 : 1)) throw new AssertionError(hooks);
+        for (var m : classes.get(fly).getMethods()) {
+            if (!m.getName().equals("extractFlyoutIdFromObject") &&
+                    !(modern && m.getName().equals("extractFlyoutIdFromMap"))) continue;
+            var body = m.getImplementation();
+            var calls = body.getInstructions().iterator();
+            var first = calls.next();
+            if (ref(first).equals(mp+"youtube/patches/ask/AskShortsSupport;->clearCardId()V"))
+                first = calls.next();
+            if (!ref(first).equals(vs+"Editor;->newCard(Ljava/lang/Object;)V") ||
+                    !(first instanceof RegisterRangeInstruction range) || range.getRegisterCount()!=1 ||
+                    range.getStartRegister()!=body.getRegisterCount()-1)
+                throw new AssertionError("Wrong new-card hook in " + m);
+        }
         int checked = 0;
         for (var m : classes.get(fly).getMethods()) {
-            if (!Set.of("extractFlyoutIdFromObject", "setFlyoutVideoId").contains(m.getName())) continue;
+            if (!Set.of(modern ? "extractFlyoutId" : "extractFlyoutIdFromObject", "setFlyoutVideoId").contains(m.getName())) continue;
             var it = m.getImplementation().getInstructions().iterator();
             while (it.hasNext()) {
                 var store = it.next();

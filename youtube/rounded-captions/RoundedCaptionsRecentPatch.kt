@@ -50,15 +50,23 @@ private fun roundedCaptionsPatch(version: String, captionView: String) = bytecod
         }
         val layoutInstructions = layout.implementation!!.instructions
         val roundedFlagIndex = layoutInstructions.indices.singleOrNull { index ->
-            val instruction = layoutInstructions[index]
-            val branch = layoutInstructions.getOrNull(index + 1)
-            instruction.opcode == Opcode.IGET_BOOLEAN && instruction.references("$captionView->b:Z") &&
-                branch?.opcode == Opcode.IF_EQZ &&
-                (instruction as TwoRegisterInstruction).registerA == (branch as OneRegisterInstruction).registerA
+            val read = layoutInstructions[index] as? TwoRegisterInstruction ?: return@singleOrNull false
+            if (read.opcode != Opcode.IGET_BOOLEAN || !read.references("$captionView->b:Z")) return@singleOrNull false
+            val adjustment = layoutInstructions.getOrNull(index + 1)
+            val modern = adjustment?.opcode == Opcode.INVOKE_STATIC &&
+                adjustment.references("Lapp/morphe/extension/youtube/patches/captions/NativeCaptionFormatting;->roundedLine(Landroid/view/View;Z)Z")
+            val result = layoutInstructions.getOrNull(index + if (modern) 2 else 0)
+            val branch = layoutInstructions.getOrNull(index + if (modern) 3 else 1)
+            (!modern || result?.opcode == Opcode.MOVE_RESULT &&
+                (result as OneRegisterInstruction).registerA == read.registerA) &&
+                branch?.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == read.registerA
         } ?: throw PatchException("Could not find the rounded subtitle background switch for $version.")
         if (layoutInstructions.drop(roundedFlagIndex + 1).count { it.references(ROUND_RECT) } != 1) {
             throw PatchException("Could not verify the native rounded subtitle path for $version.")
         }
+        // In the new path Morphe recalculates the flag after the field read.
+        val flagWriteIndex = if (layoutInstructions[roundedFlagIndex + 1].opcode == Opcode.INVOKE_STATIC)
+            roundedFlagIndex + 2 else roundedFlagIndex
 
         // Morphe's Captions patch can wrap onMeasure and move its native body into this method.
         val measureMethods = mutableClassDefBy(WINDOW).methods.filter {
@@ -79,7 +87,7 @@ private fun roundedCaptionsPatch(version: String, captionView: String) = bytecod
         if (alignmentIndices.size != 2) throw PatchException("Expected two subtitle alignment assignments for $version.")
 
         val flag = (layoutInstructions[roundedFlagIndex] as TwoRegisterInstruction).registerA
-        layout.replaceInstruction(roundedFlagIndex, "const/4 v$flag, 0x1")
+        layout.replaceInstruction(flagWriteIndex, "const/4 v$flag, 0x1")
         for (index in alignmentIndices) {
             val register = (measureInstructions[index] as OneRegisterInstruction).registerA
             measure.replaceInstruction(index, "sget-object v$register, $ALIGNMENT->ALIGN_CENTER:$ALIGNMENT")

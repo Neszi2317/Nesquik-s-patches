@@ -1,6 +1,6 @@
 # Visual Segment Blocker 0.2.2
 
-Dans **Nesquik’s patches 0.4.36**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
+Dans **Nesquik’s patches 0.4.37**, chaque plage peut soit masquer l’image en gardant le son, soit avancer la lecture jusqu’à la fin du passage. Les listes sont locales et SponsorBlock reste facultatif.
 
 ## Installation
 
