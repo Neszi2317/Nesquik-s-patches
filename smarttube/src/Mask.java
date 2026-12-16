@@ -58,7 +58,7 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
         root.addView(cover, dock > pos ? dock : pos+1, new ViewGroup.LayoutParams(-1,-1));
         cover.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             public void onViewAttachedToWindow(View v) { run(); }
-            public void onViewDetachedFromWindow(View v) { main.removeCallbacks(Mask.this); }
+            public void onViewDetachedFromWindow(View v) { main.removeCallbacks(Mask.this); main.removeCallbacks(skip); }
         });
         prefs.registerOnSharedPreferenceChangeListener(this);
     }
@@ -100,12 +100,12 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
 
     public static void event() {
         Mask m = current.get();
-        if (m != null && m.policy.active()) m.run();
+        if (m != null && m.policy!=null && m.policy.active()) m.run();
     }
 
     public static void seek(long target) {
         Mask m = current.get();
-        if (m != null && m.policy.active() && (m.policy.hide(target) || m.policy.list.hasZone(target,m.policy.margin) || m.cover.getVisibility()==View.VISIBLE)) {
+        if (m != null && m.policy!=null && m.policy.active() && (m.policy.hide(target) || m.policy.list.hasZone(target,m.policy.margin) || m.cover.getVisibility()==View.VISIBLE)) {
             m.holdUntil = SystemClock.uptimeMillis()+120;
             m.run();
         }
@@ -113,7 +113,7 @@ public final class Mask implements Runnable, SharedPreferences.OnSharedPreferenc
 
     public static android.graphics.Bitmap thumbnail(android.graphics.Bitmap bitmap) {
         Mask m = current.get();
-        return m != null && m.policy.active() ? null : bitmap;
+        return m != null && m.policy!=null && m.policy.active() ? null : bitmap;
     }
 
     public static void markers(View view,Canvas canvas,RectF track) {

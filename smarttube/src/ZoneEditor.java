@@ -53,8 +53,8 @@ final class ZoneEditor extends View {
     private static int clamp(int n,int min,int max){return Math.max(min,Math.min(n,max));}
     @Override public boolean onKeyDown(int key,KeyEvent e){
         int step=e.getRepeatCount()>3?25:5;
-        int dx=key==21?-step:key==22?step:0;
-        int dy=key==19?-step:key==20?step:0;
+        int dx=key==KeyEvent.KEYCODE_DPAD_LEFT?-step:key==KeyEvent.KEYCODE_DPAD_RIGHT?step:0;
+        int dy=key==KeyEvent.KEYCODE_DPAD_UP?-step:key==KeyEvent.KEYCODE_DPAD_DOWN?step:0;
         if(dx==0 && dy==0)return super.onKeyDown(key,e);
         if(resizing){
             w=clamp(w+dx,1,1000-x);

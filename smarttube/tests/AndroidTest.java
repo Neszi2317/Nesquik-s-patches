@@ -2,7 +2,7 @@ package fr.nesquik.tv;
 
 import android.app.*;
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.graphics.*;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
 import android.view.*;
@@ -27,7 +27,7 @@ public class AndroidTest {
     SharedPreferences prefs;
     PlaybackFragment fragment;
     View cover;
-    long pos;
+    long pos; int jumps; boolean stuck;
     int state=3;
     boolean play=true;
     float speed=1;
@@ -47,11 +47,13 @@ public class AndroidTest {
         fragment=new PlaybackFragment(){
             public View getSurfaceView(){return surface;}
             public Video getVideo(){return video;}
+            public void setPositionMs(long target){jumps++; if (!stuck) pos=target; Mask.event();}
         };
         prefs=Store.prefs(a);
         Store.save(prefs,id,"00:01-00:03",true,false,0);
         Mask.attach(fragment,new SimpleExoPlayer(){
             public long getCurrentPosition(){return pos;}
+            public long getDuration(){return 20000;}
             public boolean getPlayWhenReady(){return play;}
             public int getPlaybackState(){return state;}
             public PlaybackParameters getPlaybackParameters(){
@@ -61,7 +63,7 @@ public class AndroidTest {
         cover=root.getChildAt(1);
         assertTrue(root.getChildAt(2) instanceof Button);
         assertFalse(cover.isFocusable() || cover.isClickable());
-        assertEquals(Color.BLACK,((ColorDrawable)cover.getBackground()).getColor());
+        assertTrue(cover instanceof Curtain);
         idle(200);
     }
     void idle(int ms){shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
@@ -132,5 +134,104 @@ public class AndroidTest {
         assertEquals(expected,prefs.getString(Store.key(id),""));
         d.getButton(-1).performClick();
         assertFalse(prefs.contains(Store.key(id)));
+    }
+    @Test public void skipOnlyWhilePlayingAndAvoidLoop(){
+        Store.save(prefs,id,"00:01-00:04 S\n00:03-00:06 S\n00:10-00:12 M",true,false,250);
+        pos=850;Mask.event();idle(400);hidden(true);assertEquals(0,jumps);
+        pos=2000;play=false;Mask.event();idle(500);hidden(true);assertEquals(0,jumps);
+        state=2;play=true;Mask.event();idle(500);assertEquals(0,jumps);
+        state=3;Mask.event();idle(500);assertEquals(6000,pos);assertEquals(1,jumps);
+        pos=6500;Mask.event();hidden(false);
+        stuck=true;pos=2100;Mask.event();idle(4000);hidden(true);assertEquals(2,jumps);
+        pos=11000;Mask.event();idle(500);hidden(true);assertEquals(2,jumps);
+        pos=2600;Mask.event();prefs.edit().putBoolean("enabled",false).apply();
+        idle(500);hidden(false);assertEquals(2,jumps);
+    }
+    @Test public void parsePhoneCoordinatesAndFlattenedInput(){
+        Segments list=Segments.parse("00:01 - 00:04 Z(0,0,500,500) 00:02-00:08 S 00:03-00:05 M 00:01-00:04 Z(600,0,400,300)");
+        assertEquals(4,list.size());
+        assertEquals(8000,list.skipTarget(2200));
+        assertEquals(-1,list.skipTarget(8000));
+        assertEquals(list.toString(),Segments.parse(list.toString()).toString());
+        Segments.Window window=new Segments.Window();
+        window.update(list,1100,0,0); assertEquals(2,window.visible.length);
+        window.update(list,4000,0,0); assertEquals(0,window.visible.length);
+        window.update(list,3000,0,0); assertEquals(2,window.visible.length);
+        for(String invalid:new String[]{"Z(0,0,0,200)","Z(200,0,900,20)","S M","Z(0,0,50,1001)"}) {
+            try {Segments.parse("00:00-00:01 "+invalid); fail(invalid);} catch(IllegalArgumentException ok){}
+        }
+    }
+    @Test public void adjustZoneByRemote(){
+        ZoneEditor edit=new ZoneEditor(a,new TextView(a),new Segments.Zone(500,500,500,500));
+        edit.onKeyDown(22,new KeyEvent(0,22));
+        assertEquals(500,edit.value().x);
+        edit.onKeyDown(21,new KeyEvent(0,21));assertEquals(495,edit.value().x);
+        edit.performClick();edit.onKeyDown(22,new KeyEvent(0,22));
+        assertEquals(505,edit.value().w);
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void actualPixelsAndSponsorLayer(){
+        Store.save(prefs,id,"00:02-00:06 Z(0,0,500,500)\n00:08-00:10 S\n00:12-00:14",true,false,0);
+        pos=3000;Mask.event();idle(20);
+        Bitmap b=Bitmap.createBitmap(1000,600,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(b);
+        fragment.getSurfaceView().layout(0,0,1000,600);
+        cover.layout(0,0,1000,600);
+        canvas.drawColor(Color.GREEN);cover.draw(canvas);
+        assertEquals(Color.BLACK,b.getPixel(100,100));
+        assertEquals(Color.GREEN,b.getPixel(700,400));
+        Mask.markers(new View(a),canvas,new RectF(0,500,1000,510));
+        assertEquals(Timeline.MASK,b.getPixel(150,508));
+        assertEquals(Timeline.SKIP,b.getPixel(450,508));
+        assertEquals(Timeline.MASK,b.getPixel(650,508));
+        assertEquals(Color.GREEN,b.getPixel(450,501));
+        assertEquals(Color.GREEN,b.getPixel(950,508));
+        pos=12100;Mask.event();cover.draw(canvas);assertEquals(Color.BLACK,b.getPixel(950,508));
+    }
+    void choose(int index) {
+        idle(100);
+        AlertDialog d=(AlertDialog)ShadowDialog.getLatestDialog();
+        assertTrue(d.isShowing());
+        ListView list=d.getListView();
+        assertNotNull(list);
+        list.performItemClick(list.getAdapter().getView(index,null,list),index,index);
+        idle(80);
+    }
+    @Test public void menuCopyReuseAndSkipAll(){
+        EditText text=new EditText(a);
+        text.setText("00:01-00:04 Z(20,40,300,100)\n00:05-00:06");
+        Actions.choose(text);choose(0);choose(4);
+        assertEquals("Z(20,40,300,100)",prefs.getString("copiedZone",null));
+        android.content.ClipboardManager cb=(android.content.ClipboardManager)a.getSystemService("clipboard");
+        assertEquals("Z(20,40,300,100)",cb.getPrimaryClip().getItemAt(0).getText().toString());
+        Actions.choose(text);choose(1);choose(5);
+        assertTrue(text.getText().toString().endsWith("00:05-00:06 Z(20,40,300,100)"));
+        Actions.choose(text);choose(0);choose(1);
+        assertTrue(text.getText().toString().startsWith("00:01-00:04 S"));
+        Actions.choose(text);choose(2);
+        assertEquals("00:01-00:04 S\n00:05-00:06 S",text.getText().toString());
+        Actions.choose(text);choose(0);choose(6);
+        assertEquals("00:05-00:06 S",text.getText().toString());
+        assertEquals("00:01-00:03",prefs.getString(Store.key(id),null));
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void centeredMenuIcon() throws Exception {
+        java.lang.reflect.Method method=Editor.class.getDeclaredMethod("icon",android.content.Context.class);
+        method.setAccessible(true);
+        Editor.CenteredEye eye=new Editor.CenteredEye((android.graphics.drawable.BitmapDrawable)method.invoke(null,a));
+        for(int size:new int[]{16,24,36}){
+            Paint p=new Paint();p.setTextSize(size);
+            Paint.FontMetricsInt fm=new Paint.FontMetricsInt();
+            int advance=eye.getSize(p," ",0,1,fm);
+            assertEquals(p.getFontMetricsInt().descent,fm.descent);
+            Bitmap b=Bitmap.createBitmap(80,100,Bitmap.Config.ARGB_8888);
+            eye.draw(new Canvas(b)," ",0,1,0,0,66,100,p);
+            int top=100,bottom=-1;
+            for(int y=0;y<100;y++)for(int x=0;x<advance;x++)if(Color.alpha(b.getPixel(x,y))>48){
+                top=Math.min(top,y);bottom=Math.max(bottom,y);
+            }
+            assertTrue(bottom>top);
+            assertEquals(66+(p.ascent()+p.descent())/2,(bottom+top+1)/2f,1.2f);
+        }
     }
 }

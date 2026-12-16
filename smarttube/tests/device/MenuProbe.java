@@ -10,7 +10,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 
 /** Exercise the injected menu and Android text editing in the actual patched process. */
 public class MenuProbe extends Probe {
-    static String testId="BCDEFGHIJKL", value="00:12-00:27\n02:40-02:42\n01:04:15-01:04:39";
+    static String testId="BCDEFGHIJKL", value="00:12-00:27 M\n02:40-02:42 S\n01:04:15-01:04:39 Z(40,100,200,500)";
     @Override public Activity newActivity(ClassLoader loader, String name, Intent intent)
             throws IllegalAccessException,InstantiationException,ClassNotFoundException {
         if (name.endsWith(".SplashActivity")) return new MenuScreen();

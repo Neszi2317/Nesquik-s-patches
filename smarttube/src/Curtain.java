@@ -10,11 +10,19 @@ final class Curtain extends View {
     private final Paint ink=new Paint();
     private Segments.Zone[] zones=Segments.NONE;
     private boolean full;
+    private final OnLayoutChangeListener resize=(v,l,t,r,b,ol,ot,or,ob)->invalidate();
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        renderer.addOnLayoutChangeListener(resize);
+    }
+    @Override protected void onDetachedFromWindow(){
+        renderer.removeOnLayoutChangeListener(resize);
+        super.onDetachedFromWindow();
+    }
     Curtain(View renderer){
         super(renderer.getContext());
         this.renderer=renderer;
         ink.setColor(Color.BLACK);
-        renderer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->invalidate());
     }
     void display(boolean blackout,Segments.Zone[] areas){
         if(full!=blackout || zones!=areas) {

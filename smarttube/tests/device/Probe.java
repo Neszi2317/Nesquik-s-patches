@@ -1,6 +1,7 @@
 package fr.nesquik.tv.test;
 
 import android.app.*;
+import android.graphics.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.*;
@@ -42,6 +43,9 @@ public class Probe extends Instrumentation {
         PlaybackFragment fragment;
         Object player;
         TextView status;
+        View bar;
+        boolean colors, area, jumped;
+        int skipCalls;
         SharedPreferences prefs;
         int phase;
         long last;
@@ -64,10 +68,17 @@ public class Probe extends Instrumentation {
                 status.setTextColor(-1);
                 status.setTextSize(20);
                 controls.addView(status,new FrameLayout.LayoutParams(-2,-2));
+                bar=(View)cls(base+"tv.ui.mod.leanback.misc.SeekBar").getConstructor(Context.class,android.util.AttributeSet.class).newInstance(this,null);
+                bar.getClass().getMethod("setMax",int.class).invoke(bar,25000);
+                controls.addView(bar,new FrameLayout.LayoutParams(-1,60,Gravity.BOTTOM));
                 setContentView(root);
                 fragment=new PlaybackFragment(){
                     public Context getContext(){return Screen.this;}
                     public View getSurfaceView(){return video;}
+                    public void setPositionMs(long target){
+                        if(target==18000) {skipCalls++;log("skip request "+target);}
+                        super.setPositionMs(target);
+                    }
                 };
                 Class<?> events=cls(base+"common.app.models.playback.listener.PlayerEventListener");
                 Object listener=java.lang.reflect.Proxy.newProxyInstance(events.getClassLoader(),new Class[]{events},
@@ -82,7 +93,7 @@ public class Probe extends Instrumentation {
                 create.invoke(fragment);
                 player=field("mPlayer").get(fragment);
                 prefs=getSharedPreferences("nesquik.tv.segments.v1",0);
-                prefs.edit().putString("video."+id,"00:02-00:06\n00:10-00:13").putInt("margin",250).putBoolean("enabled",true).apply();
+                prefs.edit().putString("video."+id,"00:02-00:06 M\n00:10-00:13 Z(0,0,500,500)\n00:14-00:18 S").putInt("margin",250).putBoolean("enabled",true).apply();
                 item.videoId=id;
                 PlaybackFragment.class.getMethod("setVideo",Video.class).invoke(fragment,item);
                 File f=new File(getCacheDir(),"test.mp4");
@@ -113,6 +124,28 @@ public class Probe extends Instrumentation {
                 String row=phase+" "+t+" "+state+" "+hidden+" "+read("getPlayWhenReady")+" "+read("getVolume");
                 log(row);
                 status.setText(row);
+                bar.getClass().getMethod("setProgress",int.class).invoke(bar,(int)t);
+                if(state==3 && !colors && t>500){
+                    Bitmap b=Bitmap.createBitmap(bar.getWidth(),bar.getHeight(),Bitmap.Config.ARGB_8888);
+                    bar.draw(new Canvas(b));
+                    int brown=0,purple=0;
+                    for(int x=0;x<b.getWidth();x++)for(int y=0;y<b.getHeight();y++){
+                        int pixel=b.getPixel(x,y);
+                        if(pixel==0xffa56540)brown++;
+                        if(pixel==0xffa259ff)purple++;
+                    }
+                    log("timeline brown="+brown+" purple="+purple);
+                    colors=brown>0 && purple>0;
+                    b.recycle();
+                }
+                if(phase==4 && t>=10300 && t<12750 && hidden && !area){
+                    Bitmap b=Bitmap.createBitmap(root.getWidth(),root.getHeight(),Bitmap.Config.ARGB_8888);
+                    root.getChildAt(1).draw(new Canvas(b));
+                    area=b.getPixel(60,60)==Color.BLACK && b.getPixel(b.getWidth()-60,b.getHeight()-60)==0;
+                    log("zone pixels="+area);
+                    b.recycle();
+                }
+                if(t>=18000 && t<19000 && skipCalls==1)jumped=true;
                 if(state==3){
                     long elapsed=SystemClock.elapsedRealtime()-last;
                     switch(phase){
@@ -124,10 +157,11 @@ public class Probe extends Instrumentation {
                             call("setPlayWhenReady",boolean.class,true);phase++;}break;
                         case 4: if(t>=10500){prefs.edit().putBoolean("enabled",false).apply();phase++;}break;
                         case 5: if(elapsed>600){prefs.edit().putBoolean("enabled",true).apply();phase++;}break;
-                        case 6: if(t>=13900){call("setPlayWhenReady",boolean.class,false);phase++;log("finished");
+                        case 6: if(t>=19200){call("setPlayWhenReady",boolean.class,false);phase++;log("finished");
+                            log("RESULT markers="+colors+" zone="+area+" jump="+jumped+" calls="+skipCalls);
                             Method show=cls("fr.nesquik.tv.Editor").getDeclaredMethod("open",Activity.class,String.class);
                             show.setAccessible(true);show.invoke(null,this,id);
-                            root.postDelayed(() -> probe.finish(Activity.RESULT_OK,new Bundle()),6000);return;}break;
+                            root.postDelayed(() -> probe.finish(colors && area && jumped && skipCalls==1 ? Activity.RESULT_OK : Activity.RESULT_CANCELED,new Bundle()),6000);return;}break;
                     }
                     if(phase!=Integer.parseInt(row.substring(0,1))) last=SystemClock.elapsedRealtime();
                 }
