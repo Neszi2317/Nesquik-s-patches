@@ -1,6 +1,8 @@
 package fr.nesquik.tv.test;
 
 import android.app.*;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.HQDialogController;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import android.graphics.*;
 import android.content.*;
 import android.net.Uri;
@@ -16,6 +18,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment;
 /** Isolated instrumentation. Uses SmartTube's own DEX, controller, ExoPlayer and injected methods. */
 public class Probe extends Instrumentation {
     static Probe probe;
+    static boolean panelOnly;
     static String base="com.liskovsoft.smartyoutubetv2.";
     static String exo="com.google.android.exoplayer2.";
     static String id="A1234567890";
@@ -24,7 +27,7 @@ public class Probe extends Instrumentation {
         Field f=PlaybackFragment.class.getDeclaredField(name); f.setAccessible(true); return f;
     }
     static void log(String msg) { Log.i("SegmentProbe",msg); }
-    public void onCreate(Bundle b) { super.onCreate(b); probe=this; start(); }
+    public void onCreate(Bundle b) { super.onCreate(b); probe=this; panelOnly=b!=null && "yes".equals(b.getString("panel")); start(); }
     public void onStart() {
         try {
             Intent i=new Intent().setClassName(getTargetContext(),base+"tv.ui.main.SplashActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -116,6 +119,60 @@ public class Probe extends Instrumentation {
         }
         Object read(String name)throws Exception{return player.getClass().getMethod(name).invoke(player);}
         void seek(long ms)throws Exception{PlaybackFragment.class.getMethod("setPositionMs",long.class).invoke(fragment,ms);}
+        void checkCaptions() throws Exception {
+            Class<?> cv=cls(exo+"ui.SubtitleView");
+            View subtitles=(View)cv.getConstructor(Context.class).newInstance(this);
+            cv.getMethod("setFixedTextSize",int.class,float.class).invoke(subtitles,0,32f);
+            subtitles.layout(0,0,900,400);
+            for(String text:new String[]{"Une ligne", "Texte en français\nDeuxième ligne plus courte", "سطر تجريبي", "Après traduction automatique"}){
+                Object cue=cls(exo+"text.Cue").getConstructor(CharSequence.class).newInstance(text);
+                cv.getMethod("setCues",java.util.List.class).invoke(subtitles,java.util.Collections.singletonList(cue));
+                Bitmap b=Bitmap.createBitmap(900,400,Bitmap.Config.ARGB_8888);
+                subtitles.draw(new Canvas(b));
+                int left=900,top=400,right=0,bottom=0,white=0,black=0;
+                for(int y=0;y<400;y++)for(int x=0;x<900;x++){
+                    int p=b.getPixel(x,y);
+                    if(Color.alpha(p)>100){
+                        if(Color.red(p)>200)white++;
+                        if(Color.red(p)<30)black++;
+                        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+                    }
+                }
+                boolean corner=left<900 && b.getPixel(left,bottom)==0 && b.getPixel(right,bottom)==0;
+                log("caption black="+black+" white="+white+" corners="+corner+" height="+(bottom-top+1));
+                if(text.contains("\n")){
+                    try(OutputStream out=new FileOutputStream(new File(getExternalFilesDir(null),"captions.png"))){
+                        new Canvas(b).drawColor(0xff22bb99, PorterDuff.Mode.DST_OVER);
+                        b.compress(Bitmap.CompressFormat.PNG,100,out);
+                    }
+                }
+                if(white==0 || black==0 || !corner)throw new AssertionError("caption");
+                b.recycle();
+            }
+        }
+        void checkPanel() throws Exception {
+            // Keep the native HQ method and category construction. Intercept only navigation to the TV activity.
+            Class<?> pc=cls(base+"common.app.presenters.PlaybackPresenter");
+            Object presenter=pc.getMethod("instance",Context.class).invoke(null,this);
+            Field bound=pc.getDeclaredField("mPlayer");bound.setAccessible(true);
+            bound.set(presenter,new java.lang.ref.WeakReference<>(fragment));
+            HQDialogController hq=new HQDialogController(){
+                public Video getVideo(){return item;}
+                public Context getContext(){return Screen.this;}
+            };
+            AppDialogPresenter dialog=new AppDialogPresenter(this){
+                public void showDialog(CharSequence title,Runnable finish){log("HQ="+title);}
+            };
+            Field d=HQDialogController.class.getDeclaredField("mAppDialogPresenter");d.setAccessible(true);d.set(hq,dialog);
+            Method open=HQDialogController.class.getDeclaredMethod("onHighQualityClicked");open.setAccessible(true);open.invoke(hq);
+            Field f=AppDialogPresenter.class.getDeclaredField("mCategories");f.setAccessible(true);
+            Object category=((java.util.List<?>)f.get(dialog)).get(0);
+            Object option=((java.util.List<?>)category.getClass().getField("options").get(category)).get(0);
+            String title=option.getClass().getMethod("getTitle").invoke(option).toString().trim();
+            log("HQ option="+title);
+            if(!title.startsWith("Masquer des passages"))throw new AssertionError(title);
+            option.getClass().getMethod("onSelect",boolean.class).invoke(option,true);
+        }
         void sample(){
             try {
                 long t=(Long)read("getCurrentPosition");
@@ -125,6 +182,13 @@ public class Probe extends Instrumentation {
                 log(row);
                 status.setText(row);
                 bar.getClass().getMethod("setProgress",int.class).invoke(bar,(int)t);
+                if(panelOnly && state==3 && t>500){
+                    call("setPlayWhenReady",boolean.class,false);
+                    checkCaptions();
+                    checkPanel();
+                    root.postDelayed(()->probe.finish(Activity.RESULT_OK,new Bundle()),65000);
+                    return;
+                }
                 if(state==3 && !colors && t>500){
                     Bitmap b=Bitmap.createBitmap(bar.getWidth(),bar.getHeight(),Bitmap.Config.ARGB_8888);
                     bar.draw(new Canvas(b));
@@ -159,14 +223,14 @@ public class Probe extends Instrumentation {
                         case 5: if(elapsed>600){prefs.edit().putBoolean("enabled",true).apply();phase++;}break;
                         case 6: if(t>=19200){call("setPlayWhenReady",boolean.class,false);phase++;log("finished");
                             log("RESULT markers="+colors+" zone="+area+" jump="+jumped+" calls="+skipCalls);
-                            Method show=cls("fr.nesquik.tv.Editor").getDeclaredMethod("open",Activity.class,String.class);
-                            show.setAccessible(true);show.invoke(null,this,id);
-                            root.postDelayed(() -> probe.finish(colors && area && jumped && skipCalls==1 ? Activity.RESULT_OK : Activity.RESULT_CANCELED,new Bundle()),6000);return;}break;
+                            checkCaptions();
+                            checkPanel();
+                            root.postDelayed(() -> probe.finish(colors && area && jumped && skipCalls==1 ? Activity.RESULT_OK : Activity.RESULT_CANCELED,new Bundle()),60000);return;}break;
                     }
                     if(phase!=Integer.parseInt(row.substring(0,1))) last=SystemClock.elapsedRealtime();
                 }
                 root.postDelayed(this::sample,250);
-            }catch(Throwable t){Log.e("SegmentProbe","sample",t);}
+            }catch(Throwable t){Log.e("SegmentProbe","sample",t);probe.finish(Activity.RESULT_CANCELED,new Bundle());}
         }
     }
 }

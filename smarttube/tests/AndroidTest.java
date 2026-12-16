@@ -234,4 +234,61 @@ public class AndroidTest {
             assertEquals(66+(p.ascent()+p.descent())/2,(bottom+top+1)/2f,1.2f);
         }
     }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void roundedBackgrounds(){
+        Bitmap b=Bitmap.createBitmap(240,120,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(b);
+        Paint paint=new Paint(0);
+        paint.setColor(0xcc000000);
+        CaptionCorners.line(canvas,new Rect(10,10,230,60),paint);
+        CaptionCorners.rounded(canvas,10,60,150,110,paint);
+        assertFalse(paint.isAntiAlias());
+        assertEquals(0xcc000000,paint.getColor());
+        for(int[] point:new int[][]{{10,10},{229,10},{10,59},{229,59},{10,109},{149,109},{170,61}})
+            assertEquals(0,b.getPixel(point[0],point[1]));
+        for(int y=10;y<110;y++)assertEquals(0xcc000000,b.getPixel(70,y));
+    }
+    void confirmZone(Dialog overlay,int choice){
+        overlay.dispatchKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_BACK));
+        overlay.dispatchKeyEvent(new KeyEvent(1,KeyEvent.KEYCODE_BACK));
+        idle(100);
+        AlertDialog confirm=(AlertDialog)ShadowDialog.getLatestDialog();
+        confirm.getButton(choice).performClick();
+        idle(100);
+    }
+    @Test public void liveDraft(){
+        pos=4500;
+        LiveEdit live=new LiveEdit(id,a,pos);
+        Editor.open(a,id,live);idle(100);
+        EditText text=input(live.editor.getWindow().getDecorView());
+        assertTrue(live.editor.getCurrentFocus() instanceof Button);
+        live.editor.getCurrentFocus().performClick();idle(100);
+        Dialog overlay=ShadowDialog.getLatestDialog();
+        assertTrue(overlay.getCurrentFocus() instanceof ZoneEditor);
+        overlay.dispatchKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DPAD_RIGHT));
+        confirmZone(overlay,-1);
+        assertTrue(live.editor.isShowing());
+        assertEquals("00:01-00:03 M\n00:04.500-00:14.500 Z(305,300,400,400)",text.getText().toString());
+        assertEquals("00:01-00:03",prefs.getString(Store.key(id),null));
+        live.editor.getButton(-1).performClick();idle(100);
+        assertEquals(text.getText().toString(),prefs.getString(Store.key(id),null));
+    }
+    @Test public void liveReplaceCancelAndVideoChange(){
+        LiveEdit live=new LiveEdit(id,a,1500);
+        Editor.open(a,id,live);idle(100);
+        EditText text=input(live.editor.getWindow().getDecorView());
+        live.here(text);idle(100);
+        confirmZone(ShadowDialog.getLatestDialog(),-2);
+        assertEquals("00:01-00:03",text.getText().toString());
+        live.here(text);idle(100);
+        confirmZone(ShadowDialog.getLatestDialog(),-1);
+        assertEquals("00:01-00:03 Z(300,300,400,400)",text.getText().toString());
+        live.here(text);idle(100);
+        Dialog overlay=ShadowDialog.getLatestDialog();
+        overlay.dispatchKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DPAD_LEFT));
+        video.videoId="Z1234567890";Mask.video(fragment,video);
+        confirmZone(overlay,-1);
+        assertEquals("00:01-00:03 Z(300,300,400,400)",text.getText().toString());
+        assertEquals("00:01-00:03",prefs.getString(Store.key(id),null));
+    }
 }
