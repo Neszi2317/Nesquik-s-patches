@@ -8,6 +8,13 @@ from pathlib import Path
 log = Path(sys.argv[1]).read_text()
 if 'menu test passed' not in log or 'focus=true multiline=true' not in log:
     raise SystemExit('Missing menu, focus or persistence confirmation')
+# Restrict measurements to one run, so an earlier pass cannot hide a new failure.
+log = log.rsplit(': started', 1)[-1]
+if ('WebVTT timing and text passed' not in log or
+        log.count('corners=true') != 4 or
+        'HQ option=Masquer des passages' not in log or
+        'E/SegmentProbe' in log):
+    raise SystemExit('Missing caption or playback menu confirmation, or instrumentation failed')
 if 'RESULT markers=true zone=true jump=true calls=1' not in log:
     raise SystemExit('Missing final success of the three playback checks')
 pattern = r'SegmentProbe[^:]*: (\d+) (\d+) (\d+) (true|false) (true|false) (\d+\.\d+)'

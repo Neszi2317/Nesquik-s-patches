@@ -119,19 +119,55 @@ public class Probe extends Instrumentation {
         }
         Object read(String name)throws Exception{return player.getClass().getMethod(name).invoke(player);}
         void seek(long ms)throws Exception{PlaybackFragment.class.getMethod("setPositionMs",long.class).invoke(fragment,ms);}
+        void checkTimedCues(Class<?> cv,View subtitles)throws Exception {
+            String sample="WEBVTT\n\n00:00:00.500 --> 00:00:02.000\n<b>Été</b> à Paris\n\n"
+                    +"00:00:02.000 --> 00:00:03.500\nUn<00:00:02.500><c> mot</c>\n\n"
+                    +"00:00:03.500 --> 00:00:05.000\nمرحبا\nDeux langues\n\n";
+            byte[] data=sample.getBytes("UTF-8");
+            Class<?> decoder=cls(exo+"text.webvtt.WebvttDecoder");
+            Object instance=decoder.getConstructor().newInstance();
+            try {
+                Method decode=decoder.getDeclaredMethod("decode",byte[].class,int.class,boolean.class);
+                decode.setAccessible(true);
+                Object track=decode.invoke(instance,data,data.length,true);
+                Method cues=cls(exo+"text.Subtitle").getMethod("getCues",long.class);
+                Method show=cv.getMethod("onCues",java.util.List.class);
+                Field words=cls(exo+"text.Cue").getField("text");
+                long[] at={0,500000,2000000,3500000,5000000,1000000};
+                // Native Html.fromHtml folds raw WebVTT line breaks before rendering.
+                String[] expected={"","Été à Paris","Un mot","مرحبا Deux langues","","Été à Paris"};
+                Bitmap rendered=Bitmap.createBitmap(900,400,Bitmap.Config.ARGB_8888);
+                Bitmap empty=Bitmap.createBitmap(900,400,Bitmap.Config.ARGB_8888);
+                for(int i=0;i<at.length;i++){
+                    java.util.List<?> lines=(java.util.List<?>)cues.invoke(track,at[i]);
+                    String before=lines.isEmpty()?"":words.get(lines.get(0)).toString();
+                    if(!before.equals(expected[i]))throw new AssertionError("WebVTT cue "+i+" "+before);
+                    show.invoke(subtitles,lines);
+                    rendered.eraseColor(0);
+                    subtitles.draw(new Canvas(rendered));
+                    if(rendered.sameAs(empty)!=lines.isEmpty())throw new AssertionError("WebVTT display "+i);
+                    if(!lines.isEmpty() && !before.equals(words.get(lines.get(0)).toString()))
+                        throw new AssertionError("Cue text changed");
+                }
+                log("WebVTT timing and text passed");
+            } finally {decoder.getMethod("release").invoke(instance);}
+        }
         void checkCaptions() throws Exception {
             Class<?> cv=cls(exo+"ui.SubtitleView");
             View subtitles=(View)cv.getConstructor(Context.class).newInstance(this);
             cv.getMethod("setFixedTextSize",int.class,float.class).invoke(subtitles,0,32f);
             subtitles.layout(0,0,900,400);
+            checkTimedCues(cv,subtitles);
             for(String text:new String[]{"Une ligne", "Texte en français\nDeuxième ligne plus courte", "سطر تجريبي", "Après traduction automatique"}){
                 Object cue=cls(exo+"text.Cue").getConstructor(CharSequence.class).newInstance(text);
                 cv.getMethod("setCues",java.util.List.class).invoke(subtitles,java.util.Collections.singletonList(cue));
                 Bitmap b=Bitmap.createBitmap(900,400,Bitmap.Config.ARGB_8888);
                 subtitles.draw(new Canvas(b));
                 int left=900,top=400,right=0,bottom=0,white=0,black=0;
+                int[] pixels=new int[900*400];
+                b.getPixels(pixels,0,900,0,0,900,400);
                 for(int y=0;y<400;y++)for(int x=0;x<900;x++){
-                    int p=b.getPixel(x,y);
+                    int p=pixels[900*y+x];
                     if(Color.alpha(p)>100){
                         if(Color.red(p)>200)white++;
                         if(Color.red(p)<30)black++;
@@ -189,12 +225,14 @@ public class Probe extends Instrumentation {
                     root.postDelayed(()->probe.finish(Activity.RESULT_OK,new Bundle()),65000);
                     return;
                 }
-                if(state==3 && !colors && t>500){
+                // Read the bar while paused. Per-pixel JNI on a software emulator can stall playback.
+                if(state==3 && phase==1 && !colors){
                     Bitmap b=Bitmap.createBitmap(bar.getWidth(),bar.getHeight(),Bitmap.Config.ARGB_8888);
                     bar.draw(new Canvas(b));
                     int brown=0,purple=0;
-                    for(int x=0;x<b.getWidth();x++)for(int y=0;y<b.getHeight();y++){
-                        int pixel=b.getPixel(x,y);
+                    int[] pixels=new int[b.getWidth()*b.getHeight()];
+                    b.getPixels(pixels,0,b.getWidth(),0,0,b.getWidth(),b.getHeight());
+                    for(int pixel:pixels){
                         if(pixel==0xffa56540)brown++;
                         if(pixel==0xffa259ff)purple++;
                     }
@@ -225,7 +263,7 @@ public class Probe extends Instrumentation {
                             log("RESULT markers="+colors+" zone="+area+" jump="+jumped+" calls="+skipCalls);
                             checkCaptions();
                             checkPanel();
-                            root.postDelayed(() -> probe.finish(colors && area && jumped && skipCalls==1 ? Activity.RESULT_OK : Activity.RESULT_CANCELED,new Bundle()),60000);return;}break;
+                            root.postDelayed(() -> probe.finish(colors && area && jumped && skipCalls==1 ? Activity.RESULT_OK : Activity.RESULT_CANCELED,new Bundle()),5000);return;}break;
                     }
                     if(phase!=Integer.parseInt(row.substring(0,1))) last=SystemClock.elapsedRealtime();
                 }
