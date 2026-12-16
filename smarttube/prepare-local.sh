@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Produce an aligned, unsigned ST Local+ from a verified 32.97s release.
+# Produce an aligned, unsigned ST Local2 from a verified 32.97s release.
 set -euo pipefail
 d=$(cd "$(dirname "$0")" && pwd)
 tools=$(realpath "${1:?toolchain directory}")

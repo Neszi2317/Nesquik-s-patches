@@ -1,38 +1,49 @@
-# Masquer des passages · SmartTube Local 0.2.0
+# SmartTube Local · 0.3.0
 
-## Utilisation sur Android TV et Google TV
+Patch Morphe indépendant pour SmartTube stable 32.97, 32.80 et 32.71. [Résultats et limites des essais](TESTS.md).
 
-L’APK de test **ST Local+** utilise SmartTube stable 32.80 pour ARM64 et ARM 32 bits. Son identifiant `org.nesquik.tvlocal1` permet de garder SmartTube officiel installé. Les deux applications ont des réglages et des comptes séparés. Aucune configuration Firebase. Les intervalles restent dans les préférences privées de l’application, sur cette TV, communs aux profils SmartTube. Effacer les données ou désinstaller supprime les listes. Conserver une copie du texte sur le téléphone.
+## Installation
 
-1. Installer l’APK sur la TV et ouvrir **ST Local+**.
-2. Sur une vignette de vidéo, maintenir **OK**, puis sélectionner **Masquer des passages**.
-3. Associer la télécommande Google TV du téléphone à la TV. Quand le curseur clignote, ouvrir le clavier de la télécommande et coller la liste. Vérifier le texte reçu sur la TV.
-4. Si nécessaire, fermer le clavier avec Retour. Depuis la dernière ligne, deux pressions sur Bas conduisent à **Enregistrer** en passant par la case d’activation. Valider avec OK.
-5. Pour modifier, rouvrir le même menu. Pour supprimer une plage, retirer la ligne. Pour tout retirer de cette vidéo, choisir **Effacer** puis **Enregistrer**. **Annuler** préserve les données. Décocher **Masquage actif sur cette TV** et enregistrer suspend le masquage de toutes les vidéos.
+- **APK prêt à installer sur TV ARM** — [ST Local2 32.97](https://drive.google.com/file/d/1lgt6PcHO2ZZXmd5xfo2r3SHbvNietD9H/view). Le paquet de test signé `org.nesquik.tvlocal2` cohabite avec SmartTube officiel et ST Local+. Garder ST Local+ installé pour conserver les anciennes listes. La clé de la première version de test n’étant plus disponible, Android ne permet pas de mise à jour par-dessus celle-ci. Les listes ne sont pas transférées automatiquement entre deux applications.
+- **Avec Morphe** — utiliser [SmartTube-Local-0.3.0.mpp](SmartTube-Local-0.3.0.mpp) sur l’[APK officiel stable 32.97](https://github.com/yuliskov/SmartTube/releases/tag/32.97s). Choisir « SmartTube Visual Segments ». Le MPP conserve le paquet officiel. Pour mettre à jour une précédente installation patchée par Morphe, réutiliser son identifiant et sa clé de signature. Une installation officielle signée par SmartTube ne peut pas être remplacée avec une autre signature.
+
+Aucun serveur de synchronisation. Les données restent dans les préférences privées de l’application, par identifiant YouTube, communes aux profils de la même installation. Une désinstallation ou un effacement des données supprime ces listes. Garder une copie sur le téléphone. SmartTube utilise toujours Internet pour lire YouTube.
+
+## Depuis la télécommande
+
+1. Maintenir **OK** sur une vignette et choisir **Masquer des passages**. Le curseur se place dans le champ multiligne.
+2. Coller depuis le clavier de la télécommande Google TV ou saisir les lignes. Les horaires sans suffixe masquent tout l’écran. Vérifier la liste reçue puis fermer le clavier avec Retour si nécessaire.
+3. Depuis la dernière ligne, appuyer sur Bas puis choisir **Passages et zones**. Sélectionner une plage puis **Masquer en plein écran**, **Sauter** ou **Régler la zone**. Les deux commandes en fin de liste changent toutes les lignes de cette vidéo. Elles remplacent aussi les rectangles.
+4. Dans le guide 16:9, déplacer le rectangle avec les flèches. **OK** alterne position et taille. Maintenir une flèche accélère le déplacement. **Retour** donne accès aux boutons puis **Appliquer** reporte les coordonnées dans la liste.
+5. Pour reprendre une zone, choisir **Copier les coordonnées** sur la première plage puis **Appliquer la zone copiée** sur l’autre. La dernière zone copiée reste disponible sur cette TV, même si le presse-papiers est désactivé. **Copier ce passage** et **Copier la liste** utilisent le presse-papiers Android de la TV. Aucune copie automatique vers le téléphone.
+6. Valider avec **Enregistrer**. Les modifications restent provisoires jusque-là. **Effacer** vide la liste de la vidéo et **Annuler** préserve la version précédente. La case d’activation concerne toutes les vidéos de cette installation.
+
+## Format commun au téléphone et à la TV
 
 ```text
 00:12-00:27
-02:40-02:42
-04:15-04:39
-07:09-07:38
-01:04:15-01:04:39
+02:40-02:42 S
+04:15-04:39 Z(250,100,500,300)
+01:07:09-01:07:38 M
 ```
 
-Le champ accepte les sauts de ligne et les espaces que certains claviers intercalent à leur place. Si le clavier distant supprime tous les séparateurs, saisir les lignes séparément. La saisie invalide indique la ligne et conserve la liste précédente. Tri et fusion des doublons, chevauchements et plages contiguës. Les temps sont ceux de la vidéo. Une marge de 250 ms avant et après protège les transitions. Les miniatures de survol sont neutralisées pour toute vidéo masquée pendant l’activation.
+| Suffixe | Effet | Barre |
+| --- | --- | --- |
+| Aucun ou M | Image noire et audio conservé | Marron |
+| S | Saut jusqu’à la fin du passage, audio compris | Violet |
+| Z(x,y,largeur,hauteur) | Masque partiel, audio conservé | Marron |
 
-![Fenêtre sur émulateur après fermeture du clavier](tests/editor.png)
+Les coordonnées sont en millièmes de la surface vidéo depuis son coin supérieur gauche. Dans cet exemple, le rectangle commence à 25 % de la largeur et 10 % de la hauteur. Il couvre 50 % de la largeur et 30 % de la hauteur. Le guide est schématique, sans aperçu vidéo. Les dimensions s’adaptent à la surface du lecteur. Un zoom, une rotation ou des bandes noires intégrées à la source peuvent changer le cadrage apparent.
 
-La bande chiffrée en haut à gauche est un indicateur réservé aux essais.
+Les espaces autour du tiret et les retours à la ligne remplacés par des espaces sont acceptés. Une ligne invalide empêche la sauvegarde et reste modifiable. Les plages contiguës et les doublons fusionnent à action et rectangle identiques. Plusieurs zones peuvent se superposer. Un saut dans un masque reste prioritaire.
 
-## Choix technique et maintenance
+## Fonctionnement et mises à jour
 
-Le patch Morphe indépendant **SmartTube Visual Segments** ajoute une action dans le chemin commun du menu connecté et déconnecté. Il conserve l’identifiant YouTube lors de l’ouverture. Le champ Android multiligne utilise la connexion standard au clavier. Le module ne lit pas le presse-papiers et ne communique avec aucun serveur. SmartTube utilise toujours son accès réseau habituel.
+La vue noire passe au-dessus de la vidéo et sous les commandes. Une marge visuelle de 250 ms protège chaque côté. Le saut commence au temps demandé et suit le lecteur, sans marge audio. En pause ou en cas de saut impossible, la plage reste noire. Les vignettes de survol sont désactivées sur les vidéos concernées quand le module est actif.
 
-Une vue noire non interactive est placée entre la surface vidéo et les commandes. Le suivi se base sur la position média et les événements ExoPlayer. Les sauts, y compris ceux déclenchés par SponsorBlock, provoquent une nouvelle évaluation. Aucun changement dans SponsorBlock, aucun appel de transport ou de volume. Le masque peut rester en place pendant la mise en mémoire tampon pour éviter de montrer une image résiduelle.
+Les couleurs occupent la partie basse de la barre, juste avant le dessin du curseur. La couche native de SponsorBlock reste visible en haut en cas de superposition. Le module ne modifie ni sa liste ni son contrôleur. Le format reprend celui de Visual Segment Blocker, révision mobile f930d4e. Les sources mobiles et la branche principale restent inchangées.
 
-Les signatures de méthodes et les appels uniques ont été retrouvés dans les APK 32.71 et 32.80. Cela permet de maintenir un petit module indépendant. Un fork exigerait de reconstruire SmartTube et ses dépendances et d’entretenir sa distribution. En contrepartie, les renommages de classes ou les modifications de hiérarchie visuelle peuvent casser le patch. Le contrôle automatique rejette les points d’injection absents ou ambigus. Une nouvelle version exige aussi un test de lecture. Éviter les autres patches qui réécrivent les mêmes méthodes.
-
-L’APK livré utilise une signature de test. Aucune clé privée n’est distribuée. Pour des mises à jour durables, conserver sa propre signature dès la première installation. Le fichier MPP s’applique à l’APK officiel **stable** avec Morphe et conserve son identifiant d’origine. Une autre signature empêche de l’installer par-dessus l’original. Seul le script de préparation ci-dessous crée le paquet séparé ST Local+. Garder le même paquet et la même clé à chaque mise à jour. Pas de publication ni de mise à jour automatique de cette version.
+Le patch vérifie les signatures, les appels et les registres nécessaires. Toute évolution du lecteur ou de sa barre impose de refaire les essais avant de déclarer une version compatible. Les scripts ne publient aucun APK automatiquement. Pour conserver ses mises à jour à long terme, utiliser sa propre clé et le même nom de paquet dès la première installation.
 
 ## Reproduire et vérifier
 
@@ -42,14 +53,14 @@ Depuis la racine du dépôt, avec JDK 21, Python 3.11+, Maven, zip, unzip et les
 python3 tools/fetch-toolchain.py tool morphe.jar android.jar r8.jar json.jar annotations.jar kotlin-compiler-embeddable-2.4.jar kotlin-stdlib-2.4.jar kotlin-reflect.jar kotlin-script-runtime-2.4.jar kotlin-coroutines.jar
 bash smarttube/tests/run.sh tool
 bash smarttube/build.sh tool rebuilt.mpp
-bash smarttube/prepare-local.sh tool SmartTube_stable_32.80_universal.apk local-unsigned.apk
+bash smarttube/prepare-local.sh tool SmartTube_stable_32.97_universal.apk local-unsigned.apk
 apksigner sign --ks /chemin/prive/signature.jks --out local.apk local-unsigned.apk
 apksigner verify --verbose local.apk
 ```
 
-Le script de préparation utilise le MPP livré, vérifie le SHA-256 et la signature de l’original [32.80s](https://github.com/yuliskov/SmartTube/releases/tag/32.80s), puis vérifie les liens DEX. Pour tester une reconstruction, remplacer la copie locale du MPP livré par rebuilt.mpp. Le script `bash smarttube/verify-stable.sh tool` contrôle la dernière version stable sans la publier. Il ne valide pas le rendu.
+Le script de préparation utilise le MPP livré, vérifie le SHA-256 et la signature de l’original [32.97s](https://github.com/yuliskov/SmartTube/releases/tag/32.97s), puis vérifie les liens DEX. Pour tester une reconstruction, remplacer la copie locale du MPP livré par rebuilt.mpp. Le script `bash smarttube/verify-stable.sh tool` contrôle la dernière version stable sans la publier. Il ne valide pas le rendu.
 
-Avec un appareil de test isolé, FFmpeg et ADB, signer les deux APK avec la même clé de test. Utiliser le paquet ST Local+ de l’architecture adaptée.
+Avec un appareil de test isolé, FFmpeg et ADB, signer les deux APK avec la même clé de test. Utiliser le paquet ST Local2 de l’architecture adaptée.
 
 ```sh
 bash smarttube/tests/device/build.sh tool probe.apk

@@ -1,36 +1,44 @@
-# Vérifications du 12 décembre 2026
+# SmartTube Local 0.3.0 · vérifications du 16 décembre 2026
 
-## Résultats
+## APK et sources
 
-- **JVM** — 360 000 positions comparées à une grille de référence, format long, erreurs, doublons, chevauchements, contiguïté, vitesse et marges. Succès.
-- **Robolectric, Android 14 simulé** — 4 tests réussis. Envoi de texte via InputConnection.commitText avec CRLF, espace, séparateur Unicode et heures. Réouverture, effacement à confirmer, rejet d’une plage inversée sans perte, activation globale, changement de vidéo, pause, saut, vitesse et chargement.
-- **Morphe** — patch appliqué sur SmartTube stable 32.80 ARM et x86 ainsi que 32.71 ARM. Dix appels injectés et seize liens résolus dans chaque cas. Aucune référence réseau ou Firebase détectée par les contrôles du module ajouté. Aucune mutation du volume ou du transport détectée. Original vérifié par certificat. Les APK ST Local+ 32.80 ont passé les contrôles d’alignement et de signature v1, v2 et v3. La préparation depuis le MPP a reproduit à l’identique l’APK ARM avant signature.
-- **Émulateur Android 9 x86** — installation de ST Local+ et exécution dans le processus patché. MenuProbe a invoqué le point d’injection de VideoMenuPresenter avec une vidéo factice, retrouvé le bouton « Masquer des passages », sélectionné ce bouton, vérifié le focus et le mode multiligne, rempli le champ via l’accessibilité Android et validé les trois lignes en stockage local. Retour RESULT_OK. Ce test ne simule pas la pression longue physique sur une vignette YouTube.
-- **Lecture sur émulateur** — clip MP4 local avec piste AAC, dans un écran de test utilisant le contrôleur, ExoPlayer et les méthodes de SmartTube. Deux séries de [154](tests/playback-first.csv) et [127](tests/playback.csv) relevés. Le premier essai a laissé l’éditeur ouvert après la lecture pour les captures. La réinstallation de l’instrumentation a interrompu ce processus. La sonde a ensuite été modifiée pour se fermer automatiquement et le second essai a fini avec RESULT_OK.
+- SmartTube 32.97 stable, code 2487. Les empreintes SHA-256 des fichiers officiels ARM universel et x86 correspondent à celles de la publication GitHub. Le certificat de signature correspond au certificat vérifié en 32.80.
+- Morphe a appliqué le MPP sur les APK 32.97 ARM et x86 et sur les APK universels 32.80 et 32.71. Les quatre contrôles DEX retrouvent les onze appels ajoutés et résolvent les dix-neuf références vérifiées. Ces vérifications sont structurelles pour les anciennes versions.
+- Les APK ST Local2 ARM et x86 passent les contrôles de signature v1, v2, v3 et d’alignement. Le script prepare-local.sh produit exactement le même APK ARM avant signature.
+- Le contrôle de l’extension vérifie l’absence d’appels directs à java.net, Firebase, aux réglages de volume, de vitesse et aux commandes de pause. Le saut utilise la méthode setPositionMs de SmartTube.
 
-Pendant les deux passages de 2 à 6 s et de 10 à 13 s, aucun relevé en mode actif ne montre le masque désactivé. Les 281 relevés indiquent un volume de 1,0. Le test vérifie la progression du lecteur et le volume logiciel. Il ne mesure pas le signal sonore réel ni chaque image affichée. Un retard d’affichage ponctuel reste possible.
-
-| Phase | Observation |
+| Livrable | SHA-256 |
 | --- | --- |
-| 0 | Masque visible dès le relevé à 1,764 s |
-| 1 | [Pause dans le noir](tests/black.png) |
-| 2 | Saut à 7,3 s et [image rétablie](tests/visible.png) après chargement |
-| 3 | Retour à 3,4 s, masque actif pendant le chargement et la pause |
-| 4 | Reprise à 1,5×, sortie puis entrée dans le second passage |
-| 5 | Désactivation volontaire, image visible |
-| 6 | Réactivation, retour du noir puis de l’image après le passage |
+| SmartTube-Local-32.97-universal.apk | `7325613636081e3cf271194d35f023e4b4783edccfa9414b2a1ad389152e4db9` |
+| SmartTube-Local-0.3.0.mpp | `fed6320b286bd8f5c121da31360f7d2a98755a91592241e6ba901a9895e9b005` |
 
-## Essai à faire sur Android TV ou Google TV
+## Tests automatisés
 
-Utiliser une vidéo anodine de plus d’une minute avec un son continu. Coller depuis la télécommande Google TV du téléphone les deux lignes suivantes.
+La suite JVM a validé 360 000 positions, le format long, les erreurs, les doublons, les plages contiguës, la marge et la vitesse. Les dix tests Android 14 simulés avec Robolectric ont réussi.
+
+| Fonction | Contrôle |
+| --- | --- |
+| Lecture | Pause, reprise, avance, retour, mémoire tampon et changement de vitesse |
+| Stockage | Changement de vidéo, activation, effacement et fermeture |
+| Éditeur | Saisie erronée, conservation des anciennes données et correction |
+| Clavier | InputConnection, collage multiligne, espaces entre intervalles, réouverture et suppression |
+| Saut | Aucun saut anticipé ou en pause, reprise, refus du lecteur, absence de boucle, désactivation |
+| Format mobile | S, M et Z, rectangles simultanés, allers-retours et coordonnées invalides |
+| Télécommande | Déplacement, redimensionnement et limites de l’image |
+| Rendu | Pixels du rectangle, du plein écran et des deux couleurs. Conservation de la partie supérieure de la barre sur un fond de contrôle |
+| Actions | Copie dans le presse-papiers, réutilisation des coordonnées, changement de mode, tout sauter et retrait |
+| Icône | Alignement vertical du dessin à 16, 24 et 36 pixels, sans modifier les métriques du texte |
+
+## Essai à faire sur une TV physique
+
+Sur une vidéo anodine de plus de 30 secondes avec son continu, ouvrir le menu par appui long et vérifier l’alignement de l’œil. Coller depuis la télécommande Google TV puis enregistrer.
 
 ```text
-00:05-00:12
-00:20-00:25
+00:03-00:07 M
+00:10-00:14 Z(0,0,500,500)
+00:18-00:23 S
 ```
 
-- Vérifier l’appui long depuis l’accueil, le clavier à distance, la réception des deux lignes et les boutons à la télécommande. Rouvrir la fiche après redémarrage.
-- Vérifier le son, les commandes, les vignettes, la reprise à 8 s, la vitesse accélérée et les sauts avant et arrière. Essayer aussi une vidéo avec SponsorBlock et, si disponibles, les modes HDR et 4K.
-- Vérifier qu’une autre vidéo s’affiche normalement. Effacer les deux lignes, enregistrer puis rouvrir.
+Vérifier le noir intégral, le rectangle en haut à gauche, le son continu pour ces deux masques, puis le saut direct de 18 à 23 secondes. Observer les couleurs et le curseur. Répéter avec SponsorBlock actif, une reprise en plein segment et le mode de cadrage habituel du téléviseur. Rouvrir la liste après redémarrage. Vérifier la copie d’une zone vers une autre vidéo puis supprimer ces données de test.
 
-Le téléphone et la TV physiques, la lecture YouTube en ligne, le rendu des commandes natives et la coexistence réelle avec SponsorBlock restent à vérifier.
+Les mesures ne garantissent pas une absence totale d’image fugace sur chaque décodeur. Le clavier Google TV du téléphone, le son physique, les flux YouTube en ligne, la coexistence avec un saut SponsorBlock réel, le HDR et la 4K nécessitent un essai sur appareil. Les [anciens relevés 32.80](TESTS-0.2.0.md) concernent uniquement la version 0.2.0.
