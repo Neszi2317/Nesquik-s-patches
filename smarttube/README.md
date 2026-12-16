@@ -4,7 +4,7 @@ Patch Morphe indépendant pour SmartTube stable 32.97, 32.80 et 32.71. [Résulta
 
 ## Installation
 
-- **Installation directe** — ST Local3 32.97, pour TV ARM 32 ou 64 bits. Ce paquet de test signé `org.nesquik.tvlocal3` cohabite avec SmartTube officiel, ST Local+ et ST Local2. Conserver les anciennes applications. Les clés des deux premiers APK de test sont indisponibles. Android [vérifie la signature pour les mises à jour](https://developer.android.com/studio/publish/app-signing#considerations), même à identifiant identique. Les listes ne sont pas transférées entre applications. La clé de cette compilation de test est temporaire.
+- **Installation directe** — [ST-Local3-32.97-universal.apk](https://drive.google.com/file/d/10VO7JxUnCi-0J4EviOchyeqMlOFcT46_/view), pour TV ARM 32 ou 64 bits. Ce paquet de test signé `org.nesquik.tvlocal3` cohabite avec SmartTube officiel, ST Local+ et ST Local2. Conserver les anciennes applications. Les clés des deux premiers APK de test sont indisponibles. Android [vérifie la signature pour les mises à jour](https://developer.android.com/studio/publish/app-signing#considerations), même à identifiant identique. Les listes ne sont pas transférées entre applications. La clé de cette compilation de test est temporaire.
 - **Avec Morphe** — utiliser [SmartTube-Local-0.4.0.mpp](SmartTube-Local-0.4.0.mpp) sur l’[APK officiel stable 32.97](https://github.com/yuliskov/SmartTube/releases/tag/32.97s). Choisir « SmartTube Visual Segments ». Le MPP conserve le paquet officiel. Pour mettre à jour une précédente installation patchée par Morphe, réutiliser son identifiant et sa clé de signature. Une installation officielle signée par SmartTube ne peut pas être remplacée avec une autre signature.
 
 Aucun serveur de synchronisation. Les données restent dans les préférences privées de l’application, par identifiant YouTube, communes aux profils de la même installation. Une désinstallation ou un effacement des données supprime ces listes. Garder une copie sur le téléphone. SmartTube utilise toujours Internet pour lire YouTube.
@@ -16,9 +16,15 @@ Aucun serveur de synchronisation. Les données restent dans les préférences pr
 3. Déplacer le cadre avec les flèches. **OK** alterne position et taille. **Retour → Appliquer** reporte la zone dans le texte. **Ajuster** permet de continuer et **Annuler** abandonne le réglage. Vérifier les horaires puis choisir **Enregistrer**.
 4. Pour choisir une autre plage, ouvrir **Passages et zones**. Les masques déjà enregistrés restent actifs pendant l’ajustement. Si l’image est déjà entièrement noire, choisir une image voisine visible avant d’ouvrir l’éditeur et sélectionner la plage voulue dans la liste.
 
+![Éditeur depuis HQ](tests/live-040.png)
+
+![Ajustement sur une vidéo de test](tests/zone-040.png)
+
 ## Sous-titres
 
 Les coins sont arrondis sur les fonds des lignes de texte et sur le fond de fenêtre éventuel du lecteur. Le rayon vaut 22 % de la hauteur, dans la limite de la demi-largeur. Le patch conserve la couleur, la transparence, les mesures et la position choisies par le moteur natif. Un fond transparent reste invisible. Les sous-titres incrustés dans la vidéo et les images ne sont pas modifiés. Le téléchargement des pistes, leur traduction et la synchronisation du texte restent gérés par SmartTube.
+
+![Sous-titres rendus par SmartTube sur un fond de contrôle](tests/captions-040.png)
 
 ## Depuis une vignette
 
@@ -80,10 +86,11 @@ bash smarttube/tests/device/build.sh tool probe.apk
 apksigner sign --ks /chemin/prive/signature.jks probe.apk
 adb install -r local.apk
 adb install -r probe.apk
+adb logcat -c
 adb shell am instrument -w fr.nesquik.tv.test/.MenuProbe
 adb shell am instrument -w fr.nesquik.tv.test/.Probe
 adb logcat -d -v brief -s SegmentProbe > capture.log
 python3 smarttube/tests/device/check-log.py capture.log resultats.csv
 ```
 
-Les sondes écrivent deux vidéos factices et changent la case globale. [Résultats et vérifications à faire sur TV](TESTS.md). Le code du patch suit la licence GPL-3.0 du dépôt. [Licence de SmartTube](LICENSE-SmartTube.txt).
+Pour vérifier le réglage visuel séparément, lancer `adb shell am instrument -w -e panel yes fr.nesquik.tv.test/.Probe`. L’éditeur reste accessible environ une minute. Les sondes écrivent deux vidéos factices et changent la case globale. [Résultats et vérifications à faire sur TV](TESTS.md). Le code du patch suit la licence GPL-3.0 du dépôt. [Licence de SmartTube](LICENSE-SmartTube.txt).
