@@ -69,7 +69,8 @@ adb install -r local.apk
 adb install -r probe.apk
 adb shell am instrument -w fr.nesquik.tv.test/.MenuProbe
 adb shell am instrument -w fr.nesquik.tv.test/.Probe
-adb logcat -d -s SegmentProbe
+adb logcat -d -v brief -s SegmentProbe > capture.log
+python3 smarttube/tests/device/check-log.py capture.log resultats.csv
 ```
 
 Les sondes écrivent deux vidéos factices et changent la case globale. [Résultats et vérifications à faire sur TV](TESTS.md). Le code du patch suit la licence GPL-3.0 du dépôt. [Licence de SmartTube](LICENSE-SmartTube.txt).

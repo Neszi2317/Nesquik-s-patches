@@ -4,8 +4,9 @@ d=$(cd "$(dirname "$0")/.." && pwd)
 tools=$(realpath "$1")
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-javac -d "$out" "$d/src/Policy.java" "$d/src/Segments.java" "$d/tests/PolicyTest.java"
+javac -d "$out" "$d/src/Policy.java" "$d/src/Segments.java" "$d/tests/PolicyTest.java" "$d/tests/MixedTest.java"
 java -cp "$out" fr.nesquik.tv.PolicyTest
+java -cp "$out" fr.nesquik.tv.MixedTest
 if [[ -z "${2:-}" ]]; then
   lib="$out/lib"
   mvn -B -ntp -f "$d/../youtube/visual-segment-blocker/tests/pom.xml" org.apache.maven.plugins:maven-dependency-plugin:3.7.1:copy-dependencies -DoutputDirectory="$lib"
