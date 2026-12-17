@@ -17,6 +17,7 @@ public final class WatchKeyboard implements ViewTreeObserver.OnPreDrawListener,
     private final Activity activity;
     private final View content;
     private final int[] location = new int[2];
+    private boolean nativeLayout;
     private int originalHeight;
     private int appliedHeight = -1;
 
@@ -55,6 +56,13 @@ public final class WatchKeyboard implements ViewTreeObserver.OnPreDrawListener,
         return Math.max(0, windowHeight - imeBottom - contentTop);
     }
 
+    // A native IME inset can arrive after our first layout. Release the fallback
+    // if the row then jumps by half a keyboard or more. Latch until dismissal
+    // so the two layouts cannot alternate on successive frames.
+    static boolean nativeHandlesEditor(int keyboardTop, int editorBottom, int ime, boolean resized) {
+        return editorBottom > 0 && keyboardTop - editorBottom >= (resized ? (ime + 1) / 2 : 0);
+    }
+
     @Override public boolean onPreDraw() {
         if (content.getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT) {
             remove();
@@ -62,11 +70,13 @@ public final class WatchKeyboard implements ViewTreeObserver.OnPreDrawListener,
         }
         WindowInsets insets = content.getRootWindowInsets();
         if (insets == null || !insets.isVisible(WindowInsets.Type.ime())) {
+            nativeLayout = false;
             restore();
             return true;
         }
         int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
         if (ime <= insets.getInsets(WindowInsets.Type.navigationBars()).bottom) {
+            nativeLayout = false;
             restore();
             return true;
         }
@@ -75,6 +85,18 @@ public final class WatchKeyboard implements ViewTreeObserver.OnPreDrawListener,
         if (appliedHeight != -1 && params.height != appliedHeight) appliedHeight = -1;
         content.getLocationInWindow(location);
         int windowHeight = activity.getWindowManager().getCurrentWindowMetrics().getBounds().height();
+        if (nativeLayout) return true;
+        View editor = content.findFocus();
+        if (editor != null && editor.onCheckIsTextEditor() && editor.getHeight() > 0) {
+            editor.getLocationInWindow(location);
+            if (nativeHandlesEditor(windowHeight - ime, location[1] + editor.getHeight(),
+                    ime, appliedHeight != -1)) {
+                nativeLayout = appliedHeight != -1;
+                restore();
+                return true;
+            }
+            content.getLocationInWindow(location);
+        }
         int target = availableHeight(windowHeight, location[1], ime);
         if (target == 0 || (appliedHeight == -1 && content.getHeight() <= target)) return true;
         if (appliedHeight == -1) originalHeight = params.height;
