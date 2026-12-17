@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -45,6 +46,7 @@ private data class PlaylistEditSchema(
     val addedVideo: String,
     val repeatedField: String,
     val completionMethod: String = "n",
+    val copiesResponseToLocal: Boolean = false,
 )
 
 @Suppress("unused")
@@ -71,6 +73,12 @@ val playlistDateFilter2149128 = playlistDateFilterPatch(
     PlaylistEditSchema("Lamrx;", "Lamhr;", "Lbivx;", "Lbmng;", "Lbivy;", "Lbiwb;", "Lbiwc;", "Lbdef;", "o"),
 )
 
+@Suppress("unused")
+val playlistDateFilter2150522 = playlistDateFilterPatch(
+    "YouTube: Playlist Search & Date Filter (21.50.522)", "21.50.522", "2.7.0-dev.5",
+    PlaylistEditSchema("Lanic;", "Lamxo;", "Lbjub;", "Lbnlo;", "Lbjuc;", "Lbjuf;", "Lbjug;", "Lbecd;", "o", true),
+)
+
 private fun playlistDateFilterPatch(
     name: String,
     version: String,
@@ -87,7 +95,7 @@ private fun playlistDateFilterPatch(
         packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF0033,
-        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = version in setOf("21.49.124", "21.49.128"))),
+        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = version in setOf("21.49.124", "21.49.128", "21.50.522"))),
     ))
 
     extendWith("extensions/nesquik-playlist-date.dex")
@@ -187,10 +195,17 @@ private fun playlistDateFilterPatch(
                 listOf(edit.callbackRequest, "Ljava/lang/Object;") && it.returnType == "V"
         } ?: throw PatchException("Unsupported YouTube playlist edit completion for $version.")
         val nativeInstructions = outcome.implementation!!.instructions
-        val responseRegister = outcome.implementation!!.registerCount - 1
-        val responseCast = nativeInstructions.first()
-        val requestCast = nativeInstructions.getOrNull(6)
-        if (responseCast.opcode != Opcode.CHECK_CAST ||
+        val responseParameter = outcome.implementation!!.registerCount - 1
+        val responseCopy = if (edit.copiesResponseToLocal) {
+            (nativeInstructions.firstOrNull() as? TwoRegisterInstruction)?.takeIf {
+                it.opcode == Opcode.MOVE_OBJECT_FROM16 && it.registerB == responseParameter
+            } ?: throw PatchException("Unexpected YouTube playlist edit response copy.")
+        } else null
+        val castOffset = if (responseCopy == null) 0 else 1
+        val responseRegister = responseCopy?.registerA ?: responseParameter
+        val responseCast = nativeInstructions.getOrNull(castOffset)
+        val requestCast = nativeInstructions.getOrNull(castOffset + 6)
+        if (responseCast?.opcode != Opcode.CHECK_CAST ||
             ((responseCast as? ReferenceInstruction)?.reference as? TypeReference)?.type != edit.response ||
             (responseCast as OneRegisterInstruction).registerA != responseRegister ||
             requestCast?.opcode != Opcode.CHECK_CAST ||
@@ -201,7 +216,7 @@ private fun playlistDateFilterPatch(
         if (requestRegister > 15 || responseRegister > 15 || requestRegister == responseRegister) {
             throw PatchException("Unexpected YouTube playlist edit completion registers.")
         }
-        outcome.addInstruction(7,
+        outcome.addInstruction(castOffset + 7,
             "invoke-static { v$requestRegister, v$responseRegister }, " +
                 "$EVENTS->nativeResponse(Ljava/lang/Object;Ljava/lang/Object;)V")
 

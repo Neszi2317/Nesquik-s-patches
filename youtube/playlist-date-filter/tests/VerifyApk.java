@@ -35,6 +35,7 @@ class VerifyApk {
             case "21.30.216" -> "Lalcm;->n(Laksp;Ljava/lang/Object;)V";
             case "21.47.483" -> "Lalyr;->n(Lalos;Ljava/lang/Object;)V";
             case "21.49.124", "21.49.128" -> "Lamrx;->o(Lamhr;Ljava/lang/Object;)V";
+            case "21.50.522" -> "Lanic;->o(Lamxo;Ljava/lang/Object;)V";
             default -> throw new IllegalArgumentException("Unsupported test APK version " + version);
         };
         var signature = new ApkVerifier.Builder(apk).build().verify();
@@ -136,7 +137,9 @@ class VerifyApk {
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
         if (compactMenuFix) {
             verifyCompactMenu(classes);
-            verifyRoundedCaptions(classes, version.equals("21.47.483") ? "Latdz;" : "Laucd;");
+            if (!version.equals("21.50.522") && !List.of(args).contains("--playlist-only")) {
+                verifyRoundedCaptions(classes, version.equals("21.47.483") ? "Latdz;" : "Laucd;");
+            }
         }
         System.out.println("Watch later: one native completion hook and " + morpheBodies + " Morphe request path(s).");
         System.out.println("Takeout picker writes to the local store without invoking the playlist client.");
@@ -149,17 +152,45 @@ class VerifyApk {
         int anchor = findReference(menu, OFFICIAL + "->MENU_SEARCH_ID:I");
         int duplicate = findReference(menu, OFFICIAL + "->MENU_ITEM_ID:I");
         int order = findReference(menu, DIALOG + "->getSearchAnchorOrder(Landroid/view/MenuItem;)I");
+        String pageMenu = "Lapp/morphe/extension/youtube/patches/utils/PlaylistPageMenuItem;";
+        int delegatedDuplicate = findReference(menu, pageMenu + "->isAdded(Landroid/view/Menu;)Z");
+        boolean directDuplicate = duplicate > anchor && order > duplicate
+                && references(menu.get(duplicate + 1), "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;");
+        boolean delegated = delegatedDuplicate > anchor && order > delegatedDuplicate;
         if (anchor < 0 || !references(menu.get(anchor + 1), "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;")
                 || menu.get(anchor + 2).getOpcode() != Opcode.MOVE_RESULT_OBJECT
                 || menu.get(anchor + 3).getOpcode() != Opcode.NOP
-                || duplicate <= anchor || order <= duplicate
-                || !references(menu.get(duplicate + 1), "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;")) {
+                || !(directDuplicate || delegated)) {
             throw new AssertionError("Compact menu must accept a missing native search item and keep the duplicate check");
         }
-        var visibility = methodInstructions(classes.get(OFFICIAL), "updateMenuItem");
-        if (findReference(visibility, OFFICIAL + "->isPlaylistBrowseId(Ljava/lang/String;)Z") < 0
-                || findReference(visibility, "Landroid/view/MenuItem;->setVisible(Z)Landroid/view/MenuItem;") < 0) {
-            throw new AssertionError("Search button must remain scoped to playlists");
+        String setVisible = "Landroid/view/MenuItem;->setVisible(Z)Landroid/view/MenuItem;";
+        if (delegated) {
+            var owner = classes.get(pageMenu);
+            var duplicateCheck = methodInstructions(owner, "isAdded");
+            var scope = methodInstructions(owner, "getPlaylistId");
+            var update = methodInstructions(owner, "update");
+            var setBrowse = methodInstructions(classes.get(OFFICIAL), "setBrowseId");
+            boolean visibilityCallback = false;
+            for (Method method : classes.get(OFFICIAL).getMethods()) {
+                var implementation = method.getImplementation();
+                if (implementation == null) continue;
+                for (Instruction instruction : implementation.getInstructions()) {
+                    if (references(instruction, setVisible)) visibilityCallback = true;
+                }
+            }
+            if (findReference(duplicateCheck, "Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;") < 0
+                    || findReference(scope, "Ljava/lang/String;->startsWith(Ljava/lang/String;)Z") < 0
+                    || findReference(update, pageMenu + "->getPlaylistId()Ljava/lang/String;") < 0
+                    || findReference(setBrowse, pageMenu + "->setBrowseId(Ljava/lang/String;)V") < 0
+                    || !visibilityCallback) {
+                throw new AssertionError("Delegated menu must retain duplicate detection and playlist-only visibility");
+            }
+        } else {
+            var visibility = methodInstructions(classes.get(OFFICIAL), "updateMenuItem");
+            if (findReference(visibility, OFFICIAL + "->isPlaylistBrowseId(Ljava/lang/String;)Z") < 0
+                    || findReference(visibility, setVisible) < 0) {
+                throw new AssertionError("Search button must remain scoped to playlists");
+            }
         }
         System.out.println("Compact menu: search action does not require the global search icon.");
     }

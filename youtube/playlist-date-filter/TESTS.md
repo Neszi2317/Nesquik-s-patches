@@ -1,5 +1,21 @@
 # Vérifications du filtre de dates
 
+## Compatibilité YouTube 21.50.522
+
+Nesquik’s patches **0.4.40**, Morphe Patches **2.7.0-dev.5** et Morphe Desktop **2.7.1-dev.5** : le test ciblé et le test étendu (142 patchs appliqués) réussissent sur l’APK YouTube **21.50.522** (versionCode 1561322576). Le test ciblé de non-régression passe aussi sur **21.49.128** avec Morphe **2.7.0-dev.3**.
+
+Le vérificateur de l’APK signé confirme la loupe, la redirection vers le dialogue, le contrôle anti-doublon sur les menus compacts, le branchement des confirmations d’ajout à « À regarder plus tard », la voie Takeout et 234 références aux classes Morphe. Le nouveau callback copie son paramètre de réponse vers un registre local avant le cast : le hook utilise ce registre contrôlé. Pas de test de l’interface sur un téléphone connecté ni d’application des autres patchs personnalisés à cette version.
+
+```bash
+java -jar morphe-desktop-2.7.1-dev.5-all.jar patch --exclusive \
+  -p patches-2.7.0-dev.5.mpp -e 'Playlist search' \
+  -p bundles/Nesquiks-patches-0.4.40.mpp -e 'YouTube: Playlist Search & Date Filter (21.50.522)' \
+  -o out-21.50.522.apk youtube-21.50.522.apk
+java -cp morphe-desktop-2.7.1-dev.5-all.jar youtube/playlist-date-filter/tests/VerifyApk.java \
+  out-21.50.522.apk 21.50.522 --playlist-only
+```
+
+
 ## Version 0.2.8
 
 Sur YouTube 21.49.128 avec Desktop 2.7.1-dev.5, la version 0.4.31 échoue avec Morphe Patches 2.7.0-dev.1 car SaveToWatchLaterRequest a disparu. Le bouton utilise maintenant une commande native. La version 0.4.32 conserve le contrôle de la réponse native et de EditPlaylistRequest, et vérifie aussi la requête dédiée quand elle existe.
