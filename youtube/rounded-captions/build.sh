@@ -41,7 +41,7 @@ with ZipFile(legacy) as source, ZipFile(scratch / "classes.jar", "w", ZIP_DEFLAT
             continue
         data = source.read(entry)
         if entry == "META-INF/MANIFEST.MF":
-            data = data.replace(b"1.0.0-dev.6", b"1.0.0-dev.7")
+            data = data.replace(b"1.0.0-dev.6", b"1.0.0-dev.8")
         archive.writestr(entry, data)
     jvm = scratch / "jvm"
     for path in sorted(jvm.rglob("*")):
