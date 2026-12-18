@@ -18,3 +18,12 @@ pour la non-régression. Ces contrôles vérifient le code injecté, pas le rend
 sur un appareil. Pour le rendu, vérifier une vidéo avec des sous-titres
 générés automatiquement puis une vidéo avec une piste fournie par l'auteur,
 en portrait et en paysage.
+
+## 21.50.523
+
+La vue native reste `Lauva;`. Exécuter le même vérificateur avec
+`21.50.523` en argument après application de Rounded YouTube Captions,
+Playlist Search & Date Filter et Playlist search (Morphe Patches 2.7.0-dev.6).
+Ne pas assimiler un test du fichier de base extrait d’un XAPK à un test
+d’installation : pour tester la configuration complète, utiliser l’APK
+autonome ou un APK de test réunissant les modules et leurs ressources.

@@ -121,3 +121,13 @@ java -Xmx3g -cp .toolchain/morphe.jar \
 2. Ajouter une nouvelle vidéo par le bouton natif **Enregistrer**, fermer l’application, la relancer et chercher les ajouts du jour. Répéter avec le raccourci Morphe si activé.
 3. Tester le doublon et le retrait suivi d’un nouvel ajout. Le doublon conserve la date existante, tandis qu’un nouvel identifiant d’entrée reçoit la date du nouvel ajout.
 4. Ajouter une vidéo sur un deuxième appareil, puis vérifier le compteur des dates inconnues. Réimporter un export plus récent pour récupérer la date si nécessaire.
+
+## YouTube 21.50.523
+
+La méthode native reste `Lanic;->o(Lamxo;Ljava/lang/Object;)V` ; ses types et
+champs ont été comparés sur la base de version 1561322586 signée par Google.
+Activer **Playlist search** (Morphe Patches 2.7.0-dev.6) et **YouTube: Playlist
+Search & Date Filter (21.50.523)**. Passer `21.50.523 --playlist-only` à
+`VerifyApk.java` pour vérifier la signature, le menu, la boîte de recherche
+et les chemins d’ajout à Regarder plus tard. Le test ne remplace pas un essai
+de l’interface avec un compte connecté.
