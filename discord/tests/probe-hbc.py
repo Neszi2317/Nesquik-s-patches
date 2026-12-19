@@ -1,6 +1,8 @@
 """Run RN and local Metro fixtures inside a copy of the exact Morphe output."""
 import argparse
 import hashlib
+import json
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -11,7 +13,7 @@ import zipfile
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("stock_hbc", type=Path)
 cli.add_argument("patched_apk", type=Path)
-cli.add_argument("bettercord_checkout", type=Path, help="Checkout of tag v0.0.12")
+cli.add_argument("bettercord_checkout", type=Path, help="Bettercord checkout matching the target (v0.0.12 or v0.0.13)")
 cli.add_argument("hermes", type=Path, help="Hermes 250829098.0.16 executable or wrapper")
 cli.add_argument("--nesquik", action="store_true", help="Expect Hide Users to be installed")
 cli.add_argument("--bettercord", action="store_true", help="Expect Bettercord settings to be installed")
@@ -23,7 +25,11 @@ here = Path(__file__).resolve().parent
 harness = (args.bettercord_checkout / "tests/hermes-startup.js").read_text()
 start = harness.index("                // Any release:")
 end = harness.index("\n            }", start)
-harness = harness[:start] + (here / "metro-fixtures.js").read_text() + harness[end:]
+fixtures = (here / "metro-fixtures.js").read_text()
+if hashlib.sha256(args.stock_hbc.read_bytes()).hexdigest() == "d13445048e91d544a630bd88f2fed60d7785bf2d85ea24eb5b790b358fd16202":
+    mapping = json.loads((here.parent / "runtime/modules-357017.json").read_text())
+    fixtures = re.sub(r"\b(?:" + "|".join(mapping) + r")\b", lambda m: str(mapping[m[0]]), fixtures)
+harness = harness[:start] + fixtures + harness[end:]
 with tempfile.TemporaryDirectory() as work:
     work = Path(work)
     code = work / "index.hbc"

@@ -1,0 +1,126 @@
+{
+  "component": "0.5.1",
+  "collection": "0.4.43",
+  "discord": "357.17 - Stable",
+  "version_code": 357017,
+  "bettercord": "0.0.13",
+  "bettercord_commit": "d44c1cf923ac251f7dc76b3c1f41f54e628733cf",
+  "morphe_desktop": "2.7.0",
+  "input": "Discord-signed ARM64 APKPure XAPK, reassembled with APKEditor 1.4.9; the named APKMirror APKM was not available",
+  "base_signer_cert_sha256": "3c39d23cf9367849a5c699395647fe0e5bfea5a1f1f40d8c717ddc70f8bfa113",
+  "sha256": {
+    "source_xapk": "a824a7660b080c0520cfdb4197725ac98a21e016d3e7a53a5cf97c989198f871",
+    "base_apk": "04f3ed73542e608ecaa5f65f7281da5a70e0808e94c97f920d7cefbee51c395a",
+    "stock_hbc": "d13445048e91d544a630bd88f2fed60d7785bf2d85ea24eb5b790b358fd16202",
+    "bettercord_mpp": "6cff387911ad585269ab99caceeb2d5ecf3861044dd67c031b71ae16cf3eeada",
+    "component_mpp": "6b972763b0ba7b092599f01c34572544efe68b62beb7a4623974363a20a5ef92",
+    "collection_mpp": "b49192c0e4e7f390d0f5c6b4733651d5584f81b3149420843c4693f209e292d1"
+  },
+  "unchanged_non_discord_jvm_classes": 437,
+  "unchanged_355010_runtime": true,
+  "tests": {
+    "solo": {
+      "success": true,
+      "packageName": "com.discord",
+      "packageVersion": "357.17 - Stable",
+      "isMount": false,
+      "appliedPatches": [
+        "Hide blocked or ignored users"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "verified_apk_signature": true,
+      "hermes_vm_with_controlled_inputs": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE false",
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
+      ]
+    },
+    "final": {
+      "success": true,
+      "packageName": "com.discord",
+      "packageVersion": "357.17 - Stable",
+      "isMount": false,
+      "appliedPatches": [
+        "Bettercord settings",
+        "Hide blocked or ignored users"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "verified_apk_signature": true,
+      "hermes_vm_with_controlled_inputs": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
+      ]
+    },
+    "both": {
+      "success": true,
+      "packageName": "com.discord",
+      "packageVersion": "357.17 - Stable",
+      "isMount": false,
+      "appliedPatches": [
+        "Bettercord settings",
+        "Hide blocked or ignored messages",
+        "Hide blocked or ignored users"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "verified_apk_signature": true,
+      "hermes_vm_with_controlled_inputs": [
+        "RN_INITIALIZED",
+        "HIDE_USERS_ROUTE true",
+        "BETTERCORD_ROUTE true",
+        "HBC_FILTER_PASS",
+        "HBC_SETTINGS_PAGE_PASS",
+        "HBC_TYPING_MEMBERS_REACTIONS_PASS"
+      ]
+    }
+  },
+  "device_or_logged_in_test": false
+}

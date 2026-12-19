@@ -1,6 +1,8 @@
 # Hide blocked or ignored users
 
-Le composant **0.5.0** cible Discord Android **355.10 - Stable** (`com.discord`, code `355010`, APKM). Il s’utilise seul ou avec **Bettercord-Patches 0.0.12**. Dans Morphe Manager, coche **Hide blocked or ignored users** dans Nesquik’s patches. Les deux sources peuvent être sélectionnées dans la même opération.
+Le composant **0.5.1** cible Discord Android **357.17 - Stable** (`com.discord`, `357017`) seul ou avec **Bettercord-Patches 0.0.13**. Il conserve le support de **355.10 - Stable** (`355010`) avec **Bettercord 0.0.12**. Dans Morphe Manager, coche **Hide blocked or ignored users** dans Nesquik’s patches. Les deux sources peuvent être sélectionnées dans la même opération.
+
+Le filtre **Hide blocked or ignored messages** de Bettercord est distinct. Si tu utilises le filtre de messages de Nesquik, un seul filtre suffit. Les listes de membres, les indicateurs de saisie et le détail des réactions se règlent côté Nesquik.
 
 Ouvre **Paramètres → Nesquik → Comptes masqués**. Les deux interrupteurs principaux sont désactivés à la première installation. Active le premier pour filtrer les personnes, puis choisis les comptes bloqués, ignorés, les listes de membres, les indications de saisie et le détail des réactions. L’interrupteur des messages fonctionne indépendamment et propose aussi le filtrage des réponses. Le total des réactions reste celui de Discord. Certaines lignes de réaction masquées peuvent laisser un espace vide.
 
@@ -22,19 +24,24 @@ Depuis la racine du dépôt, ces commandes utilisent un APKM original déjà dis
 
 ```sh
 python3 tools/fetch-toolchain.py .toolchain morphe.jar android.jar r8.jar kotlin-compiler-embeddable-2.4.jar kotlin-coroutines.jar kotlin-reflect.jar kotlin-script-runtime-2.4.jar kotlin-stdlib-2.4.jar annotations.jar
-unzip -p discord-355010.apkm base.apk > /tmp/discord-base.apk
-unzip -p /tmp/discord-base.apk assets/index.android.bundle > /tmp/discord-355010.hbc
-discord/build.sh .toolchain /tmp/discord-355010.hbc /tmp/HideUsers_0.5.0.mpp
+unzip -p discord-357017.apkm base.apk > /tmp/discord-base.apk
+unzip -p /tmp/discord-base.apk assets/index.android.bundle > /tmp/discord-357017.hbc
+discord/build.sh .toolchain /tmp/discord-357017.hbc /tmp/HideUsers_0.5.1.mpp
 node discord/tests/runtime.cjs
+node discord/tests/runtime.cjs --357017
 ```
 
 Le test Node exerce les filtres et la persistance avec des données synthétiques. Le rapport fourni distingue ces tests, l’application par Morphe, l’exécution Hermes et les observations Android. L’archive historique du composant 0.4.4 reste disponible pour Discord 351.11 et Venus 1.21.1.
 
-[Composant compilé](../releases/HideUsers_0.5.0.mpp) · [Rapport de validation](../verification/discord-bettercord-355010.json) · [Dépôt Bettercord](https://github.com/Kevz-ozz/Bettercord-Patches)
+[Composant compilé](../releases/HideUsers_0.5.1.mpp) · [Rapport 357017](../verification/discord-bettercord-357017.json) · [Rapport historique 355010](../verification/discord-bettercord-355010.json) · [Dépôt Bettercord](https://github.com/Kevz-ozz/Bettercord-Patches)
 
-Pour tester le MPP après application, `tests/probe-hbc.py` accepte le HBC original, l’APK signé par Morphe, une copie de Bettercord au tag v0.0.12 et l’exécutable Hermes 250829098.0.16. Ajouter `--nesquik` et/ou `--bettercord` selon les sources activées. La sonde travaille sur une copie temporaire. Elle exécute l’initialisation React Native du bundle puis exerce les deux extensions sur des entrées contrôlées dans Metro.
+Pour tester le MPP après application, `tests/probe-hbc.py` accepte le HBC original, l’APK signé par Morphe, une copie de Bettercord au tag v0.0.13 (v0.0.12 pour Discord 355.10) et l’exécutable Hermes 250829098.0.16. Ajouter `--nesquik` et/ou `--bettercord` selon les sources activées. La sonde travaille sur une copie temporaire. Elle exécute l’initialisation React Native du bundle puis exerce les deux extensions sur des entrées contrôlées dans Metro.
 
-## Résultats sur 355010
+## Résultats sur 357017
+
+Morphe a appliqué, reconstruit et signé les APK de test avec le patch seul et avec les réglages Bettercord 0.0.13. Un troisième test a activé aussi le filtre de messages Bettercord. Les sondes Hermes ont passé l’initialisation React Native, le menu de réglages et les filtres sur entrées contrôlées dans les trois configurations. Les tests ont utilisé un XAPK ARM64 signé de la même version, pas l’APKM multi-architecture d’APKMirror. Aucun test de salon connecté ni de démarrage sur téléphone n’a été réalisé.
+
+## Résultats historiques sur 355010 (composant 0.5.0)
 
 Morphe a reconstruit et signé les quatre configurations, dont les 185 patchs Bettercord avec Hide Users. Inverser les deux sources a produit le même bundle Hermes. Avec tous les patchs Bettercord, la comparaison des 12 181 entrées de l’APK a trouvé deux différences : le bytecode Hermes et la position de code enregistrée dans le diagnostic Bettercord. Les fichiers DEX, les bibliothèques natives et le bootstrap Bettercord ont conservé le même contenu.
 

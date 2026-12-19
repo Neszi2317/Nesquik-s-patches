@@ -2,10 +2,13 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-const source = fs.readFileSync(
+let source = fs.readFileSync(
   path.join(__dirname, "../runtime/hide-users.js"),
   "utf8",
 );
+const modern = process.argv.includes("--357017");
+const map = modern ? require("../runtime/modules-357017.json") : {};
+if (modern) source = source.replace(new RegExp("\\b(?:" + Object.keys(map).join("|") + ")\\b", "g"), (n) => map[n]);
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const properties = new Map();
 const key = "nesquik-hide-users-v1.json";
@@ -33,6 +36,7 @@ function start() {
   });
   vm.runInContext(source, ctx);
   function register(id, value) {
+    id = map[id] ?? id;
     ctx.__d((a, b, c, d, m) => {
       m.exports = value;
     }, id);
