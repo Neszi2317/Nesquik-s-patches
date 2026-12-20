@@ -131,3 +131,14 @@ Search & Date Filter (21.50.523)**. Passer `21.50.523 --playlist-only` à
 `VerifyApk.java` pour vérifier la signature, le menu, la boîte de recherche
 et les chemins d’ajout à Regarder plus tard. Le test ne remplace pas un essai
 de l’interface avec un compte connecté.
+
+## YouTube 21.50.524
+
+APK standard universel signé par Google, versionCode 1561322596.
+Avec Morphe Patches 2.7.0-dev.9, sélectionner **Playlist search** et
+**YouTube: Playlist Search & Date Filter (21.50.524)**. Le vérificateur
+`VerifyApk.java APK 21.50.524 --playlist-only` contrôle notamment que le
+menu compact garde la loupe même en l’absence de la recherche générale
+(configuration téléphone), sans dupliquer l’action ni l’afficher ailleurs
+que dans les playlists. Vérification du code injecté et de la signature,
+pas un essai sur téléphone ou tablette avec compte connecté.

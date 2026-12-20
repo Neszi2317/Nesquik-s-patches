@@ -35,6 +35,9 @@ val roundedCaptions2150522 = roundedCaptionsPatch("21.50.522", "Lauva;")
 @Suppress("unused")
 val roundedCaptions2150523 = roundedCaptionsPatch("21.50.523", "Lauva;")
 
+@Suppress("unused")
+val roundedCaptions2150524 = roundedCaptionsPatch("21.50.524", "Lauva;")
+
 private fun roundedCaptionsPatch(version: String, captionView: String) = bytecodePatch(
     name = "Rounded YouTube Captions ($version)",
     description = "Uses the native rounded subtitle background and centers caption text.",

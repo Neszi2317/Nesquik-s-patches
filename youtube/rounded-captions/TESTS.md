@@ -27,3 +27,10 @@ Playlist Search & Date Filter et Playlist search (Morphe Patches 2.7.0-dev.6).
 Ne pas assimiler un test du fichier de base extrait d’un XAPK à un test
 d’installation : pour tester la configuration complète, utiliser l’APK
 autonome ou un APK de test réunissant les modules et leurs ressources.
+
+## 21.50.524
+
+APK standard universel, versionCode 1561322596 ; la vue native reste
+`Lauva;`. Les arrondis et les deux alignements centrés sont vérifiés dans
+l’APK patché avec Playlist search (Morphe Patches 2.7.0-dev.9) et notre
+filtre. Vérification du code injecté, pas du rendu sur la Tab S9 FE.

@@ -85,6 +85,12 @@ val playlistDateFilter2150523 = playlistDateFilterPatch(
     PlaylistEditSchema("Lanic;", "Lamxo;", "Lbjub;", "Lbnlo;", "Lbjuc;", "Lbjuf;", "Lbjug;", "Lbecd;", "o", true),
 )
 
+@Suppress("unused")
+val playlistDateFilter2150524 = playlistDateFilterPatch(
+    "YouTube: Playlist Search & Date Filter (21.50.524)", "21.50.524", "2.7.0-dev.9",
+    PlaylistEditSchema("Lanic;", "Lamxo;", "Lbjub;", "Lbnlo;", "Lbjuc;", "Lbjuf;", "Lbjug;", "Lbecd;", "o", true),
+)
+
 private fun playlistDateFilterPatch(
     name: String,
     version: String,
@@ -101,7 +107,7 @@ private fun playlistDateFilterPatch(
         packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF0033,
-        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = version in setOf("21.49.124", "21.49.128", "21.50.522", "21.50.523"))),
+        targets = listOf(AppTarget(version = version, minSdk = 29, isExperimental = version in setOf("21.49.124", "21.49.128", "21.50.522", "21.50.523", "21.50.524"))),
     ))
 
     extendWith("extensions/nesquik-playlist-date.dex")

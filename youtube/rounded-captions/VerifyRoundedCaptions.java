@@ -15,7 +15,7 @@ class VerifyRoundedCaptions {
 
     public static void main(String[] args) throws Exception {
         String caption = switch (args[1]) {
-            case "21.50.522", "21.50.523" -> "Lauva;";
+            case "21.50.522", "21.50.523", "21.50.524" -> "Lauva;";
             case "21.49.128" -> "Laucd;";
             default -> throw new IllegalArgumentException("Unexpected test version: " + args[1]);
         };

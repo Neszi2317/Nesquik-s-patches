@@ -1,0 +1,25 @@
+{
+  "app": {
+    "package": "com.google.android.youtube",
+    "version": "21.50.524",
+    "versionCode": 1561322596,
+    "variant": "standard, universal nodpi",
+    "sha256": "12346b133dbe84ff4185c33948ce3e79a1073651990d3ea73827d152314a6594"
+  },
+  "morphe": {
+    "desktop": "2.8.0-dev.1",
+    "patches": "2.7.0-dev.9"
+  },
+  "checks": {
+    "phone_selection": [
+      "Playlist search",
+      "YouTube: Playlist Search & Date Filter (21.50.524)"
+    ],
+    "tablet_addition": "Rounded YouTube Captions (21.50.524)",
+    "compact_menu_no_native_search_anchor": true,
+    "retains_playlist_scope_and_duplicate_detection": true,
+    "rounded_background_and_centered_alignments": true,
+    "host_assertions": 67,
+    "physical_device_test": false
+  }
+}
