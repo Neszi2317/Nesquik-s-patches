@@ -59,3 +59,18 @@ Les tests JVM exécutent le code Java livré avec des modèles et des services A
 | Démarrage X avec les autres fonctionnalités | Signatures vérifiées, classes et appels présents dans l’APK | Lancement, chargement des réglages et stabilité sur Android 17 |
 
 Aucune session de X ou du gestionnaire Morphe sur appareil physique n’a été exécutée. Les hashes des APK identifient les exemplaires inspectés. Une recompilation peut produire des hashes différents, notamment à cause de la signature et des horodatages.
+
+## 0.1.2 — X 12.53.0-prod.01
+
+Morphe Desktop 2.8.0-dev.1 a reconstruit et signé les trois APK :
+
+- [12.53 minimal](tests/1253/new-min.json), Piko 3.13.0-dev.3 et filtre par mots-clés.
+- [12.53 coexistence](tests/1253/new-coexist.json), avec aussi Browse tweet object et Customize post menu items.
+- [12.43 régression](tests/1253/old.json), Piko 3.12.0-dev.6 et filtre par mots-clés.
+
+L’audit DEX de chaque configuration confirme la signature, les quatre raccords de menu, la liaison au filtre officiel, l’enregistrement de l’écran des réglages et 13 lectures d’affichage en 12.53 (19 en 12.43). Les méthodes et champs natifs référencés par l’extension ont été contrôlés dans chaque APK final. Les [tests hôtes](tests/1253/host.txt) couvrent notamment les citations et reposts, l’ordre avec le filtre avancé, l’import et la persistance après redémarrage simulé.
+
+`stock.xapk` 12.53 ARM64, versionCode 312530001 : SHA-256 `c5522aea560998e2460c4c51714068af13dad2ba38ad7157eccc2caf687a15f5`.
+`old.xapk` 12.43 ARMv7, versionCode 312430001 : SHA-256 `e4958355c0c60c0ed582328b6c723572229feb8e438a7c090893e32f7058f2b4`.
+
+Commande de reproduction : `tests/port-1253.sh TOOLCHAIN EXACT_12.53_XAPK EXACT_12.43_XAPK OUTPUT_DIR` après compilation du MPP. La vérification ne remplace pas un essai du clic et de l’affichage sur un téléphone connecté. Le lecteur vidéo immersif de 12.53 est hors port.

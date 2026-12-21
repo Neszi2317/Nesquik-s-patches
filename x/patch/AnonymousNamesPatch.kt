@@ -35,7 +35,7 @@ val anonymousNamesPatch=bytecodePatch(
  description="Anonymisation visuelle stable des auteurs de publications. Profils et recherche de comptes préservés.",default=false
 ){
  unsupportedOnMount(false)
- compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"))))
+ compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"))))
  extendWith("extensions/anonymous.mpe")
  pikoScreen("newx.content.anonymous_names", "piko_newx_anonymous_names", 410, "Lapp/morphe/extension/newx/anonymous/AnonymousNamesFragment;")
  execute { installAnonymousNames() }
@@ -83,32 +83,29 @@ private fun installAnonymousNames(){
  }
  // Identify the attribution renderer from BOTH semantic getters and a timestamp parameter.
  val renderer=Fingerprint(definingClass="Lcom/x/ui/common/user/",returnType="V",custom={m,_->AccessFlags.STATIC.isSet(m.accessFlags)&&m.parameterTypes.firstOrNull()==user.type&&m.parameterTypes.contains(COMPOSER)&&m.parameterTypes.contains("Lkotlin/time/Instant;")&&m.calls(displayName)==1&&m.calls(formattedHandle)==1}).requireSingle("Anonymous attribution renderer").originalMethod
- val params=renderer.parameterTypes.map{it.toString()}
- val renderBridge=newMethod(N,"renderAttribution",params,"V")
- renderBridge.insertHook(0,relocateBranchTargets=false){val p=renderBridge.p0Register;invokeStatic(methodReference("$N->wrap($O)$O"),p);moveResult(p,O);checkCast(p,user.type);invokeStatic(methodReference(renderer.toString()),*(p until p+renderBridge.numberOfParameterRegisters).toList().toIntArray());returnVoid()}
- names.methods.add(renderBridge)
+ // Detect the new, post-specific presentation helper by its rendering contract,
+ // not just an obfuscated name or an app version.
+ val postHelperRef="Lcom/x/urt/visibility/g;->c(Lkotlin/time/Instant;${user.type}Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZLcom/x/ui/common/s5;Lcom/x/ui/common/user/a;$COMPOSER" + "II)V"
+ val is1253=renderer.definingClass=="Lcom/x/ui/common/user/e0;"&&renderer.name=="f"&&user.type=="Lcom/x/models/yi;"
+ fun renderBridgeFor(target:Method, name:String, userWord:Int):MutableMethod {
+  val bridge=newMethod(N,name,target.parameterTypes.map{it.toString()},"V")
+  bridge.insertHook(0,relocateBranchTargets=false){
+   val p=bridge.p0Register
+   val userRegister=p+userWord
+   invokeStatic(methodReference("$N->wrap($O)$O"),userRegister)
+   moveResult(userRegister,O)
+   checkCast(userRegister,user.type)
+   invokeStatic(methodReference(target.toString()),*(p until p+bridge.numberOfParameterRegisters).toList().toIntArray())
+   returnVoid()
+  }
+  names.methods.add(bridge)
+  return bridge
+ }
+ val renderBridge=renderBridgeFor(renderer,"renderAttribution",0)
  // Scope is a semantic UI boundary, not a guessed obfuscated owner. Original shared renderer
  // remains intact for profiles/account search/DM. Its restart callbacks retain the wrapper.
  val allClasses=mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>();c.classDefForEach{allClasses.add(it)}
- val postRow = Fingerprint(
-     definingClass = "Lcom/x/urt/items/post/",
-     name = "toString",
-     filters = listOf(string("AvailablePost(entryId=")),
- ).requireSingle("Anonymous available post").originalClassDef.type
  val allMethods = allClasses.flatMap { it.methods }
- val postWrappers = allMethods.filter { method ->
-     method.parameterTypes.contains(postRow) && method.parameterTypes.contains(COMPOSER)
- }
- val callers = allMethods.filter { method ->
-     method.calls(renderer) > 0 && (
-         POST_SCOPES.any(method.definingClass::startsWith) ||
-         (method.parameterTypes.contains(user.type) &&
-             method.parameterTypes.contains("Lkotlin/time/Instant;") &&
-             method.parameterTypes.contains(COMPOSER) &&
-             postWrappers.any { it.definingClass == method.definingClass && it.calls(method) > 0 })
-     )
- }
- if(callers.size!=2||callers.sumOf{it.calls(renderer)}!=2)throw PatchException("Anonymous expected exactly 2 post attribution call sites, found ${callers.size}: $callers")
  fun replaceCall(m:MutableMethod,index:Int,ref:MethodReference){
   val ins=m.implementation!!.instructions[index]
   val args=when(ins){is FiveRegisterInstruction->listOf(ins.registerC,ins.registerD,ins.registerE,ins.registerF,ins.registerG).take(ins.registerCount);is RegisterRangeInstruction->(ins.startRegister until ins.startRegister+ins.registerCount).toList();else->throw PatchException("Unsupported invoke")}
@@ -124,7 +121,69 @@ private fun installAnonymousNames(){
  val mutableOwners=mutableMapOf<String,app.morphe.patcher.util.proxy.mutableTypes.MutableClass>()
  fun owner(t:String)=mutableOwners.getOrPut(t){c.mutableClassDefBy(t)}
 
- for(caller in callers){val m=requireExactlyOne("Anonymous caller mutable",owner(caller.definingClass).methods.filter{it.toString()==caller.toString()});val indices=m.implementation!!.instructions.withIndex().filter{it.value.opcode in STATICS&&it.value.getReference<MethodReference>()?.toString()==renderer.toString()}.map{it.index};for(i in indices.sortedDescending())replaceCall(m,i,renderBridge);println("Anonymous attribution caller: $m")}
+ fun hookAttribution(caller:Method, target:Method, bridge:MethodReference) {
+  val mutable=owner(caller.definingClass)
+  val candidates=mutable.methods.filter { m ->
+   m.calls(target)>0 && (m.toString()==caller.toString() ||
+    // Media Blur may move the row body to its own same-signature delegate before us.
+    (is1253 && caller.definingClass=="Lcom/x/urt/items/post/u;" && caller.name=="d" &&
+     m.name=="pikoBlurOriginal_d" && m.parameterTypes==caller.parameterTypes && m.returnType==caller.returnType))
+  }
+  val m=requireExactlyOne("Anonymous caller mutable",candidates)
+  val index=requireExactlyOne("Anonymous static call in $m",m.implementation!!.instructions.withIndex()
+   .filter { it.value.opcode in STATICS && it.value.getReference<MethodReference>()?.toString()==target.toString() }.map { it.index })
+  replaceCall(m,index,bridge)
+  println("Anonymous attribution caller: $m")
+ }
+ val attributionCount: Int
+ if(is1253){
+  val helper=requireExactlyOne("Anonymous 12.53 post attribution helper",allMethods.filter { it.toString()==postHelperRef && it.calls(renderer)==1 })
+  val routes=linkedSetOf(
+   "Lcom/x/urt/items/post/u;->d",
+   "Lcom/x/ui/common/post/quote/a;->a",
+   "Lcom/x/ui/common/post/quote/a;->c",
+   "Lcom/x/urt/immersive/o;->c",
+  )
+  // This helper also has callers outside these post surfaces. Wrap only its audited
+  // post routes, letting its Compose restart callback retain the presentation user.
+  val routeMethods=routes.map { route -> requireExactlyOne("Anonymous post route $route",
+   allMethods.filter { "${it.definingClass}->${it.name}"==route && it.parameterTypes.contains(COMPOSER) && it.calls(helper)==1 }) }
+  val postBridge=renderBridgeFor(helper,"renderPostAttribution",1)
+  routeMethods.forEach { hookAttribution(it,helper,postBridge) }
+  // The R8-merged lambda contains other UI. Only its nested-quote branch has the
+  // original renderer invoke, consuming quote/nested/f's captured author + time.
+  val nested=requireExactlyOne("Anonymous nested quote attribution",allMethods.filter { m ->
+   m.definingClass=="Lcom/x/ui/common/e4;" && m.name=="invoke" && m.calls(renderer)==1 &&
+    m.implementation?.instructions?.any { i ->
+     i.opcode==Opcode.IGET_OBJECT &&
+      i.getReference<FieldReference>()?.let { it.definingClass=="Lcom/x/ui/common/post/quote/nested/f;" && it.type=="Lkotlin/time/Instant;" }==true
+    }==true
+  })
+  hookAttribution(nested,renderer,renderBridge)
+  attributionCount=routes.size+1
+ } else {
+  val postRow = Fingerprint(
+      definingClass = "Lcom/x/urt/items/post/",
+      name = "toString",
+      filters = listOf(string("AvailablePost(entryId=")),
+  ).requireSingle("Anonymous available post").originalClassDef.type
+  val postWrappers = allMethods.filter { method ->
+      method.parameterTypes.contains(postRow) && method.parameterTypes.contains(COMPOSER)
+  }
+  val callers = allMethods.filter { method ->
+      (
+          POST_SCOPES.any(method.definingClass::startsWith) ||
+          (method.parameterTypes.contains(user.type) &&
+              method.parameterTypes.contains("Lkotlin/time/Instant;") &&
+              method.parameterTypes.contains(COMPOSER) &&
+              postWrappers.any { it.definingClass == method.definingClass && it.calls(method) > 0 })
+      ) && method.calls(renderer) > 0
+  }
+  if(callers.size!=2||callers.sumOf{it.calls(renderer)}!=2)
+   throw PatchException("Anonymous expected exactly 2 post attribution call sites, found ${callers.size}: $callers")
+  callers.forEach { hookAttribution(it,renderer,renderBridge) }
+  attributionCount=callers.size
+ }
  // Expanded post/quote paths emit name and handle directly. Require the paired getter contract,
  // UI namespace and Composer usage; do not hook logging, share actions or model serializers.
  val direct=allClasses.filter{cl->cl.type.startsWith("Lcom/x/urt/items/post/")||cl.type.startsWith("Lcom/x/postdetail/")}.flatMap{it.methods}.filter{m->m.calls(displayName)>0&&m.calls(formattedHandle)>0&&m.refs().any{it.parameterTypes.contains(COMPOSER)}}.toList()
@@ -144,5 +203,5 @@ private fun installAnonymousNames(){
  }.map{it.index+1})
  replaceCall(social,slot,ImmutableMethodReference(N,"display",listOf(O),S))
  println("Anonymous repost renderer: $social")
- println("Anonymous Names: ${callers.size} attribution calls, $directCount direct reads, 1 repost label, ${methods.size} delegating methods")
+ println("Anonymous Names: $attributionCount attribution calls, $directCount direct reads, 1 repost label, ${methods.size} delegating methods")
 }

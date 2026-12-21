@@ -135,7 +135,7 @@ val permanentlyHidePosts=bytecodePatch(name="NewX: Permanently Hide Posts",
     description="Masque individuellement les posts depuis leur menu. Nécessite le filtre par mots-clés de Piko.",
     default=false){
     compatibleWith(Compatibility(name="NewX",packageName="com.twitter.android",apkFileType=ApkFileType.APKM,
-        targets=listOf(AppTarget(version="12.43.0-prod.01"))))
+        targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"))))
     availability { installer, _ ->
         if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
     }
@@ -166,20 +166,22 @@ val permanentlyHidePosts=bytecodePatch(name="NewX: Permanently Hide Posts",
             const-string v1, "Lfr/nesquik/hidden/Settings;"
             invoke-static {v0,v1}, $R->configureCustomScreen($S$S)V
         """.trimIndent())
-        val enum=mutableClassDefBy(E)
+        val newer=packageMetadata.versionName=="12.53.0-prod.01"
+        val enumDescriptor=if(newer) "Lcom/x/models/y5;" else E
+        val enum=mutableClassDefBy(enumDescriptor)
         val init=enum.methods.single{it.name=="<clinit>"}
         val enumCode=init.implementation!!.instructions
         require(enumCode.last().opcode==Opcode.RETURN_VOID && enumCode[1].getReference<StringReference>()?.string=="None")
         init.addInstructions(enumCode.lastIndex,"""
-            new-instance v0, $E
+            new-instance v0, $enumDescriptor
             const-string v1, "NesquikPermanentHideLocal"
             const/4 v2, 0x0
-            invoke-direct {v0,v1,v2}, $E-><init>(${S}I)V
+            invoke-direct {v0,v1,v2}, $enumDescriptor-><init>(${S}I)V
             sput-object v0, $M->action:$O
         """.trimIndent())
-        installMenuHooks()
+        if(newer) { installMenu1253(); installBridges1253() } else installMenuHooks()
         // Validate and expose only fields and methods referenced by the compiled extension.
-        for(type in listOf("Projection","Menu","Store")){
+        for(type in listOf("Projection","Menu","Store","Model","Signal")){
             for(method in mutableClassDefBy("Lfr/nesquik/hidden/$type;").methods){
                 for(ins in method.implementation?.instructions.orEmpty()){
                     val f=ins.getReference<FieldReference>()
@@ -195,8 +197,9 @@ val permanentlyHidePosts=bytecodePatch(name="NewX: Permanently Hide Posts",
                 }
             }
         }
-        val presenter=classDefBy(PRESENTER)
+        val presenter=classDefBy(if(newer) "Lcom/x/urt/items/post/options/c0;" else PRESENTER)
         require(presenter.fields.count{it.type=="Lcom/x/models/timelines/items/k1;"}==1)
+        if(newer) installSurfaces1253() else {
         val surfaces=listOf("Lcom/x/urt/ui/b;","Lcom/x/postdetailsheet/r;","Lcom/x/postdetailsheet/k;",
             "Lcom/x/video/tab/g9;","Lcom/x/video/tab/k7;","Lcom/x/video/tab/z7;","Lcom/x/urt/ui/t0;",
             "Lcom/x/urt/ui/module/s;","Lcom/google/android/gms/internal/mlkit_vision_common/d9;")
@@ -218,5 +221,6 @@ val permanentlyHidePosts=bytecodePatch(name="NewX: Permanently Hide Posts",
             if(sites==0)throw PatchException("Missing UI list read: $type")
             println("Permanent hide: $type: $sites list reads")
         }
+            }
     }
 }

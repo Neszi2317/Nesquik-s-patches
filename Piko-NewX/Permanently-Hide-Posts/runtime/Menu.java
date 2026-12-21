@@ -1,7 +1,6 @@
 package fr.nesquik.hidden;
 import android.widget.Toast;
 import app.morphe.extension.shared.Utils;
-import com.x.models.timelines.items.k1;
 import java.lang.reflect.*;
 import java.util.*;
 
@@ -38,17 +37,18 @@ public final class Menu {
     public static boolean handle(Object presenter,Object value){
         if(value==null || value!=action)return false;
         try {
-            k1 selected=null;
+            Object selected=null;
+            Class<?> postClass=Model.postClass();
             for(Class<?> type=presenter.getClass();type!=null;type=type.getSuperclass()){
                 for(Field f:type.getDeclaredFields()){
-                    if(f.getType()!=k1.class || Modifier.isStatic(f.getModifiers()))continue;
+                    if(f.getType()!=postClass || Modifier.isStatic(f.getModifiers()))continue;
                     f.setAccessible(true);
-                    k1 candidate=(k1)f.get(presenter);
+                    Object candidate=f.get(presenter);
                     if(selected!=null && candidate!=null && selected!=candidate)throw new IllegalStateException();
                     if(candidate!=null)selected=candidate;
                 }
             }
-            String id=selected==null?null:String.valueOf(selected.getId());
+            String id=String.valueOf(Model.id(selected));
             if(!Ids.valid(id))throw new IllegalStateException();
             Store.IO.execute(()->{
                 try { Store.edit(Collections.singleton(id),null,false);message("Post masqué"); }

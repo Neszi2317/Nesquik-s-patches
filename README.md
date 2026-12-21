@@ -7,7 +7,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | Application | Patchs | Versions déclarées |
 | --- | --- | --- |
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
-| X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 |
+| X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 et 12.53.0-prod.01 |
 | X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
 | YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · cache tactile, écran noir avec audio ou saut par passage (expérimental) | 21.49.124, 21.49.128 |
@@ -26,7 +26,7 @@ La version expérimentale de Gemini dans la description restaure un bouton déj�
 
 ## Patch X indépendant
 
-[Permanently Hide Posts 0.1.1](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮ de X 12.43.0-prod.01. Pour la correction compatible Piko 3.12.0-dev.6, actualise la source Nesquik’s patches en **0.4.1**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
+[Permanently Hide Posts 0.1.2](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮. Sur X 12.53.0-prod.01, actualise Nesquik’s patches en **0.4.46** et Piko en **3.13.0-dev.3** ; sur X 12.43.0-prod.01, conserve **Piko 3.12.0-dev.6**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
 
 ## Importer dans Morphe
 

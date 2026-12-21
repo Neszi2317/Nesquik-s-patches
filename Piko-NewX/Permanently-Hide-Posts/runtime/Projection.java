@@ -1,6 +1,4 @@
 package fr.nesquik.hidden;
-import com.x.models.*;
-import com.x.models.timelines.items.k1;
 import static app.morphe.extension.newx.timeline.NewXTimelineFilter.*;
 import java.util.*;
 
@@ -36,10 +34,10 @@ public final class Projection {
     }
     private static Object visit(Object row,Set<String> ids,int depth,Set<Object> removed){
         if(depth>32 || row==null)return row;
-        if(row instanceof k1){
-            k1 post=(k1)row;
-            if(ids.contains(String.valueOf(post.getId())) || hidden(post.a,ids,0)){
-                if(removed!=null)removed.add(post.getId());
+        if(Model.postClass().isInstance(row)){
+            Object id=Model.id(row);
+            if(ids.contains(String.valueOf(id)) || hidden(Model.result(row),ids,0)){
+                if(removed!=null && id!=null)removed.add(id);
                 return null;
             }
         }else if(isTimelineModuleItem(row)){
@@ -66,14 +64,14 @@ public final class Projection {
         }
         return row;
     }
-    private static boolean hidden(p6 result,Set<String> ids,int depth){
-        if(!(result instanceof s1) || depth>16)return false;
-        s1 item=(s1)result;
-        q8 repost=item.d;
-        return matches(item.b,ids) || hidden(item.c,ids,depth+1) ||
-            (repost!=null && (matches(repost.a,ids) || hidden(repost.b,ids,depth+1)));
+    private static boolean hidden(Object result,Set<String> ids,int depth){
+        if(result==null || depth>16)return false;
+        Object repost=Model.repost(result);
+        return matches(Model.canonical(result),ids) || hidden(Model.quote(result),ids,depth+1) ||
+            (repost!=null && (matches(Model.canonical(repost),ids) || hidden(Model.quote(repost),ids,depth+1)));
     }
-    private static boolean matches(v0 post,Set<String> ids){
-        return post!=null && (ids.contains(String.valueOf(post.a)) || ids.contains(String.valueOf(post.B)));
+    private static boolean matches(Object post,Set<String> ids){
+        return post!=null && (ids.contains(String.valueOf(Model.canonicalId(post))) ||
+            ids.contains(String.valueOf(Model.quotedId(post))));
     }
 }

@@ -1,0 +1,69 @@
+{
+  "patch": "NewX: Hide Profile Pictures & Banners",
+  "scope": "Local avatar and banner replacements; no edits to X account records or serializers.",
+  "tool": "Morphe Desktop 2.8.0-dev.1",
+  "candidateXModuleSha256": "2f7568b4958ca9df6fbc241dfb10e2ee1488a8cc94c442a617dd7d434024c17c",
+  "current": {
+    "inputSha256": "c5522aea560998e2460c4c51714068af13dad2ba38ad7157eccc2caf687a15f5",
+    "piko": "3.13.0-dev.3",
+    "nativeRoutes": "Coil-only: avatar request, shared theme-aware banner URL resolver used by five profile surfaces and main tabs, separate typed avatar/banner viewer gates.",
+    "result": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.53.0-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Filter posts by keyword",
+        "NewX: Hide Profile Pictures & Banners"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ]
+    },
+    "rebuiltDexAudit": "PASS: Coil-only avatar, six banner surfaces, cache/placeholder/draw, and distinct avatar/banner viewer gates"
+  },
+  "legacy": {
+    "inputSha256": "e4958355c0c60c0ed582328b6c723572229feb8e438a7c090893e32f7058f2b4",
+    "piko": "3.12.0-dev.6",
+    "nativeRoutes": "Glide and Coil: original avatar, four profile banner renderers and two viewer source guards.",
+    "result": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.43.0-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Filter posts by keyword",
+        "NewX: Hide Profile Pictures & Banners"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ]
+    }
+  },
+  "hostProfileChecks": "20,052 assertions and restart persistence with host-only preferences and graphics adapters.",
+  "physicalDeviceTest": false
+}

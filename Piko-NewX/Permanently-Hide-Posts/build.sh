@@ -13,7 +13,7 @@ mapfile -t stubs < <(find "$d/stubs" -name '*.java')
 zipclasses(){ (cd "$1" && zip -qr "$2" .); }
 zipclasses "$build/stubs" "$build/stubs.jar"
 zipclasses "$build/ext" "$build/ext.jar"
-java -cp "$tc/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -jvm-target 11 -no-stdlib -no-reflect -classpath "$tc/morphe.jar:$tc/kotlin-stdlib-2.4.jar" -d "$build/jvm" "$d/patch/Hidden.kt"
+java -cp "$tc/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -jvm-target 11 -no-stdlib -no-reflect -classpath "$tc/morphe.jar:$tc/kotlin-stdlib-2.4.jar" -d "$build/jvm" "$d"/patch/*.kt
 zipclasses "$build/jvm" "$build/patch.jar"
 d8=(java -cp "$tc/r8.jar" com.android.tools.r8.D8 --release --min-api 28 --lib "$tc/android.jar")
 "${d8[@]}" --classpath "$build/stubs.jar" --output "$build/rdex" "$build/ext.jar"

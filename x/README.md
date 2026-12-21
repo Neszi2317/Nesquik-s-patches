@@ -1,10 +1,10 @@
 # Patchs X de Nesquik
 
-Les cinq patchs ciblent `com.twitter.android` 12.43.0-prod.01. Ajouter le bundle Nesquik et la source Piko 3.12.0-dev.6 dans Morphe. Dans le même patching, sélectionner au minimum **NewX: Filter posts by keyword** dans Piko, puis les patchs personnalisés souhaités.
+Les cinq patchs du module, ainsi que le module séparé de masquage permanent, sont compatibles avec `com.twitter.android` 12.43.0-prod.01 et 12.53.0-prod.01. Ajouter le bundle Nesquik et la source Piko 3.12.0-dev.6 dans Morphe. Dans le même patching, sélectionner au minimum **NewX: Filter posts by keyword** dans Piko, puis les patchs personnalisés souhaités.
 
 ### X 12.53.0-prod.01
 
-Avec **Piko 3.13.0-dev.3**, sélectionner le filtre par mots-clés officiel **NewX: Filter posts by keyword**. Les trois patchs **NewX: In-App Media Blur**, **NewX: Advanced Global Keyword Filter** et **NewX: Hide all sensitive posts** prennent en charge cette version. Les autres patchs X restent proposés sur 12.43.0 uniquement.
+Avec **Piko 3.13.0-dev.3**, sélectionner le filtre par mots-clés officiel **NewX: Filter posts by keyword**. Le bundle **0.4.46** prend en charge les six patchs X. Le portage ajoute les noms anonymes à l’attribution des posts, le masquage des avatars et bannières au nouveau moteur Coil, et remet l’action de masquage permanent dans le menu natif. L’anonymisation ne couvre pas textuellement les mentions ni l’ensemble des écrans.
 
 Le bouton B apparaît à côté du menu ⋮ de la publication principale ouverte, indépendamment de la présence du bouton Grok. Il agit sur les médias des réponses, pas sur la publication principale ni sur le fil d'accueil. Les réglages sont dans **Piko → Contenu**. La construction de l'APK et les scénarios du bouton ont été vérifiés avec Morphe et des tests JVM ; l'affichage et les gestes sur un téléphone Android n'ont pas été vérifiés.
 
@@ -14,7 +14,7 @@ Le bouton B apparaît à côté du menu ⋮ de la publication principale ouverte
 - L'adaptateur ajoute les titres dans les ressources anglaises et françaises, puis enregistre les cinq réglages dans le catalogue **Piko → Contenu**. Il vérifie que le catalogue officiel a été initialisé avant d'y ajouter les entrées.
 - Les filtres sensibles et par mots-clés personnalisés complètent le pipeline de filtrage de la version de Piko testée. Les résolveurs nécessaires à cette opération proviennent du tag Piko `v3.12.0-dev.5`. Le script récupère quelques classes de support dans l'artefact publié à la compilation. Les patchs Piko sélectionnables et ses extensions Android sont fournis par la source officielle.
 - Les clés des réglages restent celles du portage 12.43 précédent. Les préférences de l'application se conservent lors d'une mise à jour avec le même paquet et la même signature.
-- Le bouton Flou occupe la place de Grok dans l’en-tête de la publication principale. Depuis le bundle **0.4.2**, le rendu du corps des réponses reçoit aussi l’état de ce bouton quand il est appelé directement. Le flou s’applique aux médias des réponses et de leurs citations. Les médias de la publication principale gardent leur rendu d’origine.
+- Sur X 12.43, le bouton Flou occupe la place de Grok dans l’en-tête de la publication principale. Depuis le bundle **0.4.2**, le rendu du corps des réponses reçoit aussi l’état de ce bouton quand il est appelé directement. Le flou s’applique aux médias des réponses et de leurs citations. Les médias de la publication principale gardent leur rendu d’origine.
 - Les tests JVM exécutent le bouton et les renderers avec des doublures Compose. Ils reproduisent le passage sans flou de la version précédente et vérifient le nouveau rendu dans le détail et le panneau de réponses. Les essais visuels et tactiles dans X restent à faire sur Android. [Résultats du patching](../verification/x-blur-0.4.2.json)
 
 ## Build et audit
