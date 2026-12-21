@@ -65,7 +65,7 @@ private fun parseCsv(s:String):List<String>{val out=mutableListOf<String>();val 
 
 @Suppress("unused")
 val advancedGlobalFilterPatch=bytecodePatch(name="NewX: Advanced Global Keyword Filter",description="Filtre local global avec import TXT/CSV/JSON, pseudos, citations, réponses et tendances. Configuration avant patching et dans Piko.",default=false){
-    unsupportedOnMount(false);compatibleWith(Compatibility(packageName="com.twitter.android", name="NewX", apkFileType=ApkFileType.APKM, targets=listOf(AppTarget(version="12.43.0-prod.01"))))
+    unsupportedOnMount(false);compatibleWith(Compatibility(packageName="com.twitter.android", name="NewX", apkFileType=ApkFileType.APKM, targets=listOf(AppTarget(version="12.43.0-prod.01"), AppTarget(version="12.53.0-prod.01"))))
     dependsOn(seeds)
     keywords();file1();file2();importMode();mode();strict();fold();exportFolder()
     extendWith("extensions/advanced.mpe")

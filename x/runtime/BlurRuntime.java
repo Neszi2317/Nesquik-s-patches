@@ -1,14 +1,16 @@
 package app.morphe.extension.newx.mediablur;
-import android.content.Context;import android.view.MotionEvent;import android.view.ViewConfiguration;
+import android.content.Context;import android.graphics.RenderEffect;import android.graphics.Shader;import android.view.MotionEvent;import android.view.ViewConfiguration;
 import java.util.*;import kotlin.jvm.functions.*;
 import static app.morphe.extension.newx.mediablur.Reflector.*;
 /** ABI pinned to the inspected X 12.43.0-prod.01. Uses the app's own Compose runtime. */
 public final class BlurRuntime {
  private static final Map<Object,Session> SESSIONS=Collections.synchronizedMap(new WeakHashMap<Object,Session>());
  private static final Map<Object,Object> ORIGINALS=Collections.synchronizedMap(new WeakHashMap<Object,Object>());
+ private static volatile boolean abi1253;
+ private static String localType(){return abi1253?"androidx.compose.runtime.j0":"androidx.compose.runtime.g0";}
  private static Object local;
  private static Object rowLocal;
- private static synchronized Object rowLocal(){if(rowLocal==null)rowLocal=make("androidx.compose.runtime.g0",new Function0<Object>(){public Object invoke(){return null;}},(byte)1);return rowLocal;}
+ private static synchronized Object rowLocal(){if(rowLocal==null)rowLocal=make(localType(),new Function0<Object>(){public Object invoke(){return null;}},(byte)1);return rowLocal;}
  private static final class Row {
   final boolean mediaAllowed;
   final boolean root;
@@ -21,18 +23,19 @@ public final class BlurRuntime {
  private static boolean mediaAllowed(Object composer){Row row=row(composer);return row!=null&&row.mediaAllowed;}
  private static boolean rootHeader(Object composer){Row row=row(composer);return row!=null&&row.root;}
  private static Object unit(){return field(cls("kotlin.Unit"),"a");}
- private static synchronized Object local(){if(local==null)local=make("androidx.compose.runtime.g0",new Function0<Object>(){public Object invoke(){return null;}},(byte)1);return local;}
+ private static synchronized Object local(){if(local==null)local=make(localType(),new Function0<Object>(){public Object invoke(){return null;}},(byte)1);return local;}
  private static Context context(){Context c=(Context)stat("app.morphe.extension.shared.Utils","getContext");BlurPreferences.init(c);return c;}
  private static Session session(Object composer){return (Session)call(composer,"m",local());}
  private static final class Session {
   final SessionState state=new SessionState();
   final long rootId;
-  Session(Object controller){rootId=PostIdentity.rootPostId(controller);}
-  final Object revision=stat("androidx.compose.runtime.i","s",Integer.valueOf(0));
+  Session(Object controller){rootId=abi1253?((Number)field(call(controller,"V"),"a")).longValue():PostIdentity.rootPostId(controller);}
+  final Object revision=stat("androidx.compose.runtime.i",abi1253?"y":"s",Integer.valueOf(0));
   void observe(){call(revision,"getValue");}
   void changed(){int n=((Number)call(revision,"getValue")).intValue();call(revision,"setValue",n+1);}
  }
  public static void scope(final Object[] args,final int which){
+  if(which>=4)abi1253=true;
   final int composerIndex;
   final String owner;
   final String method;
@@ -45,21 +48,27 @@ public final class BlurRuntime {
     composerIndex=5;owner="com.x.sensitivemedia.api.c";method="pikoBlurOriginal_b";break;
    case 3:
     composerIndex=3;owner="com.x.urt.items.post.g";method="pikoBlurOriginal_a";break;
+   case 4:
+    composerIndex=4;owner="com.x.postdetail.e";method="pikoBlurOriginal_d";break;
+   case 5:
+    composerIndex=5;owner="com.x.postdetailsheet.a";method="pikoBlurOriginal_b";break;
+   case 6:
+    composerIndex=6;owner="com.x.urt.items.post.u";method="pikoBlurOriginal_d";break;
    default:
     throw new IllegalArgumentException("Unknown media blur scope: "+which);
   }
   final Object composer=args[composerIndex];
   final Object value;
-  if(which==2||which==3){
+  if(which==2||which==3||which==6){
    Session current=session(composer);
    if(current==null){stat(owner,method,args);return;}
    Row inherited=row(composer);
    if(which==3&&inherited!=null){stat(owner,method,args);return;}
    long id=PostIdentity.rowPostId(args[0]);
    boolean allowed=PostIdentity.mediaAllowed(inherited==null?null:inherited.mediaAllowed,id,current.rootId);
-   value=call(rowLocal(),"a",new Row(allowed,which==2&&inherited==null&&id==current.rootId));
+   value=call(rowLocal(),"a",new Row(allowed,(which==2||which==6)&&inherited==null&&id==current.rootId));
   }else{
-   Object model=which==0?args[1]:field(args[0],"f");
+   Object model=(which==0||which==4)?args[1]:which==5?call(args[0],"d"):field(args[0],"f");
    Session current=SESSIONS.get(model);if(current==null){current=new Session(model);SESSIONS.put(model,current);}
    value=call(local(),"a",current);
   }
@@ -78,14 +87,35 @@ public final class BlurRuntime {
   String key=(String)call(model,"a");
   if(key==null||key.length()==0)throw new IllegalStateException("Missing native media identity");
   if(!s.state.hidden(key))return base;
-  Object blurred=stat("androidx.compose.ui.draw.j","b",base,BlurPreferences.radius(),BlurPreferences.radius(),field(cls("androidx.compose.ui.graphics.n0"),"b"));
+  Object blurred=abi1253?graphics1253(base,BlurPreferences.radius()):stat("androidx.compose.ui.draw.j","b",base,BlurPreferences.radius(),BlurPreferences.radius(),field(cls("androidx.compose.ui.graphics.n0"),"b"));
   if(BlurPreferences.reveal()){
    Object interop=make("androidx.compose.ui.input.pointer.z");
    field(interop,"a",new RevealTouch(s,key));
    // Ancestor pointer interop consumes the reveal gesture before descendant click handlers.
-   blurred=call(blurred,"p0",interop);
+   blurred=call(blurred,abi1253?"T":"p0",interop);
   }
   ORIGINALS.put(blurred,base);return blurred;
+ }
+ public static void button1253(Object rowModel,Object composer){
+  Session s=session(composer);
+  if(s==null||!rootHeader(composer))return;
+  Context c=context();
+  call(composer,"n0",0x364b1503);
+  try{
+   s.observe();
+   if(!BlurPreferences.enabled())return;
+   Object icon=icon(null,composer);
+   Object modifier=field(cls("androidx.compose.ui.q"),"a");
+   modifier=stat("androidx.compose.foundation.layout.v3","i",modifier,40f);
+   stat("com.x.ui.common.text.n","b",icon,modifier,null,label(null,composer),click(null,composer),composer,0,0);
+  }finally{call(composer,"y");}
+ }
+ private static Object graphics1253(Object base,float radius){
+  final float px=radius*context().getResources().getDisplayMetrics().density;
+  final Object effect=make("androidx.compose.ui.graphics.p",RenderEffect.createBlurEffect(px,px,Shader.TileMode.CLAMP));
+  return stat("androidx.compose.ui.graphics.n0","u",base,new Function1<Object,Object>(){
+   public Object invoke(Object layer){call(layer,"j",effect);return unit();}
+  });
  }
  private static final class RevealTouch implements Function1<Object,Boolean>{
   final Session s;final String key;float x,y;boolean down,moved;final int slop;

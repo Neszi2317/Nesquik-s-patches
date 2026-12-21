@@ -29,6 +29,8 @@ mapfile -d '' -t blur_fixtures < <(find blur-tests/fixtures -name '*.java' -prin
 compile -cp "$build/core:$runtime_cp" -d "$build/blur" "${blur_fixtures[@]}"
 blur_cp="$build/blur:$build/core:$runtime_cp"
 java -cp "$blur_cp" BlurScopeTest
+java -cp "$blur_cp" Blur1253Test
+java -Dblur.test.reveal=true -cp "$blur_cp" Blur1253Test
 if java -Dblur.test.beforeReplyScope=true -cp "$blur_cp" BlurScopeTest > "$build/blur-before.log" 2>&1; then
     echo "The reply regression test must fail when the old render route bypasses the scope." >&2
     exit 1

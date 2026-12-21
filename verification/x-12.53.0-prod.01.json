@@ -1,0 +1,81 @@
+{
+  "input": {
+    "package": "com.twitter.android",
+    "versionName": "12.53.0-prod.01",
+    "versionCode": 312530001,
+    "format": "XAPK / arm64-v8a",
+    "sha256": "c5522aea560998e2460c4c51714068af13dad2ba38ad7157eccc2caf687a15f5",
+    "publisherCertificateSHA1": "40f3166bb567d3144bca7da466bb948b782270ea",
+    "allSplitsSignatureVerified": true
+  },
+  "tool": "Morphe Desktop 2.8.0-dev.1",
+  "piko": "3.13.0-dev.3",
+  "exactPublishedBundleSha256": "9998615dd0944da9746ec1dff46bab1ead2e818c4efbcf8fd0a5e94ea005e10a",
+  "final": {
+    "success": true,
+    "packageVersion": "12.53.0-prod.01",
+    "appliedPatches": [
+      "NewX: Filter posts by keyword",
+      "NewX: In-App Media Blur",
+      "NewX: Hide all sensitive posts",
+      "NewX: Advanced Global Keyword Filter"
+    ],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      },
+      {
+        "step": "SIGNING",
+        "success": true
+      }
+    ]
+  },
+  "backwardRegression": {
+    "piko": "3.12.0-dev.6",
+    "bundle": "candidate X module",
+    "result": {
+      "success": true,
+      "packageVersion": "12.43.0-prod.01",
+      "appliedPatches": [
+        "NewX: Filter posts by keyword",
+        "NewX: In-App Media Blur",
+        "NewX: Hide all sensitive posts",
+        "NewX: Advanced Global Keyword Filter"
+      ],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ]
+    }
+  },
+  "dexAudit": "PASS: button, settings, two resources, detail/sheet/row scopes and three media renderers in the rebuilt APK",
+  "hostTests": [
+    "legacy header and reply behavior",
+    "independent 12.53 header in full detail and sheet",
+    "toggle and individual tap-to-reveal",
+    "feed and root unaffected",
+    "filter persistence and matching"
+  ],
+  "physicalDeviceTest": false,
+  "notSupportedOnNewVersion": [
+    "NewX: Anonymous Names",
+    "NewX: Hide Profile Pictures & Banners",
+    "NewX: Permanently Hide Posts"
+  ],
+  "catalogDiff": "Same 38 patches and metadata except version 12.53.0-prod.01 added to three X patches."
+}

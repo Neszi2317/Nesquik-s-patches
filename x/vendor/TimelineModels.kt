@@ -3,6 +3,8 @@ package app.crimera.patches.newx.models
 import app.crimera.patches.common.ApkScoped
 import app.crimera.patches.newx.utils.Constants.TIMELINE_FILTER_DESCRIPTOR
 import app.crimera.bytecode.methodReference
+import app.crimera.bytecode.insertHook
+import app.morphe.util.cloneMutable
 import app.crimera.patches.common.scopedMatchAll
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
@@ -24,10 +26,10 @@ private const val ITERABLE_DESCRIPTOR = "Ljava/lang/Iterable;"
 private const val X_PACKAGE_SCOPE = "Lcom/x/"
 
 private object TimelineItemsImmutableListConverterFingerprint : Fingerprint(
-    definingClass = X_PACKAGE_SCOPE,
     parameters = listOf(ITERABLE_DESCRIPTOR),
     custom = { method, _ ->
-        AccessFlags.STATIC.isSet(method.accessFlags) &&
+        (method.definingClass.startsWith(X_PACKAGE_SCOPE) || method.definingClass.startsWith("Lkotlinx/collections/immutable/")) &&
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.returnType.startsWith("Lkotlinx/collections/immutable/")
     },
 )
@@ -97,6 +99,8 @@ internal data class ResolvedNewXTimelineModels(
     val moduleClientEventInfoField: FieldReference,
     val moduleItemField: FieldReference,
     val moduleItemDispensableField: FieldReference,
+    val moduleFeedbackKeysField: FieldReference?,
+    val moduleFeedbackMetadataField: FieldReference?,
     val moduleConstructor: MethodReference,
     val moduleItemConstructor: MethodReference,
 )
@@ -161,13 +165,13 @@ private fun resolveTimelineModels(): ResolvedNewXTimelineModels {
     )
 
     val moduleInnerContentField =
-        moduleClass.requireSingleInstanceField(LIST_DESCRIPTOR, "timeline module children")
+        moduleMatch.fieldForToStringLabel("UrtTimelineModule(innerContent=")
     val moduleHeaderField = moduleMatch.fieldForToStringLabel(", moduleHeader=")
     val moduleFooterField = moduleMatch.fieldForToStringLabel(", moduleFooter=")
     val moduleDisplayTypeField = moduleMatch.fieldForToStringLabel(", displayType=")
     val moduleSortIndexField = moduleClass.requireSingleInstanceField("J", "timeline module sort index")
     val moduleEntryIdField =
-        moduleClass.requireSingleInstanceField(STRING_DESCRIPTOR, "timeline module entry ID")
+        moduleMatch.fieldForToStringLabel(", entryId=")
     val moduleClientEventInfoField = moduleMatch.fieldForToStringLabel(", clientEventInfo=")
     val clientEventInfoDescriptor = clientEventInfoMatch.originalClassDef.type
     if (postClientEventInfoField.type != clientEventInfoDescriptor ||
@@ -179,6 +183,11 @@ private fun resolveTimelineModels(): ResolvedNewXTimelineModels {
                 "model=$clientEventInfoDescriptor",
         )
     }
+    val newModule = moduleClass.fields.count { it.type == LIST_DESCRIPTOR && !AccessFlags.STATIC.isSet(it.accessFlags) } == 2
+    val moduleFeedbackKeysField = if (newModule) moduleMatch.fieldForToStringLabel(", feedbackKeys=") else null
+    val moduleFeedbackMetadataField = if (newModule) moduleMatch.fieldForToStringLabel(", feedbackMetadata=") else null
+    if (newModule && (moduleFeedbackKeysField?.type != LIST_DESCRIPTOR || moduleFeedbackMetadataField?.type != STRING_DESCRIPTOR))
+        throw PatchException("Unrecognized module feedback fields")
     val moduleConstructorParameters = listOf(
         moduleInnerContentField.type,
         moduleHeaderField.type,
@@ -187,7 +196,7 @@ private fun resolveTimelineModels(): ResolvedNewXTimelineModels {
         "J",
         STRING_DESCRIPTOR,
         moduleClientEventInfoField.type,
-    )
+    ) + listOfNotNull(moduleFeedbackKeysField?.type, moduleFeedbackMetadataField?.type)
     val moduleConstructor = moduleClass.methods.singleOrNull { method ->
         method.name == "<init>" &&
             method.parameterTypes.map(CharSequence::toString) == moduleConstructorParameters &&
@@ -233,6 +242,8 @@ private fun resolveTimelineModels(): ResolvedNewXTimelineModels {
         moduleClientEventInfoField = moduleClientEventInfoField,
         moduleItemField = moduleItemField,
         moduleItemDispensableField = moduleItemDispensableField,
+        moduleFeedbackKeysField = moduleFeedbackKeysField,
+        moduleFeedbackMetadataField = moduleFeedbackMetadataField,
         moduleConstructor = moduleConstructor,
         moduleItemConstructor = moduleItemConstructor,
     )
@@ -490,7 +501,35 @@ private fun patchTimelineModelBridges(models: ResolvedNewXTimelineModels) {
                 "$OBJECT_DESCRIPTOR" + "J$STRING_DESCRIPTOR$OBJECT_DESCRIPTOR",
             OBJECT_DESCRIPTOR,
         )
-    copyModule.patchBridge {
+    if (models.moduleFeedbackKeysField != null && models.moduleFeedbackMetadataField != null) {
+        // Preserve the feedback payload when rebuilding a module after filtering.
+        val keys = moduleClass.resolveFieldAccessor(models.moduleFeedbackKeysField, "module feedback keys")
+        val metadata = moduleClass.resolveFieldAccessor(models.moduleFeedbackMetadataField, "module feedback metadata")
+        val bridge = copyModule.cloneMutable(additionalRegisters = 11)
+        val code = bridge.implementation ?: throw PatchException("Missing copyModule body")
+        while (code.instructions.isNotEmpty()) code.removeInstruction(code.instructions.lastIndex)
+        bridge.insertHook(0, relocateBranchTargets = false) {
+            val p = bridge.p0Register
+            move(0, p, OBJECT_DESCRIPTOR)
+            checkCast(0, models.moduleDescriptor)
+            readModelAccessor(keys, 0, 9)
+            readModelAccessor(metadata, 0, 10)
+            for (i in 1..4) move(i, p+i, OBJECT_DESCRIPTOR)
+            move(5,p+5,"J")
+            move(7,p+7,STRING_DESCRIPTOR)
+            move(8,p+8,OBJECT_DESCRIPTOR)
+            checkCast(1, models.moduleInnerContentField.type)
+            checkCast(2, models.moduleHeaderField.type)
+            checkCast(3, models.moduleFooterField.type)
+            checkCast(4, models.moduleDisplayTypeField.type)
+            checkCast(8, models.moduleClientEventInfoField.type)
+            newInstance(0, models.moduleDescriptor)
+            invokeDirect(models.moduleConstructor, *IntArray(11) { it })
+            returnObject(0)
+        }
+        filterClass.methods.remove(copyModule)
+        filterClass.methods.add(bridge)
+    } else copyModule.patchBridge {
         val receiver = copyModule.p0Register
         checkCast(receiver + 1, models.moduleInnerContentField.type)
         checkCast(receiver + 2, models.moduleHeaderField.type)

@@ -8,6 +8,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | --- | --- | --- |
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 |
+| X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
 | YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · cache tactile, écran noir avec audio ou saut par passage (expérimental) | 21.49.124, 21.49.128 |
 | YouTube | Ask Native Action Bar 0.8.6 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |

@@ -58,6 +58,63 @@ public final class InAppMediaBlurPatch {
         "Landroidx/compose/foundation/interaction/l;Landroidx/compose/foundation/t1;Z" +
         TEXT + "Landroidx/compose/ui/semantics/l;" + CLICK + "I)" + MODIFIER;
 
+    // X 12.53 moved the post header into the shared row. Put the toggle before
+    // the native overflow item, not inside the conditional Ask Grok branch.
+    private static final String DETAILS_1253 = "Lcom/x/postdetail/e;->d(Lcom/x/compose/core/q3;Lcom/x/postdetail/g0;" +
+        MODIFIER + CLICK + COMPOSER + "II)V";
+    private static final String SHEET_1253 = "Lcom/x/postdetailsheet/a;->b(Lcom/x/postdetailsheet/e;Ldev/chrisbanes/haze/i1;" +
+        "Lcom/x/photoeditor/tools/text/s;" + MODIFIER + "Lcom/x/composer/minimal/h2;" + COMPOSER + "II)V";
+    private static final String ROW_1253 = "Lcom/x/urt/items/post/u;->d(Lcom/x/urt/items/post/y6;" +
+        "Landroidx/compose/foundation/layout/h3;Lcom/x/urt/items/post/e7;" + CLICK +
+        "Lcom/x/urt/scroll/w;" + MODIFIER + COMPOSER + "I)V";
+    private static final String IMAGE_1253 = "Lcom/x/ui/common/media/l2;->h(Lcom/x/models/v4;" + TEXT +
+        "Lcom/x/ui/common/media/t2;ZLandroidx/compose/ui/layout/r;Lcom/x/ui/common/media/attribution/g;" +
+        "Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;" + MODIFIER + COMPOSER + "I)V";
+    private static final String VIDEO_1253 = "Lcom/x/ui/common/media/l2;->f(Lcom/x/models/d5;Lcom/x/models/media/u3;Z" +
+        "Lkotlin/jvm/functions/Function8;Lkotlin/jvm/functions/Function6;" + MODIFIER + TEXT +
+        "ZZLandroidx/compose/ui/layout/r;Lcom/x/ui/common/media/t2;" + CLICK +
+        "Lcom/x/ui/common/media/attribution/g;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;" + COMPOSER + "III)V";
+    private static final String GIF_1253 = "Lcom/x/ui/common/media/j3;->a(Lcom/x/models/z4;" + MODIFIER + "ZZF" + COMPOSER + "II)V";
+    private static final String SURFACE_1253 = "Lcom/google/android/gms/internal/mlkit_vision_text_common/vh;->a(" +
+        "Landroidx/media3/common/m1;" + MODIFIER + "I" + COMPOSER + "I)V";
+
+    private static void install1253(BytecodePatchContext context, MutableMethod detail) {
+        MutableMethod sheet = method(context, SHEET_1253);
+        MutableMethod row = method(context, ROW_1253);
+        MutableMethod image = method(context, IMAGE_1253);
+        MutableMethod video = method(context, VIDEO_1253);
+        MutableMethod gif = method(context, GIF_1253);
+        MutableMethod surface = method(context, SURFACE_1253);
+        method(context, "Lcom/x/ui/common/text/n;->b(" + ICON + MODIFIER +
+            "Landroidx/compose/foundation/shape/i;" + TEXT + CLICK + COMPOSER + "II)V");
+        List<Instruction> body = code(row);
+        int anchor = findUnique(body, "Lcom/x/urt/items/post/y6;->L:Lcom/x/urt/items/post/options/w0;");
+        Instruction item = body.get(anchor);
+        if (!(item instanceof TwoRegisterInstruction) || ((TwoRegisterInstruction) item).getRegisterB() != 6 ||
+            !reference(body.get(anchor - 1)).equals("Landroidx/compose/runtime/r0;->y()V") ||
+            ((FiveRegisterInstruction) body.get(anchor - 1)).getRegisterC() != 5) {
+            throw new IllegalStateException("Media blur header / overflow contract changed");
+        }
+        // Keep the original label on the same instruction (including branch targets).
+        I.replaceInstruction(row, anchor, new com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x(Opcode.NOP));
+        I.addInstructions(row, anchor + 1, "invoke-static {v6, v5}, " + R + "->button1253(" + OBJECT + OBJECT + ")V\n" +
+            "iget-object v0, v6, Lcom/x/urt/items/post/y6;->L:Lcom/x/urt/items/post/options/w0;");
+        wrap(context, detail, 4, "Landroidx/compose/material3/t5;", 1);
+        wrap(context, sheet, 5, "Lcom/x/postdetailsheet/i;", 3);
+        wrap(context, row, 6, "Landroidx/compose/foundation/layout/e1;", 1);
+        hookMedia(image, 8, 9, 10, -1);
+        hookMedia(video, 5, 15, 16, 18);
+        hookMedia(gif, 1, 5, 6, 7);
+        hookSurface(surface);
+        System.out.println("Media Blur 12.53: independent header button and reply scopes");
+    }
+
+    private static void hookSurface(MutableMethod surface) {
+        I.addInstructions(surface, 0,
+            "move/from16 v0, p2\nmove-object/from16 v1, p3\n" +
+            "invoke-static {v0, v1}, " + R + "->surface(I" + OBJECT + ")I\nmove-result p2");
+    }
+
     private static final ResourcePatch RESOURCES = PatchKt.resourcePatch(null, null, false, patch -> {
         patch.execute((Function1<ResourcePatchContext, Unit>) context -> {
             File destination = context.get("res/drawable", false);
@@ -81,7 +138,7 @@ public final class InAppMediaBlurPatch {
             false, patch -> {
         try {
             PatchBuilder.class.getMethod("compatibleWith", kotlin.Pair[].class).invoke(patch,
-                (Object) new kotlin.Pair[]{patch.invoke("com.twitter.android", new String[]{"12.43.0-prod.01"})});
+                (Object) new kotlin.Pair[]{patch.invoke("com.twitter.android", new String[]{"12.43.0-prod.01","12.53.0-prod.01"})});
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Media blur compatibility ABI", e);
         }
@@ -135,6 +192,15 @@ public final class InAppMediaBlurPatch {
     }
 
     private static void install(BytecodePatchContext context) {
+        var newOwner = context.classDefByOrNull("Lcom/x/postdetail/e;");
+        if (newOwner != null) {
+            for (Method candidate : newOwner.getMethods()) {
+                if (candidate.toString().equals(DETAILS_1253)) {
+                    install1253(context, method(context, DETAILS_1253));
+                    return;
+                }
+            }
+        }
         MutableMethod detail = method(context, DETAIL);
         MutableMethod sheet = method(context, SHEET);
         MutableMethod header = method(context, HEADER);
@@ -153,9 +219,7 @@ public final class InAppMediaBlurPatch {
         hookMedia(image, 3, 4, 5, -1);
         hookMedia(video, 5, 14, 15, 17);
         hookMedia(gif, 1, 5, 6, 7);
-        I.addInstructions(surface, 0,
-            "move/from16 v0, p2\nmove-object/from16 v1, p3\n" +
-            "invoke-static {v0, v1}, " + R + "->surface(I" + OBJECT + ")I\nmove-result p2");
+        hookSurface(surface);
         System.out.println("Media Blur: detail and sheet scopes, native Ask Grok header, reply body, image/video/GIF renderers and Media3 surface");
     }
 

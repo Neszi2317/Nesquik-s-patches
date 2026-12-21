@@ -2,6 +2,13 @@
 
 Les cinq patchs ciblent `com.twitter.android` 12.43.0-prod.01. Ajouter le bundle Nesquik et la source Piko 3.12.0-dev.6 dans Morphe. Dans le même patching, sélectionner au minimum **NewX: Filter posts by keyword** dans Piko, puis les patchs personnalisés souhaités.
 
+### X 12.53.0-prod.01
+
+Avec **Piko 3.13.0-dev.3**, sélectionner le filtre par mots-clés officiel **NewX: Filter posts by keyword**. Les trois patchs **NewX: In-App Media Blur**, **NewX: Advanced Global Keyword Filter** et **NewX: Hide all sensitive posts** prennent en charge cette version. Les autres patchs X restent proposés sur 12.43.0 uniquement.
+
+Le bouton B apparaît à côté du menu ⋮ de la publication principale ouverte, indépendamment de la présence du bouton Grok. Il agit sur les médias des réponses, pas sur la publication principale ni sur le fil d'accueil. Les réglages sont dans **Piko → Contenu**. La construction de l'APK et les scénarios du bouton ont été vérifiés avec Morphe et des tests JVM ; l'affichage et les gestes sur un téléphone Android n'ont pas été vérifiés.
+
+
 ## Intégration
 
 - L'adaptateur ajoute les titres dans les ressources anglaises et françaises, puis enregistre les cinq réglages dans le catalogue **Piko → Contenu**. Il vérifie que le catalogue officiel a été initialisé avant d'y ajouter les entrées.
