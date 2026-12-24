@@ -12,6 +12,7 @@ class CheckSettingsHook {
     static final String FRAGMENT =
         "Lapp/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment;";
     static final String SCREEN = FRAGMENT + "->preferenceScreen:Landroid/preference/PreferenceScreen;";
+    static final String MAIN = "Lapp/morphe/extension/shared/settings/preference/ToolbarPreferenceFragment;->initializeMainScreen(Landroid/preference/PreferenceScreen;)V";
     static final String HOOK = "Lfr/nesquik/visual/Editor;->settings(Landroid/preference/PreferenceFragment;)V";
 
     static String ref(Instruction ins) {
@@ -41,13 +42,18 @@ class CheckSettingsHook {
                         hook = i;
                     }
                     if (instructions.size() != size + 1 || hook < 1 ||
-                            !ref(instructions.get(hook - 1)).equals(SCREEN) ||
+                            !(ref(instructions.get(hook - 1)).equals(SCREEN) || ref(instructions.get(hook + 1)).equals(MAIN)) ||
                             !(instructions.get(hook) instanceof RegisterRangeInstruction range) ||
                             range.getRegisterCount() != 1 ||
                             range.getStartRegister() != changed.getImplementation().getRegisterCount() - 1)
                         throw new AssertionError("Incorrect hook in " + filename);
                     changed.getImplementation().removeInstruction(hook);
-                    changed.getImplementation().removeInstruction(hook - 1);
+                    // Remove both viable anchors; the patch must not silently inject into an unknown layout.
+                    for (int i = changed.getImplementation().getInstructions().size()-1; i>=0; i--) {
+                        String candidate=ref(changed.getImplementation().getInstructions().get(i));
+                        if (candidate.equals(SCREEN) || candidate.equals(MAIN))
+                            changed.getImplementation().removeInstruction(i);
+                    }
                     try {
                         VisualPatchKt.installSettingsHook(changed);
                         throw new AssertionError("Missing screen store accepted");

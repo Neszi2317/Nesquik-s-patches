@@ -164,3 +164,24 @@ youtube/visual-segment-blocker/tests/surface/build.sh .toolchain smoke.apk
 adb install smoke.apk
 adb shell am start -n fr.nesquik.visual/.Harness
 ```
+
+## Morphe 2.8.0-dev.3 / YouTube 21.50.524 (0.4.49)
+
+Morphe now keeps the screen in a local variable rather than assigning
+`YouTubePreferenceFragment.preferenceScreen`. The insertion is anchored at the
+actual `initializeMainScreen(PreferenceScreen)` call after validating the
+getter, result register, and fragment instance. Older field-based layouts are
+still supported. The preference is inserted before sorting/indexing.
+
+- `CheckSettingsHook.java` passed against exact official MPPs 2.7.0-dev.9 and
+  2.8.0-dev.3, and rejected the artificial unsupported layout in each.
+- `CheckExtensionApi.java` verified all 18 extension hook method signatures,
+  flyout decoder ID stores, and 32 runtime method/field links against both.
+  Extract `extensions/{youtube,shared,shared-youtube}.mpe` as
+  `youtube27.dex`, `shared27.dex`, `shared-youtube27.dex` and corresponding
+  `28` files, plus the visual runtime as `runtime.dex`, then run
+  `java -cp morphe28.jar CheckExtensionApi.java 27 28`.
+- SegmentsTest passed 1,200,159 assertions. The visual runtime and every other
+  runtime are byte-identical to 0.4.48.
+- The full APK and live Android interface have not been retested for 21.50.524.
+  Its compatibility is marked experimental; all native hooks remain unchanged.

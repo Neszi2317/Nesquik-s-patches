@@ -1,0 +1,20 @@
+{
+  "base_bundle": "0.4.48",
+  "new_bundle": "0.4.49",
+  "youtube_target": "21.50.524 (experimental)",
+  "official_mpp_sha256": {
+    "2.7.0-dev.9": "22c78396b08f3ed5bf8bc9ffa274c09392a56a7c871f6327f4f499c24331b749",
+    "2.8.0-dev.3": "cef100e63bd8ea9c6f2eecc728bae499dc8637f490498c936504c51fe5b4423a"
+  },
+  "checks": {
+    "settings_hook_both_versions": true,
+    "unsupported_layout_rejected": true,
+    "official_extension_hooks_each_version": 18,
+    "runtime_links_each_version": 32,
+    "segments_tests_assertions": 1200159,
+    "all_runtime_extensions_byte_identical": true,
+    "playlist_search_previous_fix_retained": true,
+    "full_apk_rebuild": false,
+    "physical_device_test": false
+  }
+}

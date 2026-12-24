@@ -16,17 +16,47 @@ private const val RUN = "Lfr/nesquik/visual/Blocker;"
 private const val UI = "Lfr/nesquik/visual/Editor;"
 private const val SETTINGS = "${YT}settings/preference/YouTubePreferenceFragment;"
 
-// Install the preference once the XML screen is ready, before the host prepares it.
-// Morphe 2.7.0-dev.2 moved sorting into a shared helper; that call is not a stable anchor.
+// Install before the host prepares/sorts/indexes the populated preference screen.
+// Morphe 2.8 keeps the screen in a local variable, so the former field store no
+// longer exists. Match the actual screen getter/result and the initializer call.
 internal fun installSettingsHook(initialize: MutableMethod) {
     val code = initialize.implementation!!.instructions
+    val receiver = initialize.implementation!!.registerCount - 1
+    val mainScreen = code.indices.singleOrNull { i ->
+        val instruction = code[i] as? FiveRegisterInstruction
+        val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction?.opcode == Opcode.INVOKE_VIRTUAL && instruction.registerCount == 2 &&
+            method?.name == "initializeMainScreen" && method.returnType == "V" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/preference/PreferenceScreen;") &&
+            method.definingClass == "Lapp/morphe/extension/shared/settings/preference/ToolbarPreferenceFragment;" &&
+            instruction.registerC == receiver
+    }
     val screenStore = code.indices.singleOrNull { i ->
         val instruction = code[i]
         val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
         instruction.opcode == Opcode.IPUT_OBJECT && field?.definingClass == SETTINGS &&
-            field.name == "preferenceScreen" && field.type == "Landroid/preference/PreferenceScreen;"
-    } ?: throw PatchException("Visual Segment Blocker: Settings screen not recognized")
-    initialize.addInstruction(screenStore + 1,
+            field.name == "preferenceScreen" && field.type == "Landroid/preference/PreferenceScreen;" &&
+            (instruction as TwoRegisterInstruction).registerB == receiver
+    }
+    val anchor = if (mainScreen != null) {
+        val call = code[mainScreen] as FiveRegisterInstruction
+        val resultIndex = if (screenStore == mainScreen - 1) mainScreen - 2 else mainScreen - 1
+        val result = code.getOrNull(resultIndex) as? OneRegisterInstruction
+        val getter = code.getOrNull(resultIndex - 1) as? FiveRegisterInstruction
+        if (result?.opcode != Opcode.MOVE_RESULT_OBJECT || result.registerA != call.registerD ||
+            getter?.opcode != Opcode.INVOKE_VIRTUAL || getter.registerCount != 1 ||
+            getter.registerC != receiver ||
+            (getter as? ReferenceInstruction)?.reference.toString() !=
+                "Landroid/preference/PreferenceFragment;->getPreferenceScreen()Landroid/preference/PreferenceScreen;" ||
+            (screenStore == mainScreen - 1 && (code[screenStore] as TwoRegisterInstruction).registerA != result.registerA)) {
+            throw PatchException("Visual Segment Blocker: Settings screen not recognized")
+        }
+        mainScreen
+    } else {
+        // Older supported releases use a field assignment before preparing the screen.
+        (screenStore ?: throw PatchException("Visual Segment Blocker: Settings screen not recognized")) + 1
+    }
+    initialize.addInstruction(anchor,
         "invoke-static/range {p0 .. p0}, $UI->settings(Landroid/preference/PreferenceFragment;)V")
 }
 
@@ -55,7 +85,7 @@ val visualSegmentBlocker = bytecodePatch(
 ) {
     compatibleWith(Compatibility(name = "YouTube", packageName = "com.google.android.youtube",
         apkFileType = ApkFileType.APK, appIconColor = 0xFF0033,
-        targets = listOf("21.49.124", "21.49.128").map { AppTarget(version = it, minSdk = 29) }))
+        targets = listOf("21.49.124", "21.49.128", "21.50.524").map { AppTarget(version = it, minSdk = 29, isExperimental = it == "21.50.524") }))
     extendWith("extensions/visual-segments.dex")
 
     finalize {
