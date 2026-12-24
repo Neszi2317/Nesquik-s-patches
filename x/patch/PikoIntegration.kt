@@ -17,7 +17,7 @@ private const val REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsReg
 private const val TIMELINE = "Lapp/morphe/extension/newx/timeline/NewXTimelineFilter;"
 private const val TEXT = "Ljava/lang/String;"
 private const val CONTENT = "newx.content"
-private const val LINK_ERROR = "Nesquik X requires official Piko 3.12.0-dev.5 with NewX: Filter posts by keyword selected."
+private const val LINK_ERROR = "Nesquik X requires official Piko (3.13.0-dev.3 on X 12.53) with NewX: Filter posts by keyword selected."
 
 private val labels = resourcePatch(default = false) {
     execute {

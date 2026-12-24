@@ -8,3 +8,5 @@
     <string name="piko_newx_profile_images_summary">Remplace les avatars et les bannières par du noir.</string>
     <string name="piko_newx_media_blur_title">Flouter les médias</string>
     <string name="piko_newx_media_blur_summary">Floute les médias dans le détail des posts et permet de les révéler au toucher.</string>
+    <string name="piko_newx_liquid_glass_title">Liquid Glass</string>
+    <string name="piko_newx_liquid_glass_summary">Navigation flottante, réfraction, flou et reflets</string>

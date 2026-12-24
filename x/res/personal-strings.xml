@@ -8,3 +8,5 @@
     <string name="piko_newx_profile_images_summary">Local black avatars and profile banners</string>
     <string name="piko_newx_media_blur_title">In-App Media Blur</string>
     <string name="piko_newx_media_blur_summary">Blur media in post details and reveal each media by tapping.</string>
+    <string name="piko_newx_liquid_glass_title">Liquid Glass</string>
+    <string name="piko_newx_liquid_glass_summary">Floating navigation, refraction, blur and highlights</string>

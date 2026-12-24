@@ -1,0 +1,78 @@
+{
+  "version": "0.4.50",
+  "morpheDesktop": "2.8.0",
+  "Piko": "3.13.0-dev.3",
+  "bundleSha256": "d053993c06e50f146b8f3f84011dadb40152d7f7c4239008ee3f4f918ae1c0b3",
+  "baseApkSha256": "1805f43067ee77d96fb4c0c6fbe3a4ee112a1a1355bde0077428a5eca21f3853",
+  "pikoSha256": "2e771b2e543d1fb1b5915bde27aa68c179ca997b541b25316141984c3c92e30b",
+  "minimal": {
+    "success": true,
+    "packageName": "com.twitter.android",
+    "packageVersion": "12.53.0-prod.01",
+    "isMount": false,
+    "appliedPatches": [
+      "NewX: Filter posts by keyword",
+      "NewX: Liquid Glass"
+    ],
+    "failedPatches": [],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      },
+      {
+        "step": "SIGNING",
+        "success": true
+      }
+    ]
+  },
+  "combined": {
+    "success": true,
+    "packageName": "com.twitter.android",
+    "packageVersion": "12.53.0-prod.01",
+    "isMount": false,
+    "appliedPatches": [
+      "NewX: Browse tweet object",
+      "NewX: Customize navigation bar",
+      "NewX: Customize post menu items",
+      "NewX: Feature switch overrides",
+      "NewX: Filter posts by keyword",
+      "NewX: Permanently Hide Posts",
+      "NewX: Liquid Glass",
+      "NewX: In-App Media Blur",
+      "NewX: Hide all sensitive posts",
+      "NewX: Hide Profile Pictures & Banners",
+      "NewX: Anonymous Names",
+      "NewX: Advanced Global Keyword Filter"
+    ],
+    "failedPatches": [],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      },
+      {
+        "step": "SIGNING",
+        "success": true
+      }
+    ]
+  },
+  "skiaCpuChangedPixels": {
+    "refraction": 15044,
+    "gloss": 9379,
+    "theme": 21570,
+    "transition": 9361,
+    "selection": 4664,
+    "blur": 21567,
+    "scroll": 21437
+  },
+  "androidRuntime": null
+}

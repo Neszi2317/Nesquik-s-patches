@@ -8,6 +8,7 @@ Collection personnelle de patchs Morphe pour **X**, **Reddit**, **YouTube**, **F
 | --- | --- | --- |
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 et 12.53.0-prod.01 |
+| X | [Liquid Glass](x/LIQUID-GLASS.md) · barre flottante, shader Morphe et lentille animée (expérimental, 0.4.50) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
 | X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
 | YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · cache tactile, écran noir avec audio ou saut par passage (expérimental) | 21.49.124, 21.49.128 |
@@ -26,7 +27,7 @@ La version expérimentale de Gemini dans la description restaure un bouton déj�
 
 ## Patch X indépendant
 
-[Permanently Hide Posts 0.1.2](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮. Sur X 12.53.0-prod.01, actualise Nesquik’s patches en **0.4.46** et Piko en **3.13.0-dev.3** ; sur X 12.43.0-prod.01, conserve **Piko 3.12.0-dev.6**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
+[Permanently Hide Posts 0.1.2](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮. Sur X 12.53.0-prod.01, actualise Nesquik’s patches en **0.4.50** et Piko en **3.13.0-dev.3** ; sur X 12.43.0-prod.01, conserve **Piko 3.12.0-dev.6**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
 
 ## Importer dans Morphe
 
@@ -43,14 +44,14 @@ Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.gi
 - **YouTube 21.49.128**. Active les versions expérimentales. Dans **Nesquik’s patches 0.4.32**, coche **Rounded YouTube Captions (21.49.128)** pour le fond arrondi et le texte centré. Pour la recherche en playlist, coche **Playlist search** dans Morphe Patches **2.7.0-dev.1 ou 2.6.0-dev.12** et **YouTube: Playlist Search & Date Filter (21.49.128)** dans **0.4.32**. La loupe ouvre le filtre. La touche de recherche du clavier lance la même recherche que le bouton.
 - **YouTube 21.49.124**. Avec Nesquik’s patches **0.4.24**, coche **Rounded YouTube Captions (21.49.124)** et **YouTube: Playlist Search & Date Filter (21.49.124)**. Pour la recherche en playlist, coche aussi **Playlist search** dans Morphe Patches **2.6.0-dev.2**. Active les versions expérimentales dans les réglages des sources si 21.49.124 n’apparaît pas. [Instructions pour le filtre et les dates d’ajout](youtube/playlist-date-filter/).
 
-- **X**. Ajoute la source officielle **Piko 3.12.0-dev.6** et le bundle **Nesquik's patches**. Dans le même patching, sélectionne le patch officiel **NewX: Filter posts by keyword**, puis les patchs Nesquik souhaités. Leurs réglages apparaissent sous **Piko → Contenu** sur l'APK généré. Tu peux laisser la liste officielle vide et remplir le filtre avancé. Pour reproduire la configuration testée, laisse **NewX: Show sensitive media** décoché.
+- **X**. Ajoute la source officielle **Piko 3.13.0-dev.3** pour X 12.53 ou **Piko 3.12.0-dev.6** pour X 12.43 et le bundle **Nesquik's patches**. Dans le même patching, sélectionne le patch officiel **NewX: Filter posts by keyword**, puis les patchs Nesquik souhaités. Leurs réglages apparaissent sous **Piko → Contenu** sur l'APK généré. Tu peux laisser la liste officielle vide et remplir le filtre avancé. Pour reproduire la configuration testée, laisse **NewX: Show sensitive media** décoché.
 - **Reddit**. Garde la source officielle Morphe et sélectionne au moins un patch qui installe ses réglages, par exemple **Hide navigation buttons**, avec les patchs personnalisés. Sur **2026.48.0**, utilise **Morphe Patches 2.4.0**. Le bundle **0.4.19** ajoute **Reddit: Permanently Hide Posts**, disponible avec le moteur du filtre local. Le menu d’une publication propose **Masquer définitivement** et les réglages **Filtres de contenu → Publications masquées** donnent accès à la liste locale.
 - **YouTube**. Sur **21.30.216**, les deux patchs Ask/Gemini ont été appliqués avec **Ask flyout menu** et **Hide video action buttons** de Morphe Patches **2.1.0-dev.8**. Sur **21.46.522**, la traduction et la variante correspondante des sous-titres arrondis ont été appliquées ensemble.
 - **Samsung Internet 31.0.2.41**. Dans le même patching, garde **SBrowserX Settings, Extensions & Privacy Core** de SBrowserX **1.4.1 à 1.4.8** et coche **Restore Original Samsung Homepage** dans Nesquik’s patches **0.4.23**. Les choix apparaissent dans **Paramètres → Page d’accueil**.
 - **Firefox**. Configure la liste des sites à bloquer dans les options de **Firefox - Local Website Blocker** avant de lancer le patching. Sur Firefox 160.0.1, utilise la préversion Heval 3.1.0-dev.1 pour combiner les deux sources.
 - **Discord 357.17 - Stable (357017)**. Sélectionne **Hide blocked or ignored users**. Bettercord 0.0.13 peut être chargé comme deuxième source. Discord 355.10 reste pris en charge avec Bettercord 0.0.12. Les réglages du filtre se trouvent dans **Paramètres → Nesquik → Comptes masqués**. [Compatibilité et tests](discord/).
 
-Les six patchs X sont sélectionnables individuellement. Leur code JVM est chargé par la source Nesquik. Cette source ajoute ses entrées au registre de l'APK généré par Piko et réutilise son mécanisme de filtrage. La version de Piko indiquée est celle vérifiée pour ce portage.
+Les sept patchs X sont sélectionnables individuellement. Leur code JVM est chargé par la source Nesquik. Cette source ajoute ses entrées au registre de l'APK généré par Piko et réutilise son mécanisme de filtrage. La version de Piko indiquée est celle vérifiée pour ce portage.
 
 ## Développement et publication
 

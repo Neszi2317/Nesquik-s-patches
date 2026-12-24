@@ -29,7 +29,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 11 -target 11 \
     -cp "$morphe:$base:$build/patch" -d "$build/patch" "$source_dir/patch/InAppMediaBlurPatch.java"
 
 python3 "$source_dir/package.py" prepare "$base" "$build" "$output"
-for ext in advanced anonymous profile-images hide-sensitive media-blur; do
+for ext in advanced anonymous profile-images hide-sensitive media-blur liquidglass; do
     [[ -f "$build/extensions/$ext.jar" ]] || continue
     mkdir -p "$build/extensions/$ext"
     java -Xmx1g -cp "$tools/r8.jar" com.android.tools.r8.D8 --release --min-api 29 \
