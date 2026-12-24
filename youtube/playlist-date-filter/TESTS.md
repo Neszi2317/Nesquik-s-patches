@@ -142,3 +142,27 @@ menu compact garde la loupe même en l’absence de la recherche générale
 (configuration téléphone), sans dupliquer l’action ni l’afficher ailleurs
 que dans les playlists. Vérification du code injecté et de la signature,
 pas un essai sur téléphone ou tablette avec compte connecté.
+
+## Morphe 2.8.0-dev.3 (2026-12-24)
+
+The official editor now calls `PlaylistRoutes.send` from `EditPlaylistRequest.fetch`.
+The patch captures the request body and the returned JSONObject before the
+official parser converts it to String. Morphe 2.7 still uses `sendRequest`.
+The renderer text parser is local because Morphe 2.8 removed
+`ChannelSearchRequest.parseText`. The complete bundle preserves every other
+runtime extension byte for byte from 0.4.46.
+
+- Run `tests/host.sh` (73 assertions including text renderer tests).
+- Compile `src/PlaylistDateFilterPatch.kt` and `tests/WatchLaterHookTest.kt` together
+  with the pinned Kotlin toolchain; invoke `fr.nesquik.patch.playlistdate.WatchLaterHookTestKt`
+  with `extensions/youtube.mpe` extracted as DEX from authentic official 2.7.0-dev.9 and 2.8.0-dev.3 bundles respectively.
+- Extract the three Morphe extension DEX files as `yt27.dex`, `shared27.dex`,
+  `shared-youtube27.dex` and equivalent `28` files, plus the updated
+  `extensions/nesquik-playlist-date.dex` as `runtime.dex`; run
+  `java -cp morphe28.jar CheckLinks.java 27 28` from that directory.
+  All 231 method/field references resolved for both versions.
+
+The hook and runtime linkage checks use the exact official extension DEX files.
+A full APK patch of YouTube 21.50.524 and phone/tablet testing were not performed
+in this update: the original APK was not accessible from APKMirror. The native
+YouTube completion fingerprint is unchanged from the previously tested 0.4.44.

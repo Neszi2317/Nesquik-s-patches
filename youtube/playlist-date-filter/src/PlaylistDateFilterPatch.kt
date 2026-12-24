@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -87,7 +88,7 @@ val playlistDateFilter2150523 = playlistDateFilterPatch(
 
 @Suppress("unused")
 val playlistDateFilter2150524 = playlistDateFilterPatch(
-    "YouTube: Playlist Search & Date Filter (21.50.524)", "21.50.524", "2.7.0-dev.9",
+    "YouTube: Playlist Search & Date Filter (21.50.524)", "21.50.524", "2.7.0-dev.9 or 2.8.0-dev.3",
     PlaylistEditSchema("Lanic;", "Lamxo;", "Lbjub;", "Lbnlo;", "Lbjuc;", "Lbjuf;", "Lbjug;", "Lbecd;", "o", true),
 )
 
@@ -237,32 +238,69 @@ private fun playlistDateFilterPatch(
         for (name in listOf("EditPlaylistRequest", "SaveToWatchLaterRequest")) {
             val request = mutableClassDefByOrNull(REQUEST_CLASSES + name + ";")
             if (request == null && name == "SaveToWatchLaterRequest") continue
-            val direct = request?.methods?.singleOrNull { candidate ->
-                candidate.name == "sendRequest" && candidate.parameterTypes.firstOrNull() == "Ljava/lang/String;" &&
-                    candidate.returnType == "Lorg/json/JSONObject;"
-            } ?: throw PatchException("Unsupported Morphe Watch later response. Use $officialVersion.")
-            val directInstructions = direct.implementation!!.instructions
-            val bodyIndex = directInstructions.indices.singleOrNull { index ->
-                val call = directInstructions[index] as? Instruction35c
-                val target = call?.reference as? MethodReference
-                call?.opcode == Opcode.INVOKE_STATIC && call.registerCount == 3 &&
-                    target?.definingClass == REQUEST_CLASSES + "PlaylistRoutes;" && target.name == "editPlaylistBody"
-            } ?: throw PatchException("Could not locate Morphe playlist edit body in $name.")
-            val body = directInstructions[bodyIndex] as Instruction35c
-            val bodyArgs = "v${body.registerC}, v${body.registerD}, v${body.registerE}"
-            direct.replaceInstruction(bodyIndex, "invoke-static { $bodyArgs }, " +
-                "$EVENTS->morpheAddBody(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B")
-
-            for (index in directInstructions.indices.reversed()) {
-                val instruction = directInstructions[index]
-                if (instruction.opcode != Opcode.RETURN_OBJECT) continue
-                val register = (instruction as OneRegisterInstruction).registerA
-                direct.replaceInstruction(index, "invoke-static/range { v$register .. v$register }, " +
-                    "$EVENTS->morpheResponse(Lorg/json/JSONObject;)V")
-                direct.addInstruction(index + 1, "return-object v$register")
-            }
+            patchMorpheWatchLaterRequest(
+                request ?: throw PatchException("Missing Morphe playlist editor. Select Playlist search ($officialVersion)."),
+                name, officialVersion,
+            )
         }
     }
+}
+
+// Morphe 2.8 moved the edit HTTP request into PlaylistRoutes.send.
+// Keep the 2.7 sendRequest path and instrument the 2.8 fetch path without
+// touching unrelated route calls (move, remove, or whole-playlist actions).
+internal fun patchMorpheWatchLaterRequest(request: MutableClass, name: String, officialVersion: String) {
+    val old = request.methods.singleOrNull { candidate ->
+        candidate.name == "sendRequest" && candidate.parameterTypes.firstOrNull() == "Ljava/lang/String;" &&
+            candidate.returnType == "Lorg/json/JSONObject;"
+    }
+    val direct = old ?: request.methods.singleOrNull { candidate ->
+        name == "EditPlaylistRequest" && candidate.name == "fetch" &&
+            candidate.parameterTypes.map(CharSequence::toString) == listOf(
+                "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/Map;",
+            ) && candidate.returnType == "Ljava/lang/String;"
+    } ?: throw PatchException("Unsupported Morphe Watch later response. Use $officialVersion.")
+
+    // Snapshot the original instruction indexes before mutating.
+    val instructions = direct.implementation!!.instructions.toList()
+    val bodyIndex = instructions.indices.singleOrNull { index ->
+        val call = instructions[index] as? Instruction35c
+        call?.opcode == Opcode.INVOKE_STATIC && call.registerCount == 3 &&
+            call.reference.toString() == REQUEST_CLASSES + "PlaylistRoutes;->editPlaylistBody(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B"
+    } ?: throw PatchException("Could not locate Morphe playlist edit body in $name.")
+    val body = instructions[bodyIndex] as Instruction35c
+    val bodyArgs = "v${body.registerC}, v${body.registerD}, v${body.registerE}"
+
+    if (old == null) {
+        val sendDescriptor = REQUEST_CLASSES + "PlaylistRoutes;->send(Lapp/morphe/extension/shared/requests/Route\$CompiledRoute;[BLjava/util/Map;Ljava/lang/String;)Lorg/json/JSONObject;"
+        val sendIndex = instructions.indices.singleOrNull { index ->
+            val call = instructions[index] as? Instruction35c
+            index > bodyIndex && call?.opcode == Opcode.INVOKE_STATIC && call.registerCount == 4 &&
+                call.reference.toString() == sendDescriptor
+        } ?: throw PatchException("Could not locate Morphe playlist edit response in $name.")
+        val send = instructions[sendIndex] as Instruction35c
+        val bodyResult = instructions.getOrNull(bodyIndex + 1) as? OneRegisterInstruction
+        val response = instructions.getOrNull(sendIndex + 1) as? OneRegisterInstruction
+        if (bodyResult?.opcode != Opcode.MOVE_RESULT_OBJECT || bodyResult.registerA != send.registerD ||
+            response?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Unexpected Morphe playlist edit response registers in $name.")
+        }
+        // Record the actual JSONObject (including null on failure), before parseResponse converts it to String.
+        val register = response.registerA
+        direct.addInstruction(sendIndex + 2, "invoke-static/range { v$register .. v$register }, " +
+            "$EVENTS->morpheResponse(Lorg/json/JSONObject;)V")
+    } else {
+        for (index in instructions.indices.reversed()) {
+            val instruction = instructions[index]
+            if (instruction.opcode != Opcode.RETURN_OBJECT) continue
+            val register = (instruction as OneRegisterInstruction).registerA
+            direct.replaceInstruction(index, "invoke-static/range { v$register .. v$register }, " +
+                "$EVENTS->morpheResponse(Lorg/json/JSONObject;)V")
+            direct.addInstruction(index + 1, "return-object v$register")
+        }
+    }
+    direct.replaceInstruction(bodyIndex, "invoke-static { $bodyArgs }, " +
+        "$EVENTS->morpheAddBody(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B")
 }
 
 private fun Instruction.calls(descriptor: String) = opcode == Opcode.INVOKE_INTERFACE &&

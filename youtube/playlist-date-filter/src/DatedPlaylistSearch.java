@@ -210,10 +210,10 @@ public final class DatedPlaylistSearch {
 
     private static Video parseVideo(JSONObject renderer) {
         String id = renderer.optString("videoId");
-        String title = ChannelSearchRequest.parseText(renderer.optJSONObject("title"));
+        String title = fr.nesquik.playlistdate.PlaylistText.parse(renderer.optJSONObject("title"));
         if (id.isEmpty() || title.isEmpty()) return null;
 
-        String channelName = ChannelSearchRequest.parseText(renderer.optJSONObject("shortBylineText"));
+        String channelName = fr.nesquik.playlistdate.PlaylistText.parse(renderer.optJSONObject("shortBylineText"));
         List<String> details = new ArrayList<>();
         if (!channelName.isEmpty()) details.add(channelName);
         JSONObject info = renderer.optJSONObject("videoInfo");
@@ -226,7 +226,7 @@ public final class DatedPlaylistSearch {
         JSONObject thumb = renderer.optJSONObject("thumbnail");
         ChannelSearchResult result = ChannelSearchRequest.createResult(id, title,
                 thumb == null ? "" : ChannelSearchRequest.widestThumbnail(thumb.optJSONArray("thumbnails")),
-                ChannelSearchRequest.parseText(renderer.optJSONObject("lengthText")), details);
+                fr.nesquik.playlistdate.PlaylistText.parse(renderer.optJSONObject("lengthText")), details);
         return new Video(result, title + "\n" + channelName, renderer.optString("setVideoId"));
     }
 }

@@ -1,0 +1,23 @@
+{
+  "base_bundle": "0.4.46",
+  "new_bundle": "0.4.48",
+  "app": "21.50.524",
+  "official_patches": [
+    "2.7.0-dev.9",
+    "2.8.0-dev.3"
+  ],
+  "official_mpp_sha256": {
+    "2.7.0-dev.9": "22c78396b08f3ed5bf8bc9ffa274c09392a56a7c871f6327f4f499c24331b749",
+    "2.8.0-dev.3": "cef100e63bd8ea9c6f2eecc728bae499dc8637f490498c936504c51fe5b4423a"
+  },
+  "checks": {
+    "patch_compiles": true,
+    "exact_official_dex_hook_test_both_versions": true,
+    "host_assertions": 73,
+    "runtime_references_resolved_each_version": 231,
+    "other_runtime_extensions_unchanged": true,
+    "full_apk_rebuild": false,
+    "physical_device_test": false
+  },
+  "limitations": "Original 21.50.524 APK unavailable from APKMirror. Native completion unchanged; live account behavior untested."
+}
