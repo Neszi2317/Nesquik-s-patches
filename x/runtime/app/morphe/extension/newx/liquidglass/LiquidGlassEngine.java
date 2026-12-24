@@ -9,6 +9,7 @@ package app.morphe.extension.newx.liquidglass;
 
 // Nesquik adaptation for X. Haze supplies the sampled layer and keeps ownership
 // of its RenderNodes. Only the optical pass is replaced, never the foreground.
+import android.graphics.BlendMode;
 import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
@@ -157,7 +158,9 @@ public final class LiquidGlassEngine {
 
                 float bevelW = edgeFactor * edgeFactor * (0.35 + 0.65 * edgeFactor);
                 float bodyPull = mix(0.022, 0.002, step(140.0 * density, size.y));
-                float lensPull = mix(0.088, 0.056, clamp(stretchHint, 0.0, 1.0));
+                // Nesquik: a clear center and stronger magnification during contact.
+                float lensPull = (0.095 + 0.155 * touchData.z - 0.035 * stretchHint)
+                               * smoothstep(0.0, 5.0 * density, shift);
                 float pullY = mix(bodyPull, lensPull, lensMode);
                 // Keep wide capsules optically isotropic with circular/oval droplets (no horizontal over-stretch).
                 float pullX = pullY * min(1.0, (halfSize.y * 1.45) / max(halfSize.x, 1.0));
@@ -170,6 +173,11 @@ public final class LiquidGlassEngine {
                 float edgeRefract = opticalThick * snellBend(sinI, cosI, iorBase);
                 float edgeB = opticalThick * snellBend(sinI, cosI, iorBase + iorSpread);
                 float edgeR = opticalThick * snellBend(sinI, cosI, max(1.04, iorBase - iorSpread));
+                // Preserve the neutral center. Split the live samples only in the curved rim.
+                float fringe = lensMode * disp * (0.45 + 0.60 * touchData.z)
+                             * smoothstep(0.18, 0.96, edgeFactor);
+                edgeB += fringe;
+                edgeR -= fringe;
                 float spreadPx = (edgeB - edgeR) * 0.5;
 
                 half3 glassRgb;
@@ -396,27 +404,59 @@ public final class LiquidGlassEngine {
     };
     private static final int UNIFORM_VALUES = Arrays.stream(UNIFORM_SIZES).sum();
 
-    private RuntimeShader shader;
-    private RenderEffect last;
-    private float[] previous;
-    private float previousBlur;
+    // Separate immutable effects keep their own uniforms and input chains.
+    private final Pass base = new Pass(), lens = new Pass();
+    private RenderEffect lastBase, lastLens, combined;
+    private boolean singlePass;
 
-    RenderEffect effect(float[] values, float blurRadius) {
-        if (last != null && previousBlur == blurRadius && Arrays.equals(previous, values)) return last;
-        if (values.length != UNIFORM_VALUES) throw new IllegalArgumentException("Invalid glass uniforms");
-        if (shader == null) shader = new RuntimeShader(LIQUID_GLASS_AGSL);
-        RuntimeShader liquid = shader;
-        int offset = 0;
-        for (int i = 0; i < UNIFORMS.length; i++) {
-            final int end = offset + UNIFORM_SIZES[i];
-            liquid.setFloatUniform(UNIFORMS[i], Arrays.copyOfRange(values, offset, end));
-            offset = end;
+    RenderEffect effect(float[] bar, float[] droplet, float blurRadius) {
+        RenderEffect background=base.render(bar,blurRadius);
+        if (droplet==null || singlePass) return background;
+        try {
+            RenderEffect foreground=lens.render(droplet,0);
+            if (background!=lastBase || foreground!=lastLens) {
+                combined=RenderEffect.createBlendModeEffect(background,foreground,BlendMode.SRC_OVER);
+                lastBase=background;
+                lastLens=foreground;
+            }
+            return combined;
+        } catch (RuntimeException | LinkageError e) {
+            singlePass=true;
+            android.util.Log.w("NesquikGlass","Press lens disabled",e);
+            return background;
         }
-        RenderEffect effect = RenderEffect.createRuntimeShaderEffect(liquid, "content");
-        last = blurRadius <= 0 ? effect : RenderEffect.createChainEffect(effect,
-                RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP));
-        previous = values;
-        previousBlur = blurRadius;
-        return last;
+    }
+
+    boolean canLift() { return !singlePass; }
+
+    private static final class Pass {
+        private RuntimeShader shader;
+        // Reuse the uniform buffers across frames, including a continuous drag.
+        private final float[][] uniforms = new float[UNIFORMS.length][];
+        private RenderEffect last;
+        private float[] previous;
+        private float previousBlur;
+
+        RenderEffect render(float[] values, float blurRadius) {
+            if (last != null && previousBlur == blurRadius && Arrays.equals(previous, values)) return last;
+            if (values.length != UNIFORM_VALUES) throw new IllegalArgumentException("Invalid glass uniforms");
+            if (shader == null) shader = new RuntimeShader(LIQUID_GLASS_AGSL);
+            RuntimeShader liquid = shader;
+            int offset = 0;
+            for (int i = 0; i < UNIFORMS.length; i++) {
+                final int end = offset + UNIFORM_SIZES[i];
+                float[] buffer=uniforms[i];
+                if (buffer==null) uniforms[i]=buffer=new float[UNIFORM_SIZES[i]];
+                System.arraycopy(values,offset,buffer,0,buffer.length);
+                liquid.setFloatUniform(UNIFORMS[i],buffer);
+                offset = end;
+            }
+            RenderEffect effect = RenderEffect.createRuntimeShaderEffect(liquid, "content");
+            last = blurRadius <= 0 ? effect : RenderEffect.createChainEffect(effect,
+                    RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP));
+            previous = values;
+            previousBlur = blurRadius;
+            return last;
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Liquid Glass pour X
 
-**Nesquik 0.4.50 • expérimental • X Android 12.53.0-prod.01 • Piko 3.13.0-dev.3**
+**Nesquik 0.4.51 • expérimental • X Android 12.53.0-prod.01 • Piko 3.13.0-dev.3**
 
 ## Installation
 
@@ -8,7 +8,19 @@
 2. Sélectionner **NewX: Filter posts by keyword** chez Piko et **NewX: Liquid Glass** chez Nesquik. La liste de mots peut rester vide. Liquid Glass est facultatif et décoché par défaut.
 3. Installer l’application patchée. Ouvrir **Piko → Contenu → Liquid Glass**. Après un changement, arrêter complètement X puis le relancer.
 
-Le préréglage active la barre inférieure, la lentille et son animation. Il utilise un flou de 4 dp, une réfraction de 90 %, une transparence de teinte de 80 % et des reflets à 92 %. La couleur suit le thème de X, avec une teinte noire sur fond sombre ou AMOLED. Pour une barre plus nette, réduire le flou. Pour renforcer la lisibilité des icônes, réduire la transparence.
+Le préréglage active la barre inférieure, la lentille et son animation. Il utilise un flou de 2 dp, une réfraction de 90 %, une transparence de teinte de 80 % et des reflets à 92 %. La couleur suit le thème de X, avec une teinte noire sur fond sombre ou AMOLED. Pour une barre plus nette, réduire le flou. Pour renforcer la lisibilité des icônes, réduire la transparence.
+
+### Loupe à l’appui
+
+Maintenir une icône au-dessus d’une image ou d’une ligne de texte pour voir le fond grossir et se dédoubler en couleur au bord. L’icône et son badge restent nets au premier plan. Sur un fond uni, les franges colorées sont peu visibles. Les réglages déjà enregistrés sont conservés à la mise à jour.
+
+| Réglage | Défaut | Effet |
+| --- | --- | --- |
+| Loupe à l’appui | 90 % | Grossissement et expansion pendant l’appui. À zéro, seule la lentille de sélection habituelle reste active. |
+| Dispersion chromatique à l’appui | 85 % | Écart des échantillons rouges et bleus sur le bord de la loupe. Dépend aussi de la réfraction. |
+| Flou de la barre | 2 dp | Flou derrière les autres onglets. La loupe utilise sa propre source sans ce flou. |
+
+Activer **Lentille de sélection** et **Animer la lentille**, laisser les animations Android actives et désactiver le mode économe pour voir la loupe.
 
 Le mode économe garde la barre flottante de X sans lancer le shader supplémentaire. La barre du haut est facultative et utilise le rendu natif de X. Le bouton de publication ne change pas. Le réglage général désactivé restitue les décisions de X et Piko, y compris si X active déjà son propre verre.
 
@@ -20,7 +32,7 @@ Le [changement initial #6768](https://github.com/MorpheApp/morphe-patches/commit
 
 Dans X 12.53.0-prod.01, la navigation Compose utilise déjà Haze et ses couches Source, Optical et Rim. Le pont exploite ce contenu dynamique. Aucun code de X ou de Haze n’est redistribué. Les réglages de XChat et de réduction des couches à l’échelle de toute l’application restent intacts.
 
-Le code de rendu vient de la branche de développement, avec les corrections postérieures à la PR, dont [c0a422f](https://github.com/MorpheApp/morphe-patches/commit/c0a422f) pour les appels Android 13. Le [correctif d’appui sur les commandes vidéo](https://github.com/MorpheApp/morphe-patches/commit/d0756fc) concerne des vues YouTube absentes du portage. La partie AGSL de LiquidGlassEngine est reprise telle quelle. Aucune bibliothèque native ni permission supplémentaire n’est requise.
+Le code de rendu vient de la branche de développement, avec les corrections postérieures à la PR, dont [c0a422f](https://github.com/MorpheApp/morphe-patches/commit/c0a422f) pour les appels Android 13. Le [correctif d’appui sur les commandes vidéo](https://github.com/MorpheApp/morphe-patches/commit/d0756fc) concerne des vues YouTube absentes du portage. L’adaptation AGSL module le grossissement et la dispersion en fonction de l’appui. Aucune bibliothèque native ni permission supplémentaire n’est requise.
 
 | Point d’intégration | Choix du portage |
 | --- | --- |
@@ -31,7 +43,11 @@ Le code de rendu vient de la branche de développement, avec les corrections pos
 | `GlassBottomBarPress` | Identifie le composant de navigation. La liste réelle, la sélection, la progression du ressort et le déploiement de la barre alimentent la lentille. Le choix de geste Samsung `LiftInPlace` est conservé. |
 | `HazeGlass.optical` et `GlassCoordinates` | Le pont Compose limite le remplacement de RenderEffect au dessin de la barre. Le shader travaille dans les coordonnées et à l’échelle de la texture Haze. Les icônes restent au premier plan. |
 
-YouTube anime une lentille séparée à deux ressorts et réagit aux glissements. Ici la lentille intégrée au shader suit les changements de position de X. Les dimensions sont estimées à partir des emplacements disponibles et des marges de cette version. L’animation de la lentille peut être désactivée indépendamment des animations de X. Les reflets natifs de X peuvent subsister à 0 %.
+Dans [LiquidGlassTabLens.java](https://github.com/MorpheApp/morphe-patches/blob/0fd64883df85c8b62e81611fde1262f5139cd060/extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/liquidglass/LiquidGlassTabLens.java), Morphe anime une lentille séparée à deux ressorts et retire le flou pendant le soulèvement. L’adaptation lit l’onglet touché après le calcul de X, avant la bifurcation entre les gestes. Elle observe aussi le ressort de levée et l’échelle de pression de Compose. Aucun événement tactile n’est intercepté.
+
+Pendant l’appui ou le changement d’onglet, deux effets lisent la même couche dynamique Haze. Le premier conserve le flou de la barre. Le second échantillonne directement le fond, rapproche les coordonnées du centre pour le grossir et sépare les couleurs près du bord courbé. Android superpose la loupe à la barre avec `SRC_OVER`. Si la seconde passe échoue, seule la première est utilisée. Au repos, le rendu revient à une seule passe.
+
+La lentille suit les changements de position de X. Les dimensions sont estimées à partir des emplacements disponibles et des marges de cette version. L’animation de la lentille peut être désactivée indépendamment des animations de X. Les reflets natifs de X peuvent subsister à 0 %.
 
 La phase de compilation vérifie les signatures, les types et les embranchements avant injection. Si un point indispensable est ambigu, le patch échoue. La version déclarée se limite à l’APKM étudié. Au démarrage, les versions antérieures à Android 13 restent sur X. Si la couche optique est indisponible, X conserve son rendu. En cas d’erreur Java de compilation ou de configuration du shader, le processus revient au rendu natif et écrit un avertissement sous `NesquikGlass`.
 
@@ -39,9 +55,9 @@ Il n’y a ni capture de l’écran, ni lecture de pixels sur le processeur, ni 
 
 ## Vérification
 
-Voir [le relevé des tests](../verification/x-liquid-glass-0.4.50.json). Le bundle de publication combine le module X recompilé et les autres modules du bundle 0.4.49. La compilation du module utilise les dépendances épinglées du dépôt. Pour appliquer le bundle avec Piko 3.13.0-dev.3, utiliser Morphe Desktop 2.8.0. L’ancienne CLI 2.3.0 ne fournit pas une méthode attendue par Piko.
+Voir [le relevé des tests](../verification/x-liquid-glass-0.4.51.json). Le bundle de publication combine le module X recompilé et les autres modules du bundle 0.4.50. La compilation du module utilise les dépendances épinglées du dépôt. Pour appliquer le bundle avec Piko 3.13.0-dev.3, utiliser Morphe Desktop 2.8.0. L’ancienne CLI 2.3.0 ne fournit pas une méthode attendue par Piko.
 
-Depuis la racine du dépôt, avec JDK 21, NumPy et skia-python 144.1, le test suivant vérifie la géométrie, les cas droite-gauche, la compilation du shader et l’effet des réglages sur une mire synthétique. Le script compte les pixels dont au moins un canal change de plus de trois niveaux. Le flou de test utilise le filtre Skia du poste de développement.
+Depuis la racine du dépôt, avec JDK 21, NumPy et skia-python 144.1, le test suivant vérifie la géométrie, les cas droite-gauche, la compilation du shader et l’effet des réglages sur une mire synthétique. Les tests mesurent les changements de plus de trois niveaux par canal, avec un seuil de cinq pour la dispersion sur mire monochrome. Ils vérifient que le centre reste neutre, que son image est indépendante du flou de la barre et que la loupe ne modifie pas les autres onglets. Le flou de test utilise le filtre Skia du poste de développement.
 
 ```sh
 out=$(mktemp -d)
@@ -49,4 +65,4 @@ javac -d "$out" x/runtime/app/morphe/extension/newx/liquidglass/Optics.java x/Gl
 java -ea -cp "$out" app.morphe.extension.newx.liquidglass.GlassTests | python3 x/test-glass.py
 ```
 
-Aucun essai Android n’a été effectué. Sur Galaxy S24, vérifier un démarrage à froid, le défilement rapide sur images et vidéos, les changements d’onglet interrompus, le clavier, la rotation, les badges, les thèmes et le retour depuis un post. Comparer les temps d’image et l’énergie sur le même trajet en mode normal puis économe. Un résultat visuel identique à iOS ou à YouTube n’est pas établi.
+Aucun essai Android n’a été effectué. Sur Galaxy S24, vérifier un démarrage à froid, un appui maintenu sur l’onglet actif puis sur un autre, un glissement annulé, le défilement rapide sur images et vidéos, les changements d’onglet interrompus, le clavier, la rotation, les badges, les thèmes et le retour depuis un post. Comparer les temps d’image et l’énergie sur le même trajet en mode normal puis économe. Un résultat visuel identique à iOS ou à YouTube n’est pas établi.

@@ -27,7 +27,9 @@ public final class GlassFragment extends CustomScreenFragment {
         toggle("Barre supérieure flottante (rendu de X)","top",false);
         toggle("Mode économe (rendu de X)","lite",false);
         text("Le mode économe laisse X gérer le verre et suspend les réglages optiques ci-dessous.",14);
-        slider("Flou","blur",4,18," dp");
+        slider("Loupe à l’appui","power",90,100," %");
+        slider("Dispersion chromatique à l’appui","chroma",85,100," %");
+        slider("Flou de la barre","blur",2,18," dp");
         slider("Réfraction","bend",90,100," %");
         slider("Transparence de la teinte","clear",80,100," %");
         slider("Reflets","shine",92,100," %");

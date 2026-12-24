@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 import app.morphe.extension.shared.Utils;
 import java.util.List;
+import java.lang.ref.WeakReference;
 import kotlin.jvm.functions.Function1;
 
 /** Compose draw boundary for X. Never retains the activity, Canvas or content layer. */
@@ -15,7 +16,7 @@ public final class Glass implements Function1<Object,Object> {
     static final String STORE="nesquik_x_glass_1";
     static final class Config {
         final boolean bar, top, animate, lite, lens, rtl;
-        final int blur, bend, shine, transparency;
+        final int blur, bend, shine, transparency, chroma, power;
         final float density;
         Config(Context c) {
             SharedPreferences p=c.getSharedPreferences(STORE,0);
@@ -25,7 +26,9 @@ public final class Glass implements Function1<Object,Object> {
             lite=p.getBoolean("lite",false);
             lens=p.getBoolean("lens",true);
             animate=p.getBoolean("motion",true) && android.animation.ValueAnimator.areAnimatorsEnabled();
-            blur=p.getInt("blur",4);
+            blur=p.getInt("blur",2);
+            power=p.getInt("power",90);
+            chroma=p.getInt("chroma",85);
             bend=p.getInt("bend",90);
             shine=p.getInt("shine",92);
             transparency=p.getInt("clear",80);
@@ -62,7 +65,26 @@ public final class Glass implements Function1<Object,Object> {
     private static final ThreadLocal<Glass> drawing=new ThreadLocal<>();
     private final Config options;
     private final int index, count;
-    private Object animation, expansion;
+    private Object animation, expansion, scaleState;
+    private float lift;
+
+    // Identity of this bar's Compose spring only. Never keep a pointer event or a view.
+    private static final ThreadLocal<Contact> contact=new ThreadLocal<>();
+    private static final class Contact extends WeakReference<Object> {
+        final int tab;
+        boolean moved, engaged;
+        Contact(Object spring,int tab) { super(spring); this.tab=tab; }
+    }
+
+    public static void finger(Object spring,int tab) {
+        Config c=config;
+        if(!failed && c!=null && c.lens && c.bar && !c.lite && c.animate && c.power>0)
+            contact.set(new Contact(spring,tab));
+    }
+    public static void pressure(Object state) {
+        Glass bar=pending.get();
+        if(bar!=null) bar.scaleState=state;
+    }
     private static final ThreadLocal<LiquidGlassEngine> engines=new ThreadLocal<>();
     private boolean changed=true;
     private float openness=1;
@@ -119,7 +141,31 @@ public final class Glass implements Function1<Object,Object> {
                 if(Float.isFinite(value)) position=Math.max(0,Math.min(count-1,value));
             } catch(RuntimeException | LinkageError e) { animation=null; }
         }
-        changed |= position!=previousIndex || openness!=previousOpen;
+        float previousLift=lift;
+        lift=0;
+        if(!failed && options.lens && options.animate && options.power>0 && index>=0 && animation!=null) {
+            try {
+                Object spring=liftSpring(animation);
+                float rise=((Number) springValue(spring)).floatValue();
+                float scale=scaleState==null?1:((Number) pressScale(scaleState)).floatValue();
+                float motion=2*Math.abs(position-Math.round(position));
+                lift=Optics.lift(scale,rise,motion);
+                Contact touch=contact.get();
+                if(touch!=null && touch.get()==spring && touch.tab>=0 && touch.tab<count) {
+                    // Samsung lifts in place until release. Aim at the touched slot immediately,
+                    // then hand position back to the app's animated index on drag.
+                    if(Math.abs(position-index)>.035f && index!=touch.tab) touch.moved=true;
+                    if(!touch.moved && lift>.015f) {
+                        float weight=Optics.normalized(Math.max(rise,(scale-1f)/.0393f)*1.6f);
+                        position+=(touch.tab-position)*weight;
+                    }
+                    // Compose may draw once before the press spring starts.
+                    if(lift>.015f) touch.engaged=true;
+                    else if(touch.engaged) contact.remove();
+                }
+            } catch(RuntimeException | LinkageError e) { lift=0; }
+        }
+        changed |= position!=previousIndex || openness!=previousOpen || previousLift!=lift;
         drawing.set(this);
         try { draw(scope); }
         finally { if(previous==null) drawing.remove(); else drawing.set(previous); }
@@ -151,7 +197,8 @@ public final class Glass implements Function1<Object,Object> {
         if(values==null) return null;
         LiquidGlassEngine engine=engines.get();
         if(engine==null) engines.set(engine=new LiquidGlassEngine());
-        RenderEffect result=engine.effect(values,Math.min(50,c.blur*density));
+        float[] droplet=engine.canLift()?Optics.droplet(values,b.lift,c.chroma,c.power):null;
+        RenderEffect result=engine.effect(values,droplet,Math.min(50,c.blur*density));
         b.changed=false;
         return result;
     }
@@ -159,6 +206,9 @@ public final class Glass implements Function1<Object,Object> {
     // Replaced at patch time with resolved typed DEX calls. No reflection at frame time.
     public static Object decorate(Object modifier,Object callback) { return modifier; }
     public static void draw(Object scope) { throw new UnsupportedOperationException(); }
+    public static Object liftSpring(Object state) { return null; }
+    public static Object springValue(Object spring) { return null; }
+    public static Object pressScale(Object state) { return null; }
     public static Object expanded(Object state) { return null; }
     public static Object animatedIndex(Object state) { return null; }
     public static RenderEffect coordinates(Object params) { return null; }

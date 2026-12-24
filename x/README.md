@@ -1,6 +1,6 @@
 # Patchs X de Nesquik
 
-**0.4.50** ajoute [NewX: Liquid Glass](LIQUID-GLASS.md) pour X 12.53.0-prod.01 avec Piko 3.13.0-dev.3. Le rendu sur Android reste à valider.
+**0.4.51** ajoute une loupe chromatique à l’appui dans [NewX: Liquid Glass](LIQUID-GLASS.md) pour X 12.53.0-prod.01 avec Piko 3.13.0-dev.3. Le rendu sur Android reste à valider.
 
 Les cinq autres patchs du module, ainsi que le module séparé de masquage permanent, sont compatibles avec `com.twitter.android` 12.43.0-prod.01 et 12.53.0-prod.01. Ajouter le bundle Nesquik et la source Piko 3.12.0-dev.6 dans Morphe. Dans le même patching, sélectionner au minimum **NewX: Filter posts by keyword** dans Piko, puis les patchs personnalisés souhaités.
 

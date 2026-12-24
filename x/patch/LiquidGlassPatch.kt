@@ -34,7 +34,7 @@ private const val LIST="Ljava/util/List;"
 @Suppress("unused")
 val liquidGlassPatch=bytecodePatch(
     name="NewX: Liquid Glass", default=false,
-    description="Experimental floating navigation with the Morphe AGSL shader. Requires Piko NewX: Filter posts by keyword."
+    description="Floating navigation with a clear chromatic press lens (experimental). Requires Piko NewX: Filter posts by keyword."
 ) {
     unsupportedOnMount(false)
     compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",
@@ -106,11 +106,58 @@ private fun installGlass(){
     check(stat(nav) && nav.parameterTypes[0].startsWith(BAR) && expandedType.startsWith("Landroidx/compose/animation/core/"))
     val expandedGetter=cls(expandedType).methods.filter{it.name=="getValue" && !stat(it) &&
         it.parameterTypes.isEmpty() && it.returnType==O}.one("bar expansion")
+    // Resolve the spring initialized from 0f, as distinct from the animated tab index.
+    val rise=ctor.take(conversion).filter{it.opcode==Opcode.IPUT_OBJECT}
+        .mapNotNull{it.getReference<FieldReference>()}.filter{it.type==anim.type}.one("press lift")
+    val label=n.anchor("press animation label"){it.str()=="GlassBottomBarPress"}
+    val scaleCall=(label+1 until paint).first{i->n[i].call()?.let{
+        it.definingClass.startsWith("Landroidx/compose/animation/core/") &&
+            S in it.parameterTypes && COMPOSER in it.parameterTypes
+    }==true}
+    val scaleType=n[scaleCall].call()!!.returnType
+    val scaleGetter=cls(scaleType).methods.filter{it.name=="getValue" && !stat(it) &&
+        it.parameterTypes.isEmpty() && it.returnType==O}.one("press scale")
+    check(cast<label && n[scaleCall+1].opcode==Opcode.MOVE_RESULT_OBJECT)
+
+    // X has already applied RTL, layout padding, clamping and rounding here.
+    // Read the tab from its pointer coroutine before LiftInPlace / MoveToTab diverge.
+    val gestures=mutableListOf<Method>()
+    c.classDefForEach{owner->
+        if(owner.type.startsWith(BAR)) owner.methods.filterTo(gestures){m->
+            m.name=="invokeSuspend" && m.parameterTypes==listOf(O) &&
+                m.code().any{it.getReference<FieldReference>()?.toString()==rise.toString()} &&
+                m.refs().any{it.definingClass.startsWith("Landroidx/compose/foundation/gestures/")}
+        }
+    }
+    val gesture=target(gestures.one("navigation gesture"))
+    val g=gesture.code()
+    val enumCall=g.anchor("press behavior"){it.call()?.toString()=="Ljava/lang/Enum;->ordinal()I"}
+    val round=(0 until enumCall).filter{i->
+        val r=g[i].call()
+        r!=null && r.definingClass.startsWith("Lkotlin/math/") && r.parameterTypes==listOf("F") &&
+            r.returnType=="I" && g.getOrNull(i-2)?.call()?.toString()=="Lkotlin/ranges/RangesKt;->coerceIn(FFF)F"
+    }.one("pressed slot")
+    val down=g.result(round)
+    val motionCall=g.drop(enumCall).first{it.call()?.let{r->
+        r.definingClass==nav.definingClass && r.parameterTypes.size==4 &&
+            r.parameterTypes[1]==anim.type && r.parameterTypes.last()=="F" && r.returnType=="V"
+    }==true}
+    val spring=(motionCall as FiveRegisterInstruction).registerD
+    val read=g.anchor("lift spring read"){it.getReference<FieldReference>()?.toString()==rise.toString()}
+    val pointer=(read+1 until round).last{i->g[i].opcode==Opcode.CHECK_CAST &&
+        g[i].getReference<TypeReference>()?.type?.startsWith("Landroidx/compose/ui/input/pointer/")==true}
+    check(g[read].reg()==spring && spring!=down && g.subList(pointer,round+2).none{
+        it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA==spring
+    })
+    gesture.insertHook(round+2,relocateBranchTargets=false){invokeStatic(ref("finger(${O}I)V"),spring,down)}
     val expandedRegister=nav.p0Register+1
     nav.insertHook(paint+2,relocateBranchTargets=false){invokeStatic(ref("leave()V"))}
     nav.insertHook(paint,relocateBranchTargets=false){
         invokeStatic(ref("track($O)V"),expandedRegister)
         invokeStatic(ref("enter()V"))
+    }
+    nav.insertHook(scaleCall+2,relocateBranchTargets=false){
+        invokeStatic(ref("pressure($O)V"),n[scaleCall+1].reg())
     }
     nav.insertHook(cast+1,relocateBranchTargets=false){invokeStatic(ref("bind($O)V"),n[cast].reg())}
     nav.insertHook(ix+2,relocateBranchTargets=false){invokeStatic(ref("selection(${LIST}I)V"),list,selected)}
@@ -211,6 +258,13 @@ private fun installGlass(){
     }
     bridge("draw"){v->
         checkCast(v,draw.definingClass);invokeVirtual(methodReference(draw.toString()),v);returnVoid()
+    }
+    bridge("pressScale"){v->
+        checkCast(v,scaleType);invokeVirtual(methodReference(scaleGetter.toString()),v);moveResult(0,O);returnObject(0)
+    }
+    bridge("liftSpring"){v->checkCast(v,state);iget(0,v,rise);returnObject(0)}
+    bridge("springValue"){v->
+        checkCast(v,anim.type);invokeVirtual(methodReference(getter.toString()),v);moveResult(0,O);returnObject(0)
     }
     bridge("expanded"){v->
         checkCast(v,expandedType);invokeVirtual(methodReference(expandedGetter.toString()),v);moveResult(0,O);returnObject(0)
