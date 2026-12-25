@@ -27,7 +27,7 @@ Après actualisation de la source, **repatcher le paquet original** et installer
 | Double application | Refus sur une sortie déjà modifiée |
 | Catalogue | 40 entrées dont les 39 précédentes inchangées |
 
-[Version 0.4.53](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.53) · SHA-256 du MPP testé `064eac8a6fcf0bbe2a48ecdea5bec3d70104903d548a981ff32f91a184ce0276`.
+[Version 0.4.53](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.53) · [Publication GitHub Actions](https://github.com/Neszi2317/Nesquik-s-patches/actions/runs/51767354279) réussie. Le MPP retéléchargé correspond octet par octet au fichier testé. SHA-256 `064eac8a6fcf0bbe2a48ecdea5bec3d70104903d548a981ff32f91a184ce0276`.
 
 Aucun appareil ou émulateur disponible. L’interface de Morphe Manager, l’affichage réel, le brouillon, l’envoi, les modèles, Work, les projets, l’authentification, la synchronisation et la consommation restent à vérifier. Voir [le fonctionnement et les limites](ANALYSIS.md).
 
