@@ -53,6 +53,8 @@ Le point uwm0.b construit MainTabBarLayout et son clic natif distribue cwm0.a. L
 - Skia 144.1 sur processeur, cinq géométries dans les deux thèmes. Comparaison numérique des effets, d’une source mobile, d’un curseur contrasté et de la couleur du premier plan. La vidéo de démonstration est synthétique. Les pas de simulation à 60, 90 et 120 Hz ne mesurent pas la cadence du téléphone.
 - Aucun appareil, émulateur configuré ou projet Firebase Test Lab accessible. Pas de validation sur Galaxy S24 ou Tab S9 FE, dans Morphe Manager, sur le clavier réel, dans Work ou Dots, en paysage, avec une session connectée, ni de mesure thermique ou énergétique.
 
+[Release 0.4.54](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.54) · [Publication réussie](https://github.com/Neszi2317/Nesquik-s-patches/actions/runs/51784083378). Le fichier téléchargé depuis GitHub est identique octet par octet au bundle testé. SHA-256 `ae6b5b7112838d5f8bee90096c991be0dc2b6d03259bc8b1c38e8c331cc8ad96`.
+
 ## Reproduction
 
 Depuis la racine du dépôt, avec la chaîne de compilation indiquée dans [le module de citation](../README.md), Python, skia-python 144.1, NumPy et FFmpeg.
