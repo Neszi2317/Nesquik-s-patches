@@ -53,12 +53,26 @@ val chatGptLiquidGlass = patch(
         }?:reject("tab callback changed")
         val nav=mutableClassDefBy(bar.definingClass).methods.single {it.toString()==bar.toString()}
         val b=nav.implementation!!.instructions
-        val i=b.indexOfFirst{it.ref()=="MainTabBarLayout"}
-        if(nav.implementation!!.registerCount!=67 || b[i+2].ref()!="$TAG->a(${MOD}Ljava/lang/String;)$MOD" ||
-            b[i+4].ref()!="$MOD->B($MOD)$MOD" || b[i+5].opcode!=Opcode.MOVE_RESULT_OBJECT ||
-            (b[i+5] as OneRegisterInstruction).registerA!=3 || b[i+6].opcode!=Opcode.CONST_4 ||
-            (b[i+6] as OneRegisterInstruction).registerA!=10 || b.none{it.ref()=="Lcwm0;->a:Lmqz;"})
+        // Attach after the row's max-width, horizontal padding and inset modifiers.
+        // Never wrap the full-screen outer MainTabBarLayout or the system gesture strip.
+        val row=b.indices.singleOrNull { b[it].ref()=="Lnzx;->h0(${MOD}Lxqw0;J)$MOD" }
+            ?:reject("missing inner tab row")
+        fun register(at:Int,op:Opcode,r:Int)=b[at].opcode==op && (b[at] as? OneRegisterInstruction)?.registerA==r
+        if(nav.implementation!!.registerCount!=67 || row<6 || row+4>=b.size ||
+            b[row-6].ref()!="Lrln0;->W($MOD)$MOD" || !register(row-5,Opcode.MOVE_RESULT_OBJECT,3) ||
+            b[row-4].ref()!="Lumh0;->G(Lswq;)Lh5q;" || !register(row-3,Opcode.MOVE_RESULT_OBJECT,8) ||
+            b[row+2].ref()!="$TAG->a(${MOD}Ljava/lang/String;)$MOD" ||
+            b[row+4].ref()!="$MOD->B($MOD)$MOD" || b.none{it.ref()=="Lcwm0;->a:Lmqz;"})
             reject("tab layout or scratch register changed")
+        verify("Ltii0;","m(Ltii0;J)J","f()Z","e()J")
+        verify("Lxqw0;","b:[Ltii0;")
+        verify("Lvqw0;","q:Ltii0;","o:Lxqw0;")
+        val marker=mutableClassDefBy("Lvqw0;").methods.singleOrNull { it.toString()=="Lvqw0;->Y0(Lqji0;)V" }
+            ?:reject("native tab indicator changed")
+        val draw=marker.implementation!!.instructions
+        if(marker.implementation!!.registerCount!=28 || draw.first().opcode!=Opcode.MOVE_OBJECT_FROM16 || (draw.first() as TwoRegisterInstruction).registerA!=0 ||
+            draw.count{it.ref()=="Lhu50;->A0(Lhu50;JJJJLiu50;FI)V"}!=1 ||
+            draw[draw.lastIndex-1].ref()!="Lqji0;->a()V")reject("unexpected marker draw")
         val touch=mutableClassDefBy(HOST).methods.single{it.toString()=="$HOST->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"}
         if(touch.implementation!!.registerCount!=12 || touch.implementation!!.instructions.first().opcode!=Opcode.IGET_BOOLEAN)
             reject("touch dispatch changed")
@@ -66,11 +80,22 @@ val chatGptLiquidGlass = patch(
             invoke-static {p0, p1}, $G->decorate(${MOD}Ljava/lang/String;)$MOD
             move-result-object p0
         """.trimIndent())
-        nav.addInstructions(i+6,"""
+        nav.addInstructions(row-4,"""
             invoke-static/range {v58 .. v61}, $G->tabs(Ljava/lang/Object;Ljava/util/ArrayList;Ljava/lang/Object;$FUN)$G
-            move-result-object v10
-            invoke-static {v3, v10}, $G->install($MOD$G)$MOD
+            move-result-object v8
+            invoke-static {v3, v8}, $G->install($MOD$G)$MOD
             move-result-object v3
+        """.trimIndent())
+        // Skip only the native selection background while a validated shader owns it.
+        // Leave the original method intact for fallback, and draw its children exactly once.
+        marker.addInstructionsWithLabels(0,"""
+            invoke-static/range {p0 .. p1}, $G->marker(Lvqw0;Lqji0;)Z
+            move-result v0
+            if-eqz v0, :normal
+            invoke-virtual/range {p1 .. p1}, Lqji0;->a()V
+            return-void
+            :normal
+            nop
         """.trimIndent())
         touch.addInstructionsWithLabels(0,"""
             invoke-static {p0, p1}, $G->touch(Landroid/view/View;Landroid/view/MotionEvent;)Z

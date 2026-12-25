@@ -1,6 +1,6 @@
 Manifest-Version: 1.0
 Name: ChatGPT Liquid Glass
-Version: 0.1.0
+Version: 0.1.1
 Patcher-Version: 2.4.0
 Author: Nesquik
 License: GPL-3.0

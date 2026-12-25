@@ -26,12 +26,13 @@ def icons(c,night):
         for y in (38,60): c.drawCircle(x,y,7.4,p)
 def glass(bg,front,x=90,lift=0,vel=0,night=True,nav=True,params=None):
     W,H=bg.width(),bg.height()
-    atlas=sk.Surface(W,H*2);c=atlas.getCanvas();c.clear(0);c.drawImage(bg,0,0);c.drawImage(front,0,H)
+    # Only the row itself supplies pixels to the shader.
+    local=sk.Surface(W,H);c=local.getCanvas();c.clear(0);c.drawImage(bg,0,0);c.drawImage(front,0,0)
     b=sk.RuntimeShaderBuilder(shader)
-    b.setChild("layer",atlas.makeImageSnapshot().makeShader(sk.SamplingOptions(sk.FilterMode.kLinear)))
-    values=dict(extent=[W,H],inset=[16,16],focus=[x+12,H/2],optic=[.97,.94,.91,.79],
-        surface=[2.1,1.02,.93,int(night)],motion=[lift,max(-1,min(1,vel/1300)),x+12,132],
-        shape=[38,1.5,int(nav),0])
+    b.setChild("layer",local.makeImageSnapshot().makeShader(sk.SamplingOptions(sk.FilterMode.kLinear)))
+    values=dict(extent=[W,H],focus=[x+12,H/2],optic=[.97,.94,.91,.79],
+        surface=[2.1,1.02,.93,int(night)],motion=[lift,max(-1,min(1,vel/1300)),x+12,H/2],
+        shape=[min(W*.45,69),min(35,H*.42),1.5,int(nav)])
     values.update(params or {})
     for k,v in values.items():b.setUniform(k,list(map(float,v)))
     out=sk.Surface(W,H);out.getCanvas().drawPaint(sk.Paint(Shader=b.makeShader()))
@@ -50,32 +51,37 @@ def test():
     for night in [True,False]:
         for w,h in [(564,104),(988,124),(330,80),(120,120),(728,210)]:
             bg=field(night,0,w,h);f=empty(w,h)
-            def render(**p):return arr(glass(bg,f,w*.5,1,night=night,nav=w>h,params=p))
+            def render(**p):return arr(glass(bg,f,w*.5-12,1,night=night,params=p))
             ref=render()
             for name,p in [('RGB',[.97,.94,0,.79]),('bend',[0,.94,.91,.79]),('zoom',[.97,0,.91,.79])]:
                 delta=np.abs(ref-render(optic=p))
                 assert delta.max()>3,(name,w,delta.max())
-            assert np.abs(ref-render(surface=[0,1.02,.93,int(night)])).mean()>.04
-            assert np.abs(ref-render(surface=[2.1,0,.93,int(night)])).max()>4
-            assert np.abs(ref-render(motion=[0,0,w*.5+12,132])).max()>5
-            assert np.abs(ref-arr(glass(field(night,1,w,h),f,w*.5,1,night=night,nav=w>h))).mean()>1
-            assert ref[0,0,3]==0
-            print('Skia',night,w,h,'RGB, refraction, zoom, blur, light, touch, scroll, alpha OK')
-        # A flat background isolates dispersion on both dark and light glyphs.
+            assert np.abs(ref-render(surface=[0,1.02,.93,int(night)])).max()>2
+            assert np.abs(ref-render(motion=[0,0,w*.5,h*.5])).max()>5
+            assert np.array_equal(ref[0],arr(bg)[0])
+            assert not arr(glass(f,f,20,1,night=night,nav=False)).any()
+            print('Skia',night,w,h,'RGB, refraction, zoom, blur, touch, no invented background OK')
         glyphs=sk.Surface(564,104);glyphs.getCanvas().clear(0);icons(glyphs.getCanvas(),night)
         g=glyphs.makeImageSnapshot()
-        a=arr(glass(empty(),g,235,1,night=night))
-        b=arr(glass(empty(),g,235,1,night=night,params={'optic':[.97,.94,0,.79]}))
+        def render(x,lift,nav=True,**p):return arr(glass(empty(),g,x,lift,night=night,nav=nav,params=p))
+        a=render(270,1)
+        b=render(270,1,optic=[.97,.94,0,.79])
         assert np.max(abs(a-b))>10
-        # A full contrast cursor should keep its center and edges on a scrolling background.
-        for t in (0.,1.):
-            fg=sk.Surface(564,104);c=fg.getCanvas();c.clear(0)
-            c.drawRect(sk.Rect.MakeXYWH(220,32,3,40),pen('ffffff' if night else '000000'))
-            c.drawRect(sk.Rect.MakeXYWH(410,40,9,16),pen('0080ff'))
-            frame=arr(glass(field(night,t),fg.makeImageSnapshot(),230,1,night=night,nav=False))
-            assert np.all(frame[32:72,220:223,:3]==(255 if night else 0))
-            assert np.all(frame[40:56,410:419,:3]==np.array([0,128,255]))
-        print('Glyph dispersion, static cursor and saturated foreground OK',night)
+        assert np.max(abs(a-render(270,1,surface=[2.1,0,.93,int(night)])))>5
+        for x in [90,270,450]:
+            ref=render(x,0)
+            opaque=arr(g)[:,:,3]==255
+            assert np.array_equal(ref[opaque],arr(g)[opaque])
+            assert not np.any(ref[94:,:,3])
+            assert np.array_equal(render(x,1,False)[:,:,3],arr(g)[:,:,3])
+        # Exact screenshot row and system inset. No second bar under the icons.
+        blank=empty(656,157)
+        for cx in [102,328,554]:
+            pic=arr(glass(blank,blank,params={'shape':[88,56,2.625,1],'motion':[0,0,cx,73]}))
+            y,x=np.where(pic[:,:,3]>0)
+            assert abs(x.mean()+.5-cx)<.51 and abs(y.mean()+.5-73)<.51
+            assert y.max()+1852<2000 and x.max()-x.min()<177
+        print('Glyph coverage, glint, icon alpha and S24 lens bounds OK',night)
 def movie(trace,filename):
     ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','640x640',
         '-r','60','-i','-','-an','-vcodec','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p',
@@ -87,12 +93,12 @@ def movie(trace,filename):
         mode='Appui' if i<92 or i>=270 else 'Glissement' if i<230 else 'Relâchement'
         label(c,mode,38,151,23,'b8c5ed')
         for night,y in [(True,217),(False,403)]:
-            bg=field(night,i/61);f=sk.Surface(564,104);f.getCanvas().clear(0);icons(f.getCanvas(),night)
+            bg=sk.Surface(564,104);bg.getCanvas().clear(color('000000' if night else 'ffffff'));bg=bg.makeImageSnapshot();f=sk.Surface(564,104);f.getCanvas().clear(0);icons(f.getCanvas(),night)
             label(c,'SOMBRE' if night else 'CLAIR',38,y-10,15,'a5bcff',True)
             c.save()
             c.clipRRect(sk.RRect.MakeRectXY(sk.Rect.MakeXYWH(38,y,564,104),18,18),True)
             c.drawImage(bg,38,y)
-            c.drawImage(glass(bg,f.makeImageSnapshot(),x,lift,vel,night),38,y)
+            c.drawImage(glass(empty(),f.makeImageSnapshot(),x,lift,vel,night),38,y)
             c.restore()
             if lift>.03:c.drawCircle(x+50,y+121,4+4*lift,pen('cce5ff'))
         label(c,'SIMULATION SKIA   •   FOND SYNTHÉTIQUE',38,585,17,'9fb2da',True)

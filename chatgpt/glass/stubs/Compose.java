@@ -23,3 +23,7 @@ class dmo1 { public static native a3q0 o(a3q0 modifier, Function1<?,?> block); }
 class umh0 { public static native View X(c4z node); }
 class ykh { public static native void E(gu50 drawNode); }
 class eah1 { public static eah1 a; }
+
+interface tii0 { boolean f(); long m(tii0 child,long offset); long e(); }
+class xqw0 { public tii0[] b; }
+class vqw0 extends z2q0 implements gu50 { public tii0 q; public xqw0 o; }

@@ -6,13 +6,13 @@ import android.widget.*;
 import java.util.Locale;
 
 final class NesOptions {
-    static final int TOP=0, NAV=1, INPUT=2, SIDE=3, DOT=4, MENU=5;
+    static final int TOP=0, NAV=1, INPUT=2, SIDE=3, DOT=4;
     static final String[] NAMES={"Réfraction","Grossissement","Aberration chromatique","Transparence",
         "Flou","Reflets","Goutte","Élasticité","Vitesse"};
     static final String[] EN={"Refraction","Magnification","Chromatic aberration","Transparency",
         "Blur","Highlights","Droplet","Elasticity","Speed"};
-    static final String[] GROUP={"Barre supérieure","Navigation","Rédaction","Menu latéral","Dots","Menus flottants"};
-    static final String[] GROUP_EN={"Top bar","Navigation","Composer","Sidebar","Dots","Floating menus"};
+    static final String[] GROUP={"Barre supérieure","Navigation","Rédaction","Menu latéral","Dots"};
+    static final String[] GROUP_EN={"Top bar","Navigation","Composer","Sidebar","Dots"};
     static final int[][] PRESETS={
         {36,32,25,54,30,44,32,42,87},
         {68,67,60,67,41,70,69,67,95},
@@ -20,11 +20,11 @@ final class NesOptions {
         {130,120,143,92,25,128,119,124,111}
     };
     final int[] value=PRESETS[2].clone();
-    final boolean[] enabled=new boolean[6];
+    final boolean[] enabled=new boolean[5];
     final SharedPreferences store;
     NesOptions(Context ctx){
         store=ctx.getSharedPreferences("nesquik.optics.v1",Context.MODE_PRIVATE);
-        for(int i=0;i<6;i++)enabled[i]=store.getBoolean("g"+i,true);
+        for(int i=0;i<5;i++)enabled[i]=store.getBoolean("g"+i,true);
         for(int i=0;i<9;i++)value[i]=store.getInt("p"+i,value[i]);
     }
     float p(int i){return .01f*value[i];}
@@ -60,8 +60,8 @@ final class NesOptions {
             b.setOnClickListener(v->{for(int k=0;k<levels.length;k++)levels[k].setProgress(PRESETS[preset][k]);});
             presets.addView(b);
         }
-        CheckBox[] groups=new CheckBox[6];
-        for(int i=0;i<6;i++){
+        CheckBox[] groups=new CheckBox[5];
+        for(int i=0;i<5;i++){
             CheckBox c=groups[i]=new CheckBox(ctx);
             c.setText((fr?GROUP:GROUP_EN)[i]);c.setChecked(enabled[i]);box.addView(c);
         }
@@ -70,7 +70,7 @@ final class NesOptions {
             .setPositiveButton(android.R.string.ok,(dialog,which)->{
                 SharedPreferences.Editor edit=store.edit();
                 for(int i=0;i<9;i++)edit.putInt("p"+i,value[i]=levels[i].getProgress());
-                for(int i=0;i<6;i++)edit.putBoolean("g"+i,enabled[i]=groups[i].isChecked());
+                for(int i=0;i<5;i++)edit.putBoolean("g"+i,enabled[i]=groups[i].isChecked());
                 edit.apply();apply.run();
             }).show();
     }
