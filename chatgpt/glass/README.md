@@ -55,3 +55,5 @@ java -cp .toolchain/morphe.jar "$d/tests/VerifyGlass.java" base.apk dist/glass.a
 ```
 
 La collection distribuée combine le MPP 0.4.53 et le module de verre avec tools/merge-bundles.py. Le script de compilation complète inclut également le nouveau module.
+
+[Release 0.4.55](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.55) · [Publication GitHub Actions](https://github.com/Neszi2317/Nesquik-s-patches/actions/runs/51788634512). Le fichier téléchargé est identique au bundle testé, avec l’empreinte SHA-256 `9e35255b7493160ca3c0bb825d9bb709a4a61292f140324e94490658bf7750c4`.
