@@ -7,6 +7,7 @@ Collection personnelle de patchs Morphe pour **ChatGPT**, **X**, **Reddit**, **Y
 | Application | Patchs | Versions déclarées |
 | --- | --- | --- |
 | ChatGPT | [Universal Add to Chat](chatgpt/) · citation native sur les réponses compatibles, expérimental, connexion Google à vérifier | 1.2026.349 |
+| ChatGPT | [Liquid Glass](chatgpt/glass/) · lentille tactile et réglages locaux, expérimental | 1.2026.349 ARM64 (2634921), Android 13+ |
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 et 12.53.0-prod.01 |
 | X | [Liquid Glass](x/LIQUID-GLASS.md) · barre flottante, shader Morphe et loupe chromatique à l’appui (expérimental, 0.4.51) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
