@@ -22,8 +22,11 @@ Dans Morphe Manager, actualiser la source Nesquik’s patches, sélectionner le 
 | Signatures Android | Signature v3 des entrées vérifiée, même certificat sur les 12 fichiers. Signature v2 des trois sorties vérifiée |
 | DEX 2634921 | Même ensemble de 101 001 classes, une seule passée en écriture. Les 355 instructions du menu correspondent exactement à la transformation attendue |
 | Test logique | Les 8 combinaisons des trois entrées du bloc DEX ont donné le résultat attendu avant et après modification |
+| Loki Patches 3.11.0 | Reconstruction conjointe réussie avec **Copy answers as plain text (ChatGPT)** sur le build 2634921, sans signature ni exécution |
 | Double application | Refus explicite sur une sortie déjà modifiée |
 | Compatibilité du catalogue | 40 entrées dont les 39 précédentes inchangées. Chargement dans l’interface Android de Manager non testé |
+
+Le [bundle publié](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.52) a été retéléchargé et comparé octet par octet au fichier testé. Son SHA-256 est `b5e6cec463bc7d8207ec7f43b59d93cd490b908215a67ab98c3dbc3e5c1659b6`.
 
 Le journal de patchage ne démontre pas l’affichage du menu. La différence entre les modes observée par l’utilisateur n’a pas été reproduite sur appareil. Aucun test de connexion, de synchronisation, de consommation ou d’envoi réel. Voir [le fonctionnement et les limites](ANALYSIS.md).
 
