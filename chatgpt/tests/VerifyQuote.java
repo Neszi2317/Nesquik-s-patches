@@ -73,7 +73,7 @@ public class VerifyQuote {
         var b = new HashSet<String>();
         var before = read(args[0], a);
         var after = read(args[1], b);
-        if (!a.equals(b) || a.size() != 101001) throw new AssertionError("Class set changed");
+        if (!b.remove("LNesQuote;") || !a.equals(b) || a.size() != 101001) throw new AssertionError("Class set changed");
         if (!"if-eqz 1 @189".equals(before.get(183)) || !"if-eqz 3 @189".equals(before.get(185)))
             throw new AssertionError("Wrong baseline");
         var expected = new TreeMap<Integer,String>();

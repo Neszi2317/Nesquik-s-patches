@@ -1,5 +1,6 @@
 package app.neszi.chatgpt
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.*
@@ -83,6 +84,8 @@ val universalAddToChat = patch(
         targets = listOf(AppTarget(version = VERSION, minSdk = 32)),
     ))
 
+    extendWith("extensions/nes-quote.mpe")
+
     execute {
         if (packageMetadata.packageName != "com.openai.chatgpt" || packageMetadata.versionName != VERSION)
             throw PatchException("Universal Add to Chat requires ChatGPT $VERSION.")
@@ -91,6 +94,7 @@ val universalAddToChat = patch(
             cls.methods.mapNotNull { method -> method.quoteGate()?.let { method to it } }
         }.singleOrNull() ?: throw PatchException("No unique compatible assistant quote menu. APK left unchanged.")
         val (original, gate) = match
+        patchSelectionMenu()
         val method = mutableClassDefBy(original.definingClass).methods.single {
             it.name == original.name && it.parameterTypes == original.parameterTypes && it.returnType == "V"
         }
@@ -103,5 +107,145 @@ val universalAddToChat = patch(
         val yes = body.newLabelForIndex(gate.index + 1)
         method.replaceInstruction(gate.index - 1, BuilderInstruction21t(Opcode.IF_EQZ, gate.callback, branch.target))
         method.addInstruction(gate.index, BuilderInstruction21t(Opcode.IF_NEZ, gate.id, yes))
+    }
+}
+private const val EXT = "LNesQuote;"
+private const val STRING = "Ljava/lang/String;"
+private const val LIST = "Ljava/util/List;"
+private const val OBJECT = "Ljava/lang/Object;"
+
+// R8 changes the capture order and even the register allocation between APK variants.
+private data class Renderer(
+    val owner: String, val item: String, val event: String, val handler: String,
+    val composer: String, val lookup: String, val label: String,
+    val locals: String, val key: String, val actions: String, val capture: String,
+    val tag: Int, val target: String, val message: String, val model: String, val role: String,
+    val quote: String, val listReg: Int, val tmp: Int, val other: Int,
+)
+
+private val renderers = listOf(
+    Renderer("Lo610;", "Lsix;", "Ltix;", "Ljc0;", "Lu2b0;", "Ldr01;", "Ln1a0;->R(Lswq;I)",
+        "Li3p0;", "Lg360;", "Ldwo0;", "Lq0c;", 11, "b", "c", "Lzeu;", "Lix41;", "La8p0;", 88, 3, 6),
+    Renderer("Lb510;", "Lbhx;", "Lchx;", "Li53;", "Lm1b0;", "Lzr01;", "Ll0a0;->Y(Lfwq;I)",
+        "Lf5p0;", "Lt260;", "Lhyo0;", "Ld97;", 9, "c", "d", "Lkdu;", "Lux41;", "Ly9p0;", 89, 2, 6),
+    Renderer("Lw710;", "Lvjx;", "Lwjx;", "Lh27;", "Lj3b0;", "Lit01;", "Lt1s;->U(Lgzq;I)",
+        "Ly6p0;", "Lw560;", "Lqzo0;", "Lijd;", 13, "d", "e", "Llgu;", "Ld051;", "Lqbp0;", 91, 1, 2),
+)
+
+private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference?.toString()
+
+private fun patchSelectionMenu() {
+    val (r, original) = classDefByStrings("ask_chatgpt").flatMap { cls ->
+        val renderer = renderers.singleOrNull { it.owner == cls.type } ?: return@flatMap emptyList()
+        cls.methods.filter { it.parameterTypes.size == 36 && it.returnType == "V" &&
+            it.implementation?.instructions?.any { i -> i.stringValue() == "ask_chatgpt" } == true
+        }.map { renderer to it }
+    }.singleOrNull() ?: throw PatchException("Unknown DIL selection renderer. Expected ChatGPT 2634919–2634921.")
+    with(r) {
+        val code = original.implementation!!.instructions.toList()
+        val ask = code.indexOfFirst { it.stringValue() == "ask_chatgpt" }
+        val callback = listReg + 1
+        val read = "$composer->l($lookup)$OBJECT"
+        val ctor = "$item-><init>($STRING$STRING)V"
+        val at = (ask + 1..ask + 26).singleOrNull {
+            code[it].opcode == Opcode.CHECK_CAST && code[it].reg() == callback && code[it].ref() == CALLBACK
+        } ?: throw PatchException("Selection callback moved.")
+        val list = code[ask + 6]
+        if (code[ask + 1].ref() != ctor || list.opcode != Opcode.CHECK_CAST ||
+            list.reg() != listReg || list.ref() != LIST ||
+            code.subList(ask - 18, ask).none { it.ref() == label + STRING } ||
+            code.subList(ask + 6, at).none { it.ref() == "$handler-><init>(${OBJECT}B)V" } ||
+            code[at + 1].ref() != read || (code[at + 1] as FiveRegisterInstruction).registerC != 0 ||
+            code[at + 2].reg() != tmp || code[at + 12].opcode != Opcode.INSTANCE_OF ||
+            code[at + 12].reg() != other)
+            throw PatchException("Unexpected Ask menu, binding or register layout.")
+
+        fun requireMember(type: String, signature: String) {
+            val cls = classDefBy(type)
+            if ((cls.fields + cls.methods).none { it.toString() == "$type->$signature" &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags) }) throw PatchException("Incompatible symbol $type->$signature")
+        }
+        requireMember(locals, "b:$key")
+        requireMember(actions, "c:Lkotlin/jvm/functions/Function2;")
+        requireMember(capture, "a:B")
+        requireMember(capture, "$message:$OBJECT")
+        requireMember(capture, "$target:$OBJECT")
+        requireMember(model, "c()$role")
+        requireMember(role, "c:$role")
+        requireMember(quote, "<init>($STRING)V")
+        requireMember(event, "a()$STRING")
+        requireMember(event, "b()$STRING")
+        val adapter = mutableClassDefBy(EXT)
+        fun implement(name: String, body: String) {
+            adapter.methods.single { it.name == name }.addInstructionsWithLabels(0, body.trimIndent())
+        }
+        // Read the message-local action context. The R8 discriminator and role gate
+        // prevent borrowing callbacks from a different screen or from user messages.
+        implement("readSink", """
+            check-cast p0, $composer
+            sget-object p1, $locals->b:$key
+            invoke-virtual {p0, p1}, $read
+            move-result-object p0
+            instance-of p1, p0, $actions
+            if-eqz p1, :skip
+            check-cast p0, $actions
+            iget-object p0, p0, $actions->c:Lkotlin/jvm/functions/Function2;
+            instance-of p1, p0, $capture
+            if-eqz p1, :skip
+            check-cast p0, $capture
+            iget-byte p1, p0, $capture->a:B
+            const/16 p2, $tag
+            if-ne p1, p2, :skip
+            iget-object p1, p0, $capture->$message:$OBJECT
+            instance-of p2, p1, $model
+            if-eqz p2, :skip
+            check-cast p1, $model
+            invoke-virtual {p1}, $model->c()$role
+            move-result-object p1
+            sget-object p2, $role->c:$role
+            if-ne p1, p2, :skip
+            iget-object p0, p0, $capture->$target:$OBJECT
+            return-object p0
+            :skip
+            const/4 p0, 0x0
+            return-object p0
+        """)
+        implement("menuItem", """
+            check-cast p0, $composer
+            const p2, 0x7f131854
+            invoke-static {p0, p2}, $label$STRING
+            move-result-object p0
+            new-instance p2, $item
+            invoke-direct {p2, p1, p0}, $ctor
+            return-object p2
+        """)
+        for ((method, getter) in listOf("actionId" to "a", "selectedText" to "b")) {
+            implement(method, """
+                check-cast p0, $event
+                invoke-virtual {p0}, $event->$getter()$STRING
+                move-result-object p0
+                return-object p0
+            """)
+        }
+        implement("quote", """
+            new-instance p1, $quote
+            invoke-direct {p1, p0}, $quote-><init>($STRING)V
+            return-object p1
+        """)
+        // The two low temporaries are overwritten by the next Boolean lookup.
+        // Leave Compose's remembered list and callback intact. Bind only the outgoing pair.
+        val menu = mutableClassDefBy(owner).methods.single { it.toString() == original.toString() }
+        menu.addInstructionsWithLabels(at + 1, """
+            move-object/from16 v$tmp, v$listReg
+            move-object/from16 v$other, v$callback
+            invoke-static {v0, v$tmp, v$other}, $EXT->bind($OBJECT$LIST$CALLBACK)$EXT
+            move-result-object v$tmp
+            if-eqz v$tmp, :unchanged
+            iget-object v$other, v$tmp, $EXT->actions:$LIST
+            move-object/16 v$listReg, v$other
+            move-object/16 v$callback, v$tmp
+            :unchanged
+            nop
+        """.trimIndent())
     }
 }

@@ -1,34 +1,35 @@
 # Universal Add to Chat
 
-**Nesquik’s patches 0.4.52 · Expérimental · ChatGPT 1.2026.349**
+**Nesquik’s patches 0.4.53 · Expérimental · ChatGPT 1.2026.349**
 
 Dans Morphe Manager, actualiser la source Nesquik’s patches, sélectionner le paquet complet de ChatGPT et cocher **Universal Add to Chat**. L’option est désactivée par défaut. Aucun patch Loki n’est requis. Le module déclare APKM comme format préféré. Les tests de fusion ont utilisé des XAPK.
 
 **Connexion** — Morphe signe l’application avec une autre clé. [Play Integrity](https://developer.android.com/google/play/integrity/verdicts) peut ne plus reconnaître l’application. Des échecs de connexion Google ont été signalés avec ChatGPT modifié. Éviter de remplacer une installation indispensable pour ce premier essai. Le patch ne modifie ni l’authentification, ni les contrôles d’intégrité, ni l’abonnement.
 
-## Changelog de la version 0.4.52
+## Changelog de la version 0.4.53
 
-- Ajout du premier patch ChatGPT, qui étend la disponibilité de **Ajouter au chat** dans les réponses utilisant le menu de sélection natif.
-- Conservation du titre traduit, de l’icône, du thème, des actions de sélection et du traitement de la citation par ChatGPT. Aucun envoi automatique ni nouveau service en arrière-plan.
-- Refus du patchage si la version ou la structure du menu ne correspond pas. Les 39 entrées existantes du catalogue restent identiques.
+- Correction du second menu de sélection (Valdi/DIL) que la 0.4.52 ne traitait pas. Avec un gestionnaire de réponse compatible, **Ajouter au chat** est inséré avant **Demander à ChatGPT**. Android décide quelles actions sont visibles directement.
+- Transmission du passage à l’événement natif de citation du brouillon. Les autres actions conservent leur traitement d’origine. Aucune commande d’envoi, modification de modèle ou intervention sur la connexion.
+- Conservation du correctif Compose de la 0.4.52. Le menu reste inchangé si le contexte de message attendu est absent.
+
+Après actualisation de la source, **repatcher le paquet original** et installer le résultat. La mise à jour de la source seule ne change pas l’application déjà installée. Pour reproduire le signalement, sélectionner dans un chat normal plusieurs lignes d'une réponse terminée comportant des sources.
 
 ## Bilan du 25 décembre 2026
 
 | Contrôle | Résultat |
 | --- | --- |
-| Compilation Kotlin 2.4, JVM 17 et D8 | Réussie avec JDK 21 |
+| Compilation Kotlin, Java et D8 | Réussie avec JDK 21 |
 | Morphe Desktop 2.3.0 | Module isolé appliqué à la base 2634921, reconstruction sans signature |
-| Morphe Desktop 2.8.0, bundle complet avec seulement ce patch coché | Fusion, patchage, reconstruction et signature réussis pour 2634919 et 2634920 (ARMv7) et 2634921 (ARM64) |
-| Signatures Android | Signature v3 des entrées vérifiée, même certificat sur les 12 fichiers. Signature v2 des trois sorties vérifiée |
-| DEX 2634921 | Même ensemble de 101 001 classes, une seule passée en écriture. Les 355 instructions du menu correspondent exactement à la transformation attendue |
-| Test logique | Les 8 combinaisons des trois entrées du bloc DEX ont donné le résultat attendu avant et après modification |
-| Loki Patches 3.11.0 | Reconstruction conjointe réussie avec **Copy answers as plain text (ChatGPT)** sur le build 2634921, sans signature ni exécution |
-| Double application | Refus explicite sur une sortie déjà modifiée |
-| Compatibilité du catalogue | 40 entrées dont les 39 précédentes inchangées. Chargement dans l’interface Android de Manager non testé |
+| Morphe Desktop 2.8.0, bundle complet avec seulement ce patch coché | Fusion, patchage, reconstruction, signature et vérification v2 réussis pour 2634919 et 2634920 (ARMv7) et 2634921 (ARM64) |
+| DEX 2634921 | 101 001 classes d’origine conservées, deux modifiées et un adaptateur ajouté. Les 355 instructions du menu Compose correspondent au résultat attendu, les 8 combinaisons d’éligibilité sont vérifiées |
+| Adaptateur extrait des trois APK, hôtes simulés sur JVM | Ordre des actions, rôle, sélection vide, isolation de deux gestionnaires, délégation, paragraphes, Markdown, code et texte Unicode long vérifiés |
+| Loki Patches 3.11.0 | Reconstruction conjointe avec **Copy answers as plain text (ChatGPT)** sur 2634921, sans signature ni exécution |
+| Double application | Refus sur une sortie déjà modifiée |
+| Catalogue | 40 entrées dont les 39 précédentes inchangées |
 
-Le [bundle publié](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.52) a été retéléchargé et comparé octet par octet au fichier testé. Son SHA-256 est `b5e6cec463bc7d8207ec7f43b59d93cd490b908215a67ab98c3dbc3e5c1659b6`.
+[Version 0.4.53](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.53) · SHA-256 du MPP testé `064eac8a6fcf0bbe2a48ecdea5bec3d70104903d548a981ff32f91a184ce0276`.
 
-Le journal de patchage ne démontre pas l’affichage du menu. La différence entre les modes observée par l’utilisateur n’a pas été reproduite sur appareil. Aucun test de connexion, de synchronisation, de consommation ou d’envoi réel. Voir [le fonctionnement et les limites](ANALYSIS.md).
+Aucun appareil ou émulateur disponible. L’interface de Morphe Manager, l’affichage réel, le brouillon, l’envoi, les modèles, Work, les projets, l’authentification, la synchronisation et la consommation restent à vérifier. Voir [le fonctionnement et les limites](ANALYSIS.md).
 
 ## Essai à effectuer sur Android
 
@@ -49,4 +50,13 @@ java -jar .toolchain/morphe.jar patch --exclusive --validate --unsigned -p dist/
 java -cp .toolchain/morphe.jar chatgpt/tests/VerifyQuote.java base.apk dist/test.apk
 ```
 
-La collection 0.4.52 a été assemblée avec `tools/merge-bundles.py` à partir du bundle 0.4.51 et du nouveau module. Le script de compilation de la collection inclut aussi le module pour les futures reconstructions.
+La collection 0.4.53 a été assemblée avec `tools/merge-bundles.py` à partir du bundle 0.4.51 et du nouveau module. Le script de compilation de la collection inclut aussi le module pour les futures reconstructions.
+
+
+Pour tester le nouveau menu sur JVM, extraire le DEX contenant `NesQuote` (classes12.dex dans les trois sorties testées) et utiliser dex2jar 2.4 et Python 3.10 ou plus récent. Adapter le numéro du build à l’entrée.
+
+```bash
+unzip -p dist/test.apk classes12.dex > dist/selection.dex
+bash dex-tools-v2.4/d2j-dex2jar.sh --force -o dist/selection.jar dist/selection.dex
+python3 chatgpt/tests/test-selection.py 2634921 dist/selection.jar .toolchain/kotlin-stdlib-2.4.jar dex-tools-v2.4/lib/asm-9.5.jar
+```
