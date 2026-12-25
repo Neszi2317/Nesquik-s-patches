@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+Name: Universal Add to Chat
+Version: 0.1.0
+Patcher-Version: 2.4.0
+Author: Nesquik
+License: GPL-3.0
+Source: https://github.com/Neszi2317/Nesquik-s-patches
