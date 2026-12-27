@@ -36,6 +36,7 @@ class VerifyApk {
             case "21.47.483" -> "Lalyr;->n(Lalos;Ljava/lang/Object;)V";
             case "21.49.124", "21.49.128" -> "Lamrx;->o(Lamhr;Ljava/lang/Object;)V";
             case "21.50.522", "21.50.523", "21.50.524" -> "Lanic;->o(Lamxo;Ljava/lang/Object;)V";
+            case "21.51.370" -> "Lanms;->o(Lancl;Ljava/lang/Object;)V";
             default -> throw new IllegalArgumentException("Unsupported test APK version " + version);
         };
         var signature = new ApkVerifier.Builder(apk).build().verify();
@@ -137,7 +138,7 @@ class VerifyApk {
         if (takeoutStores != 1) throw new AssertionError("Unexpected Takeout store paths: " + takeoutStores);
         if (compactMenuFix) {
             verifyCompactMenu(classes);
-            if (!List.of("21.50.522", "21.50.523", "21.50.524").contains(version) && !List.of(args).contains("--playlist-only")) {
+            if (!List.of("21.50.522", "21.50.523", "21.50.524", "21.51.370").contains(version) && !List.of(args).contains("--playlist-only")) {
                 verifyRoundedCaptions(classes, version.equals("21.47.483") ? "Latdz;" : "Laucd;");
             }
         }

@@ -1,0 +1,46 @@
+{
+  "youtube": "21.51.370",
+  "version_code": 1561325216,
+  "stock_apk_sha256": "e1a6f4324d2ba6cdf60a21c3e0d0892f8eecce79a1549b351a3e1c88b546534e",
+  "stock_signer_sha256": "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+  "morphe_patches": "2.9.0-dev.3",
+  "morphe_bundle_sha256": "0286a7211deea011e95addd7b5bbb1f6fb028d7785ed1ce7fb53d97323a9dfd4",
+  "morphe_desktop": "2.9.0",
+  "release": "0.4.57",
+  "bundle_sha256": "5e6f2e64b63327c5cb00adf053b5c959ed08cdd0cabcccfdf7c9e4c57028ce23",
+  "patching": [
+    {
+      "official": [
+        "Playlist search"
+      ],
+      "output_sha256": "da456cfd412c5b015a08c7768db5928fd5dafe343f7cbbdca28c347ea24bd62b",
+      "signature_valid": true
+    },
+    {
+      "official": [
+        "Playlist search",
+        "Captions"
+      ],
+      "output_sha256": "8e8a4fd6b390a17c90012cebb051b289c4ac476bdc415145050abc3976a6c269",
+      "signature_valid": true
+    }
+  ],
+  "checks": [
+    "Native rounded line enabled",
+    "Two centered alignment assignments",
+    "One playlist toolbar hook and one dialog redirection",
+    "One native playlist completion and one Morphe request response",
+    "231 official runtime references resolve",
+    "No duplicate Dex classes",
+    "Compact menu fallback",
+    "Takeout local store"
+  ],
+  "previous_bundle": "0.4.56",
+  "changed_entries": [
+    "META-INF/MANIFEST.MF",
+    "classes.dex",
+    "fr/nesquik/patch/playlistdate/PlaylistDateFilterPatchKt.class",
+    "patches/youtube/captions/RoundedCaptionsRecentPatchKt.class"
+  ],
+  "limitations": "ARM64 reconstructed and signed; no physical S24 or Tab S9 FE test, no live playback or authenticated playlist test. Other variants not independently tested."
+}
