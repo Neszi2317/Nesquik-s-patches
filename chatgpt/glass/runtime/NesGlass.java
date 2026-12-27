@@ -11,7 +11,9 @@ import kotlin.jvm.functions.Function1;
 
 /** Draw-with-content modifier. All operations run on the host's UI thread. */
 public final class NesGlass implements Function1<Object,Object> {
-    static final int TOP=0, NAV=1, INPUT=2, SIDE=3, DOT=4;
+    static final int TOP=0, NAV=1, INPUT=2, SIDE=3, DOT=4, MENU=5;
+    static final int ICON=0, PILL=1, FIELD=2, POPUP=3, NAME=4;
+    final int kind;
     final int group;
     final NesMotion move=new NesMotion();
     Board board;
@@ -19,30 +21,54 @@ public final class NesGlass implements Function1<Object,Object> {
     gu50 node;
     float x,y,w,h,dp,fx,fy;
     RenderNode original;
+    RenderNode cached;
+    int cachedPrefs;
+    float cachedWidth,cachedHeight,cachedDensity;
+    boolean cachedNight;
     boolean usable, rtl, measured;
     Object active;
     Object[] destinations;
     float[] centers;
-    float cy, pitch, iconHeight;
+    float cy, pitch, iconHeight, nativeIndex;
     int seen;
     Function1<Object,Object> navigate;
-    NesGlass(int g){group=g;move.select(0,true);}
+    NesGlass(int g){this(g,ICON);}
+    NesGlass(int g,int k){group=g;kind=k;move.select(0,true);}
 
-    // No lists, message cards, text fields, parent capsules, menus or generic icon tags.
+    private static a3q0 surface(a3q0 mod,int g,int k){
+        return Build.VERSION.SDK_INT<33?mod:dmo1.o(mod,new NesGlass(g,k));
+    }
+    public static a3q0 composer(a3q0 m){return surface(m,INPUT,FIELD);}
+    public static a3q0 dotComposer(a3q0 m){return surface(m,DOT,FIELD);}
+    public static a3q0 dotButton(a3q0 m){return surface(m,DOT,ICON);}
+    public static a3q0 dotName(a3q0 m){return surface(m,DOT,NAME);}
+    public static a3q0 topPill(a3q0 m){return surface(m,TOP,PILL);}
+
+    // Only named controls and bounded popup cards. Never intercept lists or project views.
     static NesGlass match(String name){
         switch(name){
             case "ConversationTopBarIconButton": case "ConversationTopBarVoiceButton":
             case "ConversationTopBarNewChatButton": case "MainTabSidebarMenuButton":
+            case "TopBarNavButton": case "TopBarButton": case "TopBarUpgradeButton":
+            case "VoiceModeTopAppBarMicButton": case "VoiceModeTopAppBarVideoButton":
+            case "VoiceModeTopAppBarInCallSettingsButton": case "VoiceModeSidebarMenuButton":
+            case "IntegratedVoiceCloseButton": case "VoiceFilledIconButton":
             case "TemporaryChatActionsMenuButton": case "ScrollToBottomButton":
                 return new NesGlass(TOP);
-            case "ComposerSubmitButton": case "ComposerAttachmentsButtonImpl":
+            case "ComposerButton": case "ComposerIconButton": case "SendButton":
+            case "DictationIconButtonImpl": case "ComposerSubmitButton": case "ComposerAttachmentsButtonImpl":
             case "ModularComposerAttachmentsButton": case "DictationButton":
             case "DictationSimpleStopButton": case "VoiceActionMicButton": case "SendButtonSurface":
                 return new NesGlass(INPUT);
             case "SidebarFloatingNewChatButton": case "SidebarAccountButton":
                 return new NesGlass(SIDE);
+            case "DotsHeaderComputerIcon": case "DotsCustomizationButton": case "DotsPausedButton":
             case "SimpleDotPauseControl": case "DotAssistantCallAnswerImpl":
             case "SimpleDotAttachmentButton":return new NesGlass(DOT);
+            case "LockedModelPickerTrigger": case "ModelPickerSpeedButton":
+            case "ConversationTitleMenuButton":return new NesGlass(TOP,PILL);
+            case "PopupMenuCard": case "ModelPickerSliderPopupLayout":
+            case "ComposerToolsMenuContainer": case "DotsReactionPicker":return new NesGlass(MENU,POPUP);
             default:return null;
         }
     }
@@ -90,6 +116,13 @@ public final class NesGlass implements Function1<Object,Object> {
                 if(!g.measure(cx,cy,(int)(size>>32),(int)size))return false;
             }
             if(!g.layout())return false;
+            // Read the same observable as the original indicator so Compose tracks
+            // changes even when this modifier is retained across a page transition.
+            Object value=nativeMarker.o.a.invoke();
+            if(!(value instanceof Number))return false;
+            float index=((Number)value).floatValue();
+            if(!Float.isFinite(index))return false;
+            g.nativeIndex=NesMotion.clamp(index,0,items.length-1);
             g.measured=true;
             board.register(g);
             if(!board.options.enabled[NAV])return false;
@@ -99,6 +132,11 @@ public final class NesGlass implements Function1<Object,Object> {
         }catch(RuntimeException | LinkageError stale){return false;}
     }
     float center(int index){return centers[rtl?centers.length-1-index:index];}
+    float target(){
+        int left=(int)nativeIndex;
+        int right=Math.min(left+1,centers.length-1);
+        return center(left)+(center(right)-center(left))*(nativeIndex-left);
+    }
     int nearest(float px){
         int best=0;
         for(int i=1;i<centers.length;i++)if(Math.abs(center(i)-px)<Math.abs(center(best)-px))best=i;
@@ -112,10 +150,14 @@ public final class NesGlass implements Function1<Object,Object> {
     }
     boolean layout(){
         if(seen!=centers.length)return false;
-        java.util.Arrays.sort(centers);
+        // xqw0.b is indexed by destination. Do not lose that association by sorting.
+        rtl=centers[0]>centers[seen-1];
+        if(rtl)for(int i=0;i<seen/2;i++){
+            float v=centers[i];centers[i]=centers[seen-1-i];centers[seen-1-i]=v;
+        }
         pitch=Float.MAX_VALUE;
         for(int i=1;i<seen;i++)pitch=Math.min(pitch,centers[i]-centers[i-1]);
-        rtl=owner.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+
         return pitch>=30*dp && Math.min(cy,h-cy)>=16*dp &&
             Math.min(centers[0],w-centers[seen-1])>=12*dp;
     }
@@ -149,9 +191,17 @@ public final class NesGlass implements Function1<Object,Object> {
         locate();
         if(!Float.isFinite(x+y+w+h+dp)||dp<=0||w<=0||h<=0||w>4096||h>4096)return false;
         if(board.drawing!=null||board.failed)return false;
+        if(group!=NAV && (x+w<=0 || y+h<=0 || x>=owner.getWidth() || y>=owner.getHeight()))return false;
         if(group==NAV)return w>h*1.35f&&h>=32*dp&&h<=104*dp&&w<=1000*dp;
-        return board.options.enabled[group] && Math.min(w,h)>=32*dp &&
-            Math.max(w,h)<=56*dp && Math.abs(w-h)<=3*dp;
+        if(!board.options.enabled[group])return false;
+        float width=w/dp,height=h/dp;
+        switch(kind){
+            case FIELD:return width>=138 && width<=850 && height>=36 && height<=202 && width>height*1.1f;
+            case NAME:return width>=36 && width<=130 && height>=24 && height<=48 && width>=height;
+            case PILL:return width>=40 && width<=265 && height>=30 && height<=58 && width>=height;
+            case POPUP:return width>=104 && width<=410 && height>=38 && height<=300 && width*height<=90000;
+            default:return Math.min(width,height)>=30 && Math.max(width,height)<=56 && Math.abs(width-height)<=3;
+        }
     }
     @Override public Object invoke(Object o){
         qji0 scope=(qji0)o;
@@ -162,17 +212,11 @@ public final class NesGlass implements Function1<Object,Object> {
                 n3h wrapper=scope.U0().a();
                 if(wrapper instanceof e33 && ((e33)wrapper).a.isHardwareAccelerated()){
                     holder=(e33)wrapper;
-                    if(group!=NAV){
-                        board.register(this);
-                        usable=true;
-                    }
-                    // Ordinary buttons have zero extra layers at rest.
-                    if(group==NAV||move.pressed||move.lift>0){
-                        if(original==null)original=new RenderNode("Nesquik local");
-                        original.setPosition(0,0,(int)Math.ceil(w),(int)Math.ceil(h));
-                        original.setRenderEffect(null);
-                        recording=original.beginRecording();
-                    }else original=null;
+                    if(group!=NAV)board.register(this);
+                    if(original==null)original=new RenderNode("Nesquik local");
+                    original.setPosition(0,0,(int)Math.ceil(w),(int)Math.ceil(h));
+                    if(group==NAV)original.setRenderEffect(null);
+                    recording=original.beginRecording();
                 }
             }
         }catch(RuntimeException | LinkageError unavailable){usable=false;}
@@ -188,10 +232,30 @@ public final class NesGlass implements Function1<Object,Object> {
             original.endRecording();
         }
         if(group!=NAV){
-            try{effect();}catch(RuntimeException | LinkageError unavailable){usable=false;}
+            try{effect();usable=true;}catch(RuntimeException | LinkageError unavailable){usable=false;cached=null;clearBackdrop();original.setRenderEffect(null);}
         }
         out.drawRenderNode(original);
         return eah1.a;
+    }
+    // Public in Android 37.2. Resolve once against the actual platform, including
+    // devices running the same major SDK without this graphics method.
+    static java.lang.reflect.Method backdropMethod(){
+        if(Build.VERSION.SDK_INT<37)return null;
+        try{return RenderNode.class.getMethod("setBackdropRenderEffect",RenderEffect.class);}
+        catch(ReflectiveOperationException | RuntimeException | LinkageError unavailable){return null;}
+    }
+    static final java.lang.reflect.Method BACKDROP=backdropMethod();
+    boolean backdropFailed,hasBackdrop;
+    void clearBackdrop(){
+        if(!hasBackdrop)return;
+        try{BACKDROP.invoke(original,(Object)null);}
+        catch(ReflectiveOperationException | RuntimeException | LinkageError ignored){}
+        hasBackdrop=false;
+    }
+    float radius(){
+        if(kind==POPUP)return Math.min(Math.min(w,h)*.5f,22*dp);
+        if(kind==FIELD)return Math.min(h*.5f,27*dp);
+        return Math.min(w,h)*.5f;
     }
     void effect(){
         NesOptions o=board.options;
@@ -199,6 +263,13 @@ public final class NesGlass implements Function1<Object,Object> {
         boolean night=(owner.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         boolean nav=group==NAV;
         float lift=NesMotion.clamp(move.lift,0,1.12f);
+        // Input pixels are live. Reuse the compiled filters while text or messages
+        // change but the surface dimensions and optical parameters stay the same.
+        boolean idle=!nav&&!move.pressed&&lift==0;
+        int prefs=java.util.Arrays.hashCode(o.value);
+        if(idle && cached==original && w==cachedWidth && h==cachedHeight && dp==cachedDensity &&
+            night==cachedNight && prefs==cachedPrefs)return;
+        cached=null;
         float radius=nav?Math.min(Math.min(cy,h-cy)-dp,Math.min(iconHeight*.56f,22*dp)):h/2;
         float half=nav?Math.min(pitch*.39f,Math.min(centers[0],w-centers[seen-1])-dp):w/2;
         s.setFloatUniform("extent",w,h);
@@ -207,8 +278,21 @@ public final class NesGlass implements Function1<Object,Object> {
         s.setFloatUniform("surface",o.p(4)*4*dp,o.p(5),o.p(6),night?1f:0f);
         s.setFloatUniform("motion",lift,NesMotion.clamp(move.velocity/(dp*900),-1,1),
             nav?NesMotion.clamp(move.x,centers[0],centers[seen-1]):w/2,nav?cy:h/2);
-        s.setFloatUniform("shape",half,radius,dp,nav?1f:0f);
+        if(!nav && BACKDROP!=null && !backdropFailed && kind!=POPUP){
+            try{
+                s.setFloatUniform("shape",half,radius(),dp,-1f);
+                BACKDROP.invoke(original,RenderEffect.createRuntimeShaderEffect(s,"layer"));
+                hasBackdrop=true;
+            }catch(ReflectiveOperationException | RuntimeException | LinkageError ex){
+                clearBackdrop();backdropFailed=true;
+            }
+        }
+        s.setFloatUniform("shape",half,nav?radius:radius(),dp,nav?1f:kind==ICON?0f:2f);
         original.setRenderEffect(RenderEffect.createRuntimeShaderEffect(s,"layer"));
+        if(idle){
+            cached=original;cachedWidth=w;cachedHeight=h;cachedDensity=dp;
+            cachedNight=night;cachedPrefs=prefs;
+        }
     }
     void refresh(){
         if(!attached())return;
@@ -238,6 +322,14 @@ public final class NesGlass implements Function1<Object,Object> {
         boolean failed,scheduled,forwarding,captured,settings,blocked;
         WeakReference<NesGlass> contact=new WeakReference<>(null);
         float startX,startY,offset;
+        float originX,originY,rowWidth,rowHeight,mid;
+        boolean reversed;
+        float[] slots;
+        boolean moved(NesGlass g){
+            return !Float.isFinite(g.x+g.y)||Math.abs(g.x-originX)>g.dp||Math.abs(g.y-originY)>g.dp||
+                rowWidth!=g.w||rowHeight!=g.h||mid!=g.cy||reversed!=g.rtl||
+                !java.util.Arrays.equals(slots,g.centers);
+        }
         long last;
         RuntimeShader shared;
         Board(View v){root=new WeakReference<>(v);options=new NesOptions(v.getContext());}
@@ -248,14 +340,18 @@ public final class NesGlass implements Function1<Object,Object> {
             }
             return shared;
         }
-        void reset(){
+        // Keep consuming a drag after cancelling Compose until its final UP/CANCEL.
+        void abandon(){
             NesGlass g=contact.get();
             if(g!=null){
                 g.move.pressed=g.move.dragging=false;
-                if(g.group==NAV&&g.measured)g.move.select(g.center(g.selected()),true);
-                g.move.rise=g.move.lift=0;
+                if(g.group==NAV&&g.measured)g.move.select(g.target(),true);
+                g.move.rise=g.move.lift=g.move.velocity=0;
             }
-            contact.clear();captured=settings=blocked=false;last=0;
+            contact.clear();slots=null;settings=false;blocked=true;
+        }
+        void reset(){
+            abandon();captured=blocked=false;last=0;
         }
         void register(NesGlass g){
             boolean known=false;
@@ -264,7 +360,7 @@ public final class NesGlass implements Function1<Object,Object> {
                 if(a==g){known=true;continue;}
                 if(a==null||!a.attached()||a.owner!=root.get()){controls.remove(i);continue;}
                 if(a.node==g.node||g.group==NAV&&a.group==NAV){
-                    if(a.group==g.group && (g.group!=NAV ||
+                    if(a.group==g.group && a.kind==g.kind && (g.group!=NAV ||
                         a.w==g.w && a.h==g.h && a.rtl==g.rtl && a.cy==g.cy &&
                         java.util.Arrays.equals(a.destinations,g.destinations) &&
                         java.util.Arrays.equals(a.centers,g.centers))){
@@ -277,7 +373,7 @@ public final class NesGlass implements Function1<Object,Object> {
                         }
                         known=true;
                     }else if(contact.get()==a){
-                        blocked=true;settings=false;contact.clear();
+                        abandon();
                     }
                     controls.remove(i);
                 }
@@ -287,9 +383,12 @@ public final class NesGlass implements Function1<Object,Object> {
             if(!listed)controls.add(new WeakReference<>(g));
             if(!known){g.fx=g.w/2;g.fy=g.h/2;}
             if(g.group==NAV){
-                g.rtl=g.owner.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;
+
+                if(contact.get()==g && moved(g))abandon();
                 if(!g.move.dragging){
-                    g.move.select(g.center(g.selected()),!known);
+                    float target=g.target();
+                    if((target-g.move.x)*g.move.velocity<0)g.move.velocity=0;
+                    g.move.select(target,!known);
                     if(g.move.x!=g.move.goal)wake();
                 }
             }
@@ -319,7 +418,7 @@ public final class NesGlass implements Function1<Object,Object> {
                 if(ValueAnimator.areAnimatorsEnabled()){
                     again|=m.advance(dt,options.p(7),options.p(8));
                 }else{m.x=m.goal;m.lift=m.pressed?1:0;m.velocity=m.rise=0;}
-                if(a.original==null||a.group!=NAV&&!m.pressed&&m.lift==0)a.refresh();
+                if(a.original==null)a.refresh();
                 else try{a.effect();}catch(RuntimeException | LinkageError ex){a.usable=false;a.refresh();}
             }
             v.invalidate();
@@ -336,8 +435,13 @@ public final class NesGlass implements Function1<Object,Object> {
             int action=e.getActionMasked();
             float x=e.getX(), y=e.getY();
             NesGlass g=contact.get();
+            if(!Float.isFinite(x+y)){boolean eat=captured;reset();return eat;}
             if(action==MotionEvent.ACTION_DOWN){
-                if(g!=null){g.move.pressed=g.move.dragging=false;wake();}
+                if(g!=null){
+                    g.move.pressed=g.move.dragging=false;
+                    if(g.group==NAV&&g.measured)g.move.select(g.target(),false);
+                    wake();
+                }
                 captured=settings=blocked=false;
                 g=null;
                 for(WeakReference<NesGlass> ref:controls){
@@ -351,22 +455,27 @@ public final class NesGlass implements Function1<Object,Object> {
                 g.fx=x-g.x;g.fy=y-g.y;startX=x;startY=y;
                 offset=g.fx-g.move.x;
                 if(g.group==NAV){
+                    originX=g.x;originY=g.y;rowWidth=g.w;rowHeight=g.h;mid=g.cy;
+                    reversed=g.rtl;slots=g.centers.clone();
                     blocked=!g.usable||Math.abs(offset)>g.pitch*.42f;
                     // Native selection decides the target after a tap.
                 }
                 wake();return false;
             }
             if(g==null||g.owner!=v||!g.attached()||g.group==NAV&&!g.measured||g.group!=NAV&&!g.usable){
-                contact.clear();
+                if(g!=null)abandon();
                 boolean eat=captured;
                 if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)captured=false;
                 return eat;
             }
             if(g.group==NAV && (action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP)){
-                float ox=g.x,oy=g.y;
-                try{g.locate();}catch(RuntimeException | LinkageError stale){blocked=true;}
-                if(!Float.isFinite(g.x+g.y)||Math.abs(g.x-ox)>g.dp||Math.abs(g.y-oy)>g.dp){
-                    blocked=true;settings=false;
+                boolean invalid;
+                try{g.locate();invalid=moved(g);}catch(RuntimeException | LinkageError stale){invalid=true;}
+                if(invalid){
+                    boolean eat=captured;
+                    abandon();g.refresh();
+                    if(action==MotionEvent.ACTION_UP)captured=false;
+                    return eat;
                 }
             }
             if(action==MotionEvent.ACTION_POINTER_DOWN){
@@ -392,12 +501,14 @@ public final class NesGlass implements Function1<Object,Object> {
             if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                 boolean consume=captured,open=settings&&action==MotionEvent.ACTION_UP;
                 boolean choose=g.group==NAV&&g.move.dragging&&!blocked&&action==MotionEvent.ACTION_UP;
-                captured=settings=false;contact.clear();
+                captured=settings=false;contact.clear();slots=null;
                 g.move.dragging=g.move.pressed=false;
                 int to=-1;
                 if(g.group==NAV){
-                    to=choose?g.nearest(x-g.x-offset):g.selected();
-                    g.move.select(g.center(to),false);
+                    to=choose?g.nearest(x-g.x-offset):Math.round(g.nativeIndex);
+                    // A request isn't a selection. The host can decline it or redirect.
+                    g.move.velocity=0;
+                    g.move.select(g.target(),false);
                 }
                 wake();
                 if(open)v.post(()->{
@@ -409,10 +520,10 @@ public final class NesGlass implements Function1<Object,Object> {
                         }
                     });}catch(RuntimeException | LinkageError dismissed){ /* host closed */ }
                 });
-                if(choose&&g.usable&&g.attached()&&v.isShown()&&to!=g.selected()){
+                if(choose&&g.usable&&g.attached()&&v.isShown()&&to!=Math.round(g.nativeIndex)){
                     try{g.navigate.invoke(g.destinations[to]);}
                     catch(RuntimeException | LinkageError stale){
-                        g.move.select(g.center(g.selected()),true);
+                        g.move.select(g.target(),true);
                     }
                 }
                 return consume;

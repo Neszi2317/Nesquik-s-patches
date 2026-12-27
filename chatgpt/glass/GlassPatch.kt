@@ -18,7 +18,7 @@ private fun reject(reason:String): Nothing = throw PatchException("ChatGPT Liqui
 @Suppress("unused")
 val chatGptLiquidGlass = patch(
     name="ChatGPT: Liquid Glass", default=false,
-    description="Experimental GPU glass and draggable tab lens for ARM64 2634921, Android 13+. Two fingers on the tab bar for settings. Re-signing may affect login."
+    description="Interactive glass on ChatGPT and Dots controls, composer and draggable tab lens for ARM64 2634921, Android 13+. Two fingers on the tab bar for settings. Re-signing may affect login."
 ){
     compatibleWith(Compatibility(name="ChatGPT",packageName="com.openai.chatgpt",apkFileType=ApkFileType.APKM,
         appIconColor=0x10A37F,targets=listOf(AppTarget(version="1.2026.349",minSdk=32))))
@@ -65,7 +65,8 @@ val chatGptLiquidGlass = patch(
             b[row+4].ref()!="$MOD->B($MOD)$MOD" || b.none{it.ref()=="Lcwm0;->a:Lmqz;"})
             reject("tab layout or scratch register changed")
         verify("Ltii0;","m(Ltii0;J)J","f()Z","e()J")
-        verify("Lxqw0;","b:[Ltii0;")
+        verify("Ly28;","invoke()Ljava/lang/Object;")
+        verify("Lxqw0;","a:Ly28;","b:[Ltii0;")
         verify("Lvqw0;","q:Ltii0;","o:Lxqw0;")
         val marker=mutableClassDefBy("Lvqw0;").methods.singleOrNull { it.toString()=="Lvqw0;->Y0(Lqji0;)V" }
             ?:reject("native tab indicator changed")
@@ -76,6 +77,33 @@ val chatGptLiquidGlass = patch(
         val touch=mutableClassDefBy(HOST).methods.single{it.toString()=="$HOST->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"}
         if(touch.implementation!!.registerCount!=12 || touch.implementation!!.instructions.first().opcode!=Opcode.IGET_BOOLEAN)
             reject("touch dispatch changed")
+        // Hook the final surface argument, after padding and size modifiers. The outer
+        // Dots header and the full-width IME layout are intentionally not surfaces.
+        fun surface(owner:String, method:String, label:String, callee:String, field:Int, hook:String){
+            val target=mutableClassDefBy(owner).methods.singleOrNull { m->
+                m.name==method && m.implementation?.instructions?.any{it.ref()==label}==true
+            }?:reject("unrecognized $label host")
+            val insns=target.implementation!!.instructions
+            val at=insns.indices.singleOrNull { insns[it].ref()=="Lnbd;->$callee" }
+                ?:reject("changed $label surface factory")
+            val call=insns[at] as? RegisterRangeInstruction ?:reject("$label register range")
+            val reg=call.startRegister+field
+            if(insns[at].opcode!=Opcode.INVOKE_STATIC_RANGE || reg>=target.implementation!!.registerCount ||
+                reg>255 || field>=call.registerCount)reject("$label modifier register")
+            target.addInstructions(at,"""
+                invoke-static/range {v$reg .. v$reg}, $G->$hook($MOD)$MOD
+                move-result-object v$reg
+            """.trimIndent())
+        }
+        val panel="c(La3q0;JJLvk81;Lak81;Lt770;Ldv70;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lswq;II)V"
+        val floating="f(Lkotlin/jvm/functions/Function0;La3q0;JJLvk81;Lak81;Lilq;Lswq;II)V"
+        val name="d(Ldt3;La3q0;JJLvk81;Lak81;Lt770;Ldv70;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lswq;II)V"
+        surface("Lfgd1;","d","ComposerWithEyebrow",panel,0,"composer")
+        surface("Lj4q0;","j","Surface",panel,0,"composer")
+        surface("Lcml0;","h","TopBarPill",panel,0,"topPill")
+        surface("Ltz91;","b","SimpleDotComposer",floating,1,"dotComposer")
+        surface("Lmwp1;","c","SimpleDotControl",floating,1,"dotButton")
+        surface("Lvx30;","e","DotsHeaderName",name,1,"dotName")
         tag.addInstructions(code.lastIndex,"""
             invoke-static {p0, p1}, $G->decorate(${MOD}Ljava/lang/String;)$MOD
             move-result-object p0

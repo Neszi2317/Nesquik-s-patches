@@ -61,6 +61,29 @@ def test():
             assert np.array_equal(ref[0],arr(bg)[0])
             assert not arr(glass(f,f,20,1,night=night,nav=False)).any()
             print('Skia',night,w,h,'RGB, refraction, zoom, blur, touch, no invented background OK')
+        # Check separate passes on the same local pixels. No Android view is simulated here.
+        for W,H in [(630,102),(630,174),(630,312),(114,76),(96,96)]:
+            surface=sk.Surface(W,H);c=surface.getCanvas();c.clear(0)
+            r=min(H*.5,54)
+            c.drawRoundRect(sk.Rect.MakeWH(W,H),r,r,pen('303030' if night else 'f8f8f8'))
+            c.drawRect(sk.Rect.MakeXYWH(W//2,20,3,H-40),pen('ffffff' if night else '000000'))
+            c.drawRect(sk.Rect.MakeXYWH(24,22,10,20),pen('0080ff'))
+            fg=surface.makeImageSnapshot(); e=empty(W,H)
+            def apply(input,kind,down=0,**params):
+                props={'shape':[W/2,r,2,kind],'motion':[down,0,W/2,H/2],'focus':[W*.3,H*.5]}
+                props.update(params)
+                return arr(glass(input,e,night=night,params=props))
+            local=apply(fg,2);held=apply(fg,2,1)
+            assert local[0,0,3]==0 and 140<local[H//2,W//2+12,3]<205
+            assert np.array_equal(held[22:42,24:34],arr(fg)[22:42,24:34])
+            assert np.array_equal(held[20:H-20,W//2:W//2+3],arr(fg)[20:H-20,W//2:W//2+3])
+            assert abs(held-local).max()>4
+            bg=field(night,0,W,H);optical=apply(bg,-1,1)
+            assert np.array_equal(optical[0,0],arr(bg)[0,0])
+            assert np.abs(optical-apply(field(night,1,W,H),-1,1)).max()>20
+            for key,setting in [('optic',[0,.94,.91,.79]),('optic',[.97,0,.91,.79]),('optic',[.97,.94,0,.79]),('surface',[0,1.02,.93,int(night)])]:
+                assert np.abs(optical-apply(bg,-1,1,**{key:setting})).max()>3
+            print('Skia local/backdrop',night,W,H,'scroll, optics, cursor, attachment color and alpha OK')
         glyphs=sk.Surface(564,104);glyphs.getCanvas().clear(0);icons(glyphs.getCanvas(),night)
         g=glyphs.makeImageSnapshot()
         def render(x,lift,nav=True,**p):return arr(glass(empty(),g,x,lift,night=night,nav=nav,params=p))
@@ -82,27 +105,50 @@ def test():
             assert abs(x.mean()+.5-cx)<.51 and abs(y.mean()+.5-73)<.51
             assert y.max()+1852<2000 and x.max()-x.min()<177
         print('Glyph coverage, glint, icon alpha and S24 lens bounds OK',night)
+def composer(night,t,x,lift):
+    w,h=564,88
+    sheet=sk.Surface(w,h);c=sheet.getCanvas()
+    c.clear(color('131824' if night else 'e5ecff'))
+    pos=100+76*np.sin(t*.032)
+    c.drawRoundRect(sk.Rect.MakeXYWH(pos,-14,222,140),30,30,pen('593164' if night else 'efbdda'))
+    c.drawRoundRect(sk.Rect.MakeXYWH(pos+240,-24,160,130),26,26,pen('164467' if night else 'a3ddfc'))
+    for i in range(7):
+        a=(i*30-t*0.75)%190-20
+        c.drawLine(pos+16,a,pos+140+i%3*24,a,pen('955785' if night else 'e99fca',5))
+    fg=sk.Surface(w,h);f=fg.getCanvas();f.clear(0)
+    f.drawRoundRect(sk.Rect.MakeWH(w,h),44,44,pen('303030' if night else 'f8f8f8'))
+    tint='ffffff' if night else '0e1725'
+    f.drawLine(31,44,59,44,pen(tint,3));f.drawLine(45,30,45,58,pen(tint,3))
+    label(f,'Envoyer un message à Dots',90,52,24,tint)
+    f.drawRoundRect(sk.Rect.MakeXYWH(511,23,17,31),9,9,pen(tint,3))
+    f.drawArc(sk.Rect.MakeXYWH(505,29,29,31),0,180,False,pen(tint,3))
+    f.drawLine(519,60,519,68,pen(tint,3))
+    def render(source,kind):
+        return glass(source,empty(w,h),night=night,params={'shape':[282,44,2,kind],
+          'motion':[lift,0,282,44],'focus':[x+12,44]})
+    out=sk.Surface(w,h);cv=out.getCanvas();cv.clear(0)
+    cv.drawImage(render(sheet.makeImageSnapshot(),-1),0,0)
+    cv.drawImage(render(fg.makeImageSnapshot(),2),0,0)
+    return out.makeImageSnapshot()
 def movie(trace,filename):
-    ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','640x640',
-        '-r','60','-i','-','-an','-vcodec','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p',
+    ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','640x760',
+        '-r','30','-i','-','-an','-vcodec','libx264','-preset','veryfast','-crf','15','-pix_fmt','yuv420p',
         '-movflags','+faststart',filename],stdin=subprocess.PIPE)
-    for i,x,lift,vel in np.loadtxt(trace):
-        frame=sk.Surface(640,640);c=frame.getCanvas();c.clear(color('101521'))
-        label(c,'LIQUID GLASS    /    NESQUIK',38,48,18,'a5bcff',True)
-        label(c,'Lentille de navigation',38,104,39,'ffffff',True)
-        mode='Appui' if i<92 or i>=270 else 'Glissement' if i<230 else 'Relâchement'
-        label(c,mode,38,151,23,'b8c5ed')
-        for night,y in [(True,217),(False,403)]:
-            bg=sk.Surface(564,104);bg.getCanvas().clear(color('000000' if night else 'ffffff'));bg=bg.makeImageSnapshot();f=sk.Surface(564,104);f.getCanvas().clear(0);icons(f.getCanvas(),night)
-            label(c,'SOMBRE' if night else 'CLAIR',38,y-10,15,'a5bcff',True)
+    for i,x,lift,vel in np.loadtxt(trace)[::2]:
+        frame=sk.Surface(640,760);c=frame.getCanvas();c.clear(color('101521'))
+        label(c,'NESQUIK    /    0.4.58',38,43,17,'a5bcff',True)
+        label(c,'Saisie et navigation',38,98,38,'ffffff',True)
+        for night,y in [(True,174),(False,440)]:
+            label(c,'SOMBRE' if night else 'CLAIR',38,y-14,15,'a5bcff',True)
             c.save()
-            c.clipRRect(sk.RRect.MakeRectXY(sk.Rect.MakeXYWH(38,y,564,104),18,18),True)
-            c.drawImage(bg,38,y)
-            c.drawImage(glass(empty(),f.makeImageSnapshot(),x,lift,vel,night),38,y)
+            c.clipRRect(sk.RRect.MakeRectXY(sk.Rect.MakeXYWH(38,y,564,194),24,24),True)
+            c.drawRect(sk.Rect.MakeXYWH(38,y,564,194),pen('000000' if night else 'ffffff'))
+            c.drawImage(composer(night,i,x,lift),38,y)
+            iconsLayer=sk.Surface(564,104);iconsLayer.getCanvas().clear(0);icons(iconsLayer.getCanvas(),night)
+            c.drawImage(glass(empty(),iconsLayer.makeImageSnapshot(),x,lift,vel,night),38,y+90)
             c.restore()
-            if lift>.03:c.drawCircle(x+50,y+121,4+4*lift,pen('cce5ff'))
-        label(c,'SIMULATION SKIA   •   FOND SYNTHÉTIQUE',38,585,17,'9fb2da',True)
-        label(c,'Shader du patch et ressorts Java · hors Android',38,614,17,'b1bbd4')
+        label(c,'SIMULATION SKIA    /    FOND SYNTHÉTIQUE',38,697,17,'9fb2da',True)
+        label(c,'Deux passes avec réfraction du fond · hors Android',38,729,17,'b1bbd4')
         ff.stdin.write(frame.makeImageSnapshot().toarray(colorType=rgb).tobytes())
     ff.stdin.close();assert ff.wait()==0
 if __name__=='__main__':

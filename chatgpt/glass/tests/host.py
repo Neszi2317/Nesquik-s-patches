@@ -30,7 +30,7 @@ public static final int LAYOUT_DIRECTION_RTL=1,VISIBLE=0;
 public boolean attached=true; public int canceled,rtl; public Runnable scheduled;
 public android.content.Context getContext(){return null;}
 public android.content.res.Resources getResources(){return new android.content.res.Resources();}
-public int getLayoutDirection(){return rtl;}public boolean isAttachedToWindow(){return attached;}
+public int getWidth(){return 1440;}public int getHeight(){return 2600;}public int getLayoutDirection(){return rtl;}public boolean isAttachedToWindow(){return attached;}
 public boolean isShown(){return true;} public int getWindowVisibility(){return VISIBLE;}
 public void postOnAnimation(Runnable task){assert scheduled==null;scheduled=task;}
 public boolean post(Runnable task){task.run();return true;}
@@ -49,7 +49,9 @@ public void setClipToBounds(boolean x){} public int getWidth(){return w;} public
 public void setPosition(int x,int y,int r,int b){w=r;h=b;}
 public RecordingCanvas beginRecording(){assert !recording;recording=true;return new RecordingCanvas();}
 public void endRecording(){assert recording;recording=false;} public boolean hasDisplayList(){return true;}
-public void setRenderEffect(RenderEffect e){} }''',
+public int local,back;public static boolean fail;
+public boolean setBackdropRenderEffect(RenderEffect e){if(fail)throw new UnsupportedOperationException();back++;return true;}
+public void setRenderEffect(RenderEffect e){local++;} }''',
 'graphics.RuntimeShader':'''public class RuntimeShader { public RuntimeShader(String s){}
 public void setFloatUniform(String key,float... values){for(float v:values)assert Float.isFinite(v);} }''',
 'graphics.RenderEffect':'''public class RenderEffect {
@@ -83,7 +85,8 @@ class tii0 {
     }
     public long e(){return ((long)w<<32)|h;}
 }
-class xqw0 {public tii0[] b;}
+class y28 { float position; public Object invoke(){return position;} }
+class xqw0 {public y28 a=new y28();public tii0[] b;}
 class vqw0 extends z2q0 { public xqw0 o=new xqw0(); public tii0 q=new tii0(0,0,0,0); }
 class qji0 {
     int w,h,count; j08 ctx=new j08();public gu50 b=new z2q0();
@@ -99,10 +102,11 @@ class umh0 { static View v=new View(); public static View X(c4z node){return v;}
 class ykh { public static void E(gu50 drawNode){assert ((z2q0)drawNode).n;} }
 class eah1 {public static eah1 a;}
 class NesShader {static final String CODE="";}
-class NesOptions {boolean[] enabled={true,true,true,true,true,true};int dialogs;
+class NesOptions {int[] value=new int[9];boolean[] enabled={true,true,true,true,true,true};int dialogs;
 NesOptions(android.content.Context c){} float p(int k){return 1;}
 void show(android.content.Context c,Runnable apply){dialogs++;apply.run();}}
 class Host {
+    static float nativePosition=-1;
     static boolean event(int a,float x,float y){return NesGlass.touch(umh0.v,new MotionEvent(a,x,y));}
     static void settle(NesGlass g){
         for(int i=0;umh0.v.scheduled!=null;i++){
@@ -120,19 +124,25 @@ class Host {
     static boolean marker(tii0... coords){
         var m=new vqw0();m.o.b=coords;
         var active=NesGlass.Board.of(umh0.v).drawing;
-        if(active!=null)m.h=((z2q0)active.node).h;
+        if(active!=null){
+            m.h=((z2q0)active.node).h;
+            m.o.a.position=nativePosition<0?active.selected():nativePosition;
+        }
         qji0 s=new qji0(0,0);s.b=m;
         return NesGlass.marker(m,s);
     }
     static qji0 row(NesGlass g,int n){
         var s=new qji0(n*80,60);
         var coords=new tii0[n];
-        for(int i=0;i<n;i++)coords[i]=new tii0(62,38,40+80*i,30);
+        for(int i=0;i<n;i++)coords[i]=new tii0(62,38,40+80*(umh0.v.rtl==1?n-1-i:i),30);
         s.children=()->{assert marker(coords);};
         draw(g,s);assert g.usable && s.ctx.h.a.count==1;
         return s;
     }
     public static void main(String[] args) {
+        android.os.Build.VERSION.SDK_INT=Integer.getInteger("test.api");
+        int effects=android.os.Build.VERSION.SDK_INT>=37?1:0;
+        System.out.println("Simulated API "+android.os.Build.VERSION.SDK_INT);
         for(int rtl=0;rtl<=1;rtl++) for(int n=2;n<=12;n++){
             umh0.v=new View();umh0.v.rtl=rtl;
             ArrayList<cwm0> tabs=new ArrayList<>();for(int i=0;i<n;i++)tabs.add(new cwm0());
@@ -162,35 +172,67 @@ class Host {
         for(String tag:args){
             umh0.v=new View();
             var g=NesGlass.match(tag);assert g!=null;
-            var s=new qji0(48,48);
-            draw(g,s);assert g.usable && g.original==null && s.ctx.h.a.count==0;
+            var s=new qji0(g.kind==NesGlass.POPUP?180:48,48);
+            draw(g,s);assert g.usable && g.original!=null && s.ctx.h.a.count==1;
             assert !event(0,20,20);settle(g);draw(g,s);
-            assert g.original!=null && g.move.lift==1 && s.ctx.h.a.count==1;
+            assert g.original!=null && g.move.lift==1 && s.ctx.h.a.count==2;
             assert !event(1,20,20);settle(g);draw(g,s);
-            assert g.original==null && g.move.lift==0;
+            assert g.original!=null && g.move.lift==0;
             ((z2q0)s.b).h.stale=true;
             assert !event(0,22,22) && g.board.contact.get()==null;
             ((z2q0)s.b).h.stale=false;
             assert !event(0,22,22);
             ((z2q0)s.b).n=false;
             settle(g);assert !event(1,22,22);
-            for(int[] size:new int[][]{{22,22},{256,196},{171,48},{360,120}}){
+            for(int[] size:new int[][]{{22,22},{800,500},{20,65},{680,400}}){
                 var other=NesGlass.match(tag);draw(other,new qji0(size[0],size[1]));
                 assert !other.usable&&other.original==null;
             }
         }
-        System.out.println(args.length+" button tags: idle, press, release, sizing, stale layout and project transition OK");
+        System.out.println(args.length+" control and menu tags: idle, press, release, sizing, stale layout and project transition OK");
         for(String name:new String[]{"DotsAvatarRenderer","DotsHeaderName","NamePillLayout","DotsHeaderLayout",
            "MessageListItemImpl","DotAssistantTranscript","SidebarList","AllChatsProjectRow","ProjectHome","ProjectListItem","ProjectListItemImpl","ProjectListLazyColumn","ProjectHomeTabs","ProjectListProjectRow",
-           "ConversationMessageList","PopupMenuCard","Composer","ModularComposer","SimpleDotComposer",
+           "ConversationMessageList","Composer","ModularComposer","SimpleDotComposer",
            "ConversationComposerPill","BackButton","SimpleDotControl","OverflowMenuButton","ConversationMenu"})
             assert NesGlass.match(name)==null:name;
+        for(int group:new int[]{NesGlass.INPUT,NesGlass.DOT}){
+            umh0.v=new View();
+            var field=new NesGlass(group,NesGlass.FIELD);
+            var icon=new NesGlass(group,NesGlass.ICON);
+            var child=new qji0(48,48).at(20,760);
+            var surface=new qji0(320,52).at(20,758);
+            surface.children=()->icon.invoke(child);
+            draw(field,surface);assert field.usable && !icon.usable && child.count==1;
+            assert field.original.local==1 && field.original.back==effects && child.ctx.h.a.count==0;
+            for(int i=0;i<100;i++)draw(field,surface);
+            assert field.original.local==1 && field.original.back==effects;
+            surface.at(20,360);draw(field,surface);assert field.hit(120,380) && !field.hit(120,780);
+            assert !event(0,42,379);settle(field);assert field.move.lift==1;
+            assert !event(2,106,389);settle(field);assert field.fx==86;
+            assert !event(1,106,389);settle(field);
+            for(int h:new int[]{84,154,201,220,52}){
+                surface.h=h;draw(field,surface);
+                assert field.usable==(h<202);
+            }
+            surface.at(20,2650);draw(field,surface);assert !field.usable;
+            surface.at(20,760);surface.h=54;
+            RenderNode.fail=true;draw(field,surface);
+            assert field.usable && field.backdropFailed==(effects==1);
+            RenderNode.fail=false;
+            field.board.options.enabled[group]=false;
+            draw(field,surface);assert !field.usable;
+        }
+        var name=new NesGlass(NesGlass.DOT,NesGlass.NAME);
+        umh0.v=new View();
+        var label=new qji0(58,38);draw(name,label);assert name.usable;
+        label.w=172;draw(name,label);assert !name.usable;
+        System.out.println("Composer and Dots: resizing, simulated IME movement, nested icons, offscreen, fallback, 100 filter reuses OK");
         umh0.v=new View();android.util.DisplayMetrics.density=2.625f;
         ArrayList<cwm0> tabs=new ArrayList<>();for(int i=0;i<3;i++)tabs.add(new cwm0());
         ArrayList<Object> hits=new ArrayList<>();
         var g=NesGlass.tabs(tabs.get(0).a,tabs,null,hits::add);
         var s=new qji0(656,157).at(144,1852);
-        var items=new tii0[]{new tii0(162,100,554,73),new tii0(162,100,102,73),new tii0(162,100,328,73)};
+        var items=new tii0[]{new tii0(162,100,102,73),new tii0(162,100,328,73),new tii0(162,100,554,73)};
         assert !marker(items);
         s.children=()->{assert marker(items);};
         draw(g,s);assert g.usable && g.x+g.move.x==246 && g.cy+g.y==1925;
@@ -198,7 +240,14 @@ class Host {
         assert !g.hit(246,2030)&&!g.hit(105,1925)&&g.hit(246,1925);
         assert !event(0,246,1925)&&event(2,472,1925)&&g.move.x+g.x==472;
         assert event(1,698,1925)&&hits.equals(List.of(tabs.get(2).a));
-        settle(g);g.move.select(g.center(0),true);
+        settle(g);assert g.move.x==102; // ignored navigation callback
+        nativePosition=2;draw(g,s);settle(g);assert g.move.x==554;
+        nativePosition=1.5f;draw(g,s);settle(g);assert g.move.x==441;
+        nativePosition=1;draw(g,s);settle(g);assert g.move.x==328;
+        for(int i=0;i<90;i++){nativePosition=i%3;draw(g,s);}
+        nativePosition=0;draw(g,s);settle(g);assert g.move.x==102;
+        nativePosition=-1;
+        System.out.println("Ignored release, Explorer to Dots, fractional marker and 90 rapid changes OK");
         assert !event(0,246,1925)&&event(2,472,1925);
         ((z2q0)s.b).h.stale=true;
         assert event(1,698,1925)&&hits.size()==1;settle(g);
@@ -206,7 +255,24 @@ class Host {
         assert !event(0,246,1925)&&event(2,472,1925);
         ((z2q0)s.b).n=false;settle(g);
         assert event(1,698,1925)&&hits.size()==1;
+        assert !g.move.dragging&&!g.move.pressed;
         ((z2q0)s.b).n=true;
+        draw(g,s);
+        assert !event(0,246,1925)&&event(2,472,1925);
+        // Accumulated movement must be checked against DOWN, even with a draw per frame.
+        for(int i=1;i<=5;i++){draw(g,s.at(144,1852-i));assert event(2,472,1925);}
+        assert event(1,698,1925)&&hits.size()==1&&!g.move.dragging&&g.move.x==102;
+        draw(g,s.at(144,1852));
+        assert !event(0,246,1925)&&event(2,472,1925);
+        s.w=660;draw(g,s);
+        assert event(1,698,1925)&&hits.size()==1&&!g.move.pressed&&g.move.x==102;
+        s.w=656;draw(g,s);
+        assert !event(0,246,1925)&&event(2,472,1925);
+        s.children=()->{assert !marker(items[0]);};
+        draw(g,s);assert event(1,698,1925)&&!g.move.dragging&&hits.size()==1;
+        s.children=()->{assert marker(items);};
+        draw(g,s);settle(g);assert g.move.x==102;
+        System.out.println("Reattach, cumulative row drift, resize and partial layout during drag OK");
         s.children=()->{assert !marker(items[0]);};
         draw(g,s);assert !g.usable && !g.hit(246,1925);
         items[2].attached=false;s.children=()->{assert !marker(items);};
@@ -236,4 +302,5 @@ with tempfile.TemporaryDirectory() as tmp:
     p=Path(tmp)/'Host.java';p.write_text(host)
     runtime=src/'runtime/NesGlass.java'
     subprocess.run(['javac','-proc:none','-d',tmp,'-cp',cp,*files,str(p),str(runtime),str(src/'runtime/NesMotion.java')],check=True)
-    subprocess.run(['java','-Xverify:all','-ea','-cp',tmp+os.pathsep+cp,'Host',*re.findall(r'case "([^"]+)"',runtime.read_text())],check=True)
+    for api in (33,37):
+        subprocess.run(['java',f'-Dtest.api={api}','-Xverify:all','-ea','-cp',tmp+os.pathsep+cp,'Host',*re.findall(r'case "([^"]+)"',runtime.read_text())],check=True)

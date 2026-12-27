@@ -25,5 +25,6 @@ class ykh { public static native void E(gu50 drawNode); }
 class eah1 { public static eah1 a; }
 
 interface tii0 { boolean f(); long m(tii0 child,long offset); long e(); }
-class xqw0 { public tii0[] b; }
+class y28 { public native Object invoke(); }
+class xqw0 { public y28 a; public tii0[] b; }
 class vqw0 extends z2q0 implements gu50 { public tii0 q; public xqw0 o; }

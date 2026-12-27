@@ -10,13 +10,83 @@ uniform float4 shape;    // half width, half height, density, navigation
 half4 sampleLocal(float2 p) {
     return layer.eval(clamp(p,float2(0.5),extent-0.5));
 }
+float distanceToGlass(float2 offset,float2 halfSize,float radius) {
+    float2 q=abs(offset)-halfSize+radius;
+    return length(max(q,0.0))+min(max(q.x,q.y),0.0)-radius;
+}
+// The GPU samples only the already rendered destination. No screen readback or
+// references to message lists. This path is optional, independent of the UI shader.
+half4 refractBehind(float2 p,half4 src,float d,float radius,float dp) {
+    if (d>=0.0) return src;
+    float depth=clamp(-d/radius,0.0,1.0);
+    float fade=smoothstep(0.0,0.24,depth);
+    float2 delta=p-motion.zw;
+    float2 normal=delta-clamp(delta,-extent*0.5+radius,extent*0.5-radius);
+    normal=normal/radius;
+    float2 finger=(p-focus)/(dp*34.0);
+    float pressure=motion.x*surface.z*exp(-dot(finger,finger));
+    float2 bend=normal*(3.25+3.0*pressure)*optic.x;
+    float2 magnify=(normal*1.6+finger*pressure*6.5)*optic.y;
+    float2 uv=p-fade*dp*(bend+magnify);
+    float2 split=(normal+finger*pressure)*dp*optic.z*fade*(0.78+pressure);
+    half4 center=sampleLocal(uv);
+    half4 red=sampleLocal(uv+split);
+    half4 blue=sampleLocal(uv-split);
+    half4 color=half4(red.r,center.g,blue.b,max(max(red.a,center.a),blue.a));
+    if (surface.x>0.01) {
+        float2 r=float2(0.81,0.46)*surface.x*fade;
+        float2 v=float2(-r.y,r.x);
+        half4 haze=(sampleLocal(uv+r)+sampleLocal(uv-r)+sampleLocal(uv+v)+sampleLocal(uv-v))*0.25;
+        color=mix(color,haze,0.48);
+    }
+    return mix(src,color,fade);
+}
+half4 material(float2 p,half4 src) {
+    float dp=shape.z;
+    float radius=max(1.0,shape.y);
+    float2 offset=p-motion.zw;
+    float d=distanceToGlass(offset,extent*0.5,radius);
+    if(shape.w<0.0)return refractBehind(p,src,d,radius,dp);
+    if(src.a<=0.001||d>0.0)return src;
+    float3 ink=float3(src.rgb)/max(float(src.a),0.001);
+    float hi=max(ink.r,max(ink.g,ink.b));
+    float lo=min(ink.r,min(ink.g,ink.b));
+    float light=dot(ink,float3(0.2126,0.7152,0.0722));
+    float neutral=1.0-smoothstep(0.035,0.105,hi-lo);
+    float fill=neutral*mix(smoothstep(0.75,0.94,light),1.0-smoothstep(0.27,0.46,light),surface.w);
+    float2 finger=(p-focus)/(dp*31.0);
+    float lift=motion.x*surface.z;
+    float drop=lift*exp(-dot(finger,finger));
+    float2 normal=(offset-clamp(offset,-extent*0.5+radius,extent*0.5-radius))/radius;
+    float2 dir=normal+0.38*drop*finger;
+    float edge=1.0-smoothstep(0.0,1.6*dp,-d);
+    float rail=1.0-smoothstep(0.0,8.0*dp,-d);
+    float shine=pow(max(0.0,dot(dir,float2(-0.51,-0.86))),3.0);
+    float halo=drop*exp(-abs(length(finger)-0.58)*5.0);
+    // Keep colored attachments, cursors and contrasting text on the native pixel grid.
+    // Only a compact icon can flex, and only during the gesture.
+    if(shape.w<0.5 && lift>0.002){
+        float weight=smoothstep(0.0,0.5,-d/radius);
+        float2 uv=p-0.085*lift*weight*offset*optic.y;
+        half4 sampleInk=sampleLocal(uv);
+        ink=mix(ink,float3(sampleInk.rgb)/max(0.001,float(sampleInk.a)),0.65*weight);
+    }else if(fill<0.001)return src;
+    float glass=0.034+0.087*rail+0.09*drop;
+    float spec=surface.y*(edge*(0.16+0.48*shine)+0.14*shine*rail+0.23*halo);
+    float3 tint=mix(float3(0.73,0.83,0.96),float3(0.72,0.82,1.0),surface.w);
+    float3 dispersion=float3(dir.x,0.0,-dir.x)*optic.z*(rail+halo)*0.043;
+    float3 result=ink+fill*((tint-ink)*glass+spec+dispersion);
+    float transparency=optic.w*fill*(0.41-0.26*edge-0.07*drop);
+    float alpha=float(src.a)*(1.0-transparency);
+    return half4(clamp(result,0.0,1.0)*alpha,alpha);
+}
 half4 main(float2 p) {
     half4 src=layer.eval(p);
-    bool nav=shape.w>0.5;
+    if(shape.w!=1.0)return material(p,src);
     float dp=shape.z;
     float lift=motion.x*surface.z;
     float power=clamp(lift+abs(motion.y)*0.72,0.0,1.25);
-    if (!nav && (power<0.001 || src.a<0.001)) return src;
+
 
     float2 center=motion.zw;
     float2 offset=p-center;
@@ -48,13 +118,6 @@ half4 main(float2 p) {
     float edge=1.0-smoothstep(0.0,1.35*dp,-d);
     float shine=pow(max(0.0,dot(rel,float2(-0.49,-0.83)+0.13*finger)),3.0);
     float glint=surface.y*(0.14+0.54*shine+0.10*power);
-    if (!nav) {
-        // Respect the original coverage even over a transparent or grouped button.
-        float3 rgb=float3(ink.rgb)/max(float(ink.a),0.001);
-        float3 old=float3(src.rgb)/max(float(src.a),0.001);
-        float3 col=mix(old,rgb,0.50*envelope*min(1.0,power));
-        return half4(clamp(col+glint*depth*power*0.28,0.0,1.0)*src.a,src.a);
-    }
     float mask=smoothstep(0.0,0.8*dp,-d);
     float lum=dot(float3(ink.rgb),float3(0.2126,0.7152,0.0722));
     float tint=mix(0.12,0.88,surface.w);

@@ -19,7 +19,7 @@ class VerifyGlass {
                     String type=cls.getType();
                     if(!classes.add(type))throw new AssertionError("Duplicate "+type);
                     if(refs==null)continue;
-                    boolean app=type.equals("Luwm0;")||type.equals("Lvqw0;")||type.equals("Lio/sentry/compose/e;")||
+                    boolean app=Set.of("Lfgd1;","Lj4q0;","Lcml0;","Ltz91;","Lmwp1;","Lvx30;").contains(type)||type.equals("Luwm0;")||type.equals("Lvqw0;")||type.equals("Lio/sentry/compose/e;")||
                         type.equals("Landroidx/compose/ui/platform/AndroidComposeView;");
                     if(!app&&!type.startsWith("LNes"))continue;
                     for(var m:cls.getMethods()){
@@ -53,15 +53,17 @@ class VerifyGlass {
         output.removeAll(original);
         if(output.size()!=10+(args.length>3?1:0) || !output.stream().allMatch(s->s.startsWith("LNes")))
             throw new AssertionError(output);
-        if(!hooks.equals(Set.of("Lvqw0;->Y0 LNesGlass;->marker","Luwm0;->b LNesGlass;->tabs","Luwm0;->b LNesGlass;->install",
+        if(!hooks.equals(Set.of("Lfgd1;->d LNesGlass;->composer","Lj4q0;->j LNesGlass;->composer",
+            "Lcml0;->h LNesGlass;->topPill","Ltz91;->b LNesGlass;->dotComposer","Lmwp1;->c LNesGlass;->dotButton",
+            "Lvx30;->e LNesGlass;->dotName","Lvqw0;->Y0 LNesGlass;->marker","Luwm0;->b LNesGlass;->tabs","Luwm0;->b LNesGlass;->install",
             "Lio/sentry/compose/e;->a LNesGlass;->decorate",
             "Landroidx/compose/ui/platform/AndroidComposeView;->dispatchTouchEvent LNesGlass;->touch")))
             throw new AssertionError(hooks);
-        for(String item:List.of("exact shader","Lcwm0;->a:Lmqz;","Lqji0;->a()V","Le33;->a:Landroid/graphics/Canvas;",
+        for(String item:List.of("exact shader","Ly28;->invoke()Ljava/lang/Object;","setBackdropRenderEffect","Lcwm0;->a:Lmqz;","Lqji0;->a()V","Le33;->a:Landroid/graphics/Canvas;",
             "Landroid/graphics/RenderEffect;->createRuntimeShaderEffect(Landroid/graphics/RuntimeShader;Ljava/lang/String;)Landroid/graphics/RenderEffect;",
             "Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"))
             if(!refs.contains(item))throw new AssertionError(item);
         System.out.println(args[1]+": "+original.size()+" original classes retained, "+output.size()+
-            " additions. Exact shader, five hooks, native draw and navigation references OK. No direct network, clipboard, screen capture or PixelCopy in extension.");
+            " additions. Exact shader, 11 hooks, native draw and navigation references OK. No direct network, clipboard, screen capture or PixelCopy in extension.");
     }
 }
