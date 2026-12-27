@@ -62,4 +62,4 @@ java -cp .toolchain/morphe.jar "$d/tests/VerifyGlass.java" base.apk dist/glass.a
 
 La distribution remplace le module Liquid Glass de la collection 0.4.57 avant de reconstruire les DEX avec `tools/merge-bundles.py`. Le script de compilation complète inclut également le module.
 
-[Release 0.4.58](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.58) · SHA-256 du MPP testé `3280098ba66f0a6a1869da8c264b1f97ad799b3a7ea1cb3cabe6edf843e339bd`.
+[Release 0.4.58](https://github.com/Neszi2317/Nesquik-s-patches/releases/tag/v0.4.58) · [Publication GitHub Actions](https://github.com/Neszi2317/Nesquik-s-patches/actions/runs/52179362189) · SHA-256 du MPP testé et retéléchargé `3280098ba66f0a6a1869da8c264b1f97ad799b3a7ea1cb3cabe6edf843e339bd`.
