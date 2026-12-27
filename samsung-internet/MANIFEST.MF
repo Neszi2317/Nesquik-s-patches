@@ -1,8 +1,8 @@
 Manifest-Version: 1.0
 Name: Samsung Internet Local Website Blocker
 Description: Local HTTP(S) rules configured in Morphe
-Version: 0.1.0
-Patcher-Version: 2.5.0
+Version: 0.2.0
+Patcher-Version: 2.9.2
 Author: Nesquik
 License: MPL-2.0
 
