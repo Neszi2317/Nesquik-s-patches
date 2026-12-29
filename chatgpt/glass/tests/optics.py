@@ -84,6 +84,28 @@ def test():
             for key,setting in [('optic',[0,.94,.91,.79]),('optic',[.97,0,.91,.79]),('optic',[.97,.94,0,.79]),('surface',[0,1.02,.93,int(night)])]:
                 assert np.abs(optical-apply(bg,-1,1,**{key:setting})).max()>3
             print('Skia local/backdrop',night,W,H,'scroll, optics, cursor, attachment color and alpha OK')
+        # Four rows inside the final card. Preserve label contrast and
+        # verify that pressure changes pixels near the finger, not every row.
+        for W,H,dp in [(398,402,1.575),(646,672,2.625)]:
+            card=sk.Surface(W,H);c=card.getCanvas();c.clear(0)
+            r=22*dp
+            c.drawRoundRect(sk.Rect.MakeWH(W,H),r,r,pen('303030' if night else 'f8f8f8'))
+            for row in range(4):
+                y=int(H*(row+.5)/4)
+                c.drawRect(sk.Rect.MakeXYWH(W*.5,y-4,W*.3,8),pen('ffffff' if night else '000000'))
+            source=card.makeImageSnapshot()
+            def popup(row,pressure):
+                return arr(glass(source,empty(W,H),night=night,params={'shape':[W/2,r,dp,3],
+                    'motion':[pressure,0,W/2,H/2],'focus':[W*.30,H*(row+.5)/4]}))
+            idle=popup(0,0)
+            assert idle[0,0,3]==0 and 200<idle[H//2,W//2,3]<245
+            for row in range(4):
+                y=int(H*(row+.5)/4)
+                pressed=popup(row,1)
+                assert np.array_equal(pressed[y,W*3//5],arr(source)[y,W*3//5])
+                delta=np.abs(pressed-idle).sum(axis=(1,2))
+                assert delta.max()>100 and np.argmax([v.sum() for v in np.array_split(delta,4)])==row
+            print('Skia popup: four touch locations, alpha and contrast OK',night,W,H)
         glyphs=sk.Surface(564,104);glyphs.getCanvas().clear(0);icons(glyphs.getCanvas(),night)
         g=glyphs.makeImageSnapshot()
         def render(x,lift,nav=True,**p):return arr(glass(empty(),g,x,lift,night=night,nav=nav,params=p))
@@ -136,7 +158,7 @@ def movie(trace,filename):
         '-movflags','+faststart',filename],stdin=subprocess.PIPE)
     for i,x,lift,vel in np.loadtxt(trace)[::2]:
         frame=sk.Surface(640,760);c=frame.getCanvas();c.clear(color('101521'))
-        label(c,'NESQUIK    /    0.4.58',38,43,17,'a5bcff',True)
+        label(c,'NESQUIK    /    0.4.59',38,43,17,'a5bcff',True)
         label(c,'Saisie et navigation',38,98,38,'ffffff',True)
         for night,y in [(True,174),(False,440)]:
             label(c,'SOMBRE' if night else 'CLAIR',38,y-14,15,'a5bcff',True)

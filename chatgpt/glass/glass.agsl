@@ -77,6 +77,12 @@ half4 material(float2 p,half4 src) {
     float3 dispersion=float3(dir.x,0.0,-dir.x)*optic.z*(rail+halo)*0.043;
     float3 result=ink+fill*((tint-ink)*glass+spec+dispersion);
     float transparency=optic.w*fill*(0.41-0.26*edge-0.07*drop);
+    // A popup may own a separate window. Keep a denser local fill behind
+    // native labels and let the highlight follow the actual contact point.
+    if(shape.w>2.5){
+        transparency*=0.47;
+        result+=fill*drop*float3(0.055,0.070,0.095);
+    }
     float alpha=float(src.a)*(1.0-transparency);
     return half4(clamp(result,0.0,1.0)*alpha,alpha);
 }

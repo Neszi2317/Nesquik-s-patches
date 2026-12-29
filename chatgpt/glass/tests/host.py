@@ -27,7 +27,7 @@ public float getX(int i){return x+40;}public float getY(int i){return y;}
 public void recycle(){}}''',
 'view.View':'''public class View {
 public static final int LAYOUT_DIRECTION_RTL=1,VISIBLE=0;
-public boolean attached=true; public int canceled,rtl; public Runnable scheduled;
+public boolean focus=true; public boolean hasWindowFocus(){return focus;} public boolean attached=true; public int canceled,rtl; public Runnable scheduled;
 public android.content.Context getContext(){return null;}
 public android.content.res.Resources getResources(){return new android.content.res.Resources();}
 public int getWidth(){return 1440;}public int getHeight(){return 2600;}public int getLayoutDirection(){return rtl;}public boolean isAttachedToWindow(){return attached;}
@@ -99,7 +99,7 @@ class qji0 {
 }
 class dmo1 { public static a3q0 o(a3q0 mod,Function1<?,?> block){return mod;} }
 class umh0 { static View v=new View(); public static View X(c4z node){return v;} }
-class ykh { public static void E(gu50 drawNode){assert ((z2q0)drawNode).n;} }
+class ykh { static int frames; public static void E(gu50 drawNode){frames++;assert ((z2q0)drawNode).n;} }
 class eah1 {public static eah1 a;}
 class NesShader {static final String CODE="";}
 class NesOptions {int[] value=new int[9];boolean[] enabled={true,true,true,true,true,true};int dialogs;
@@ -107,6 +107,46 @@ NesOptions(android.content.Context c){} float p(int k){return 1;}
 void show(android.content.Context c,Runnable apply){dialogs++;apply.run();}}
 class Host {
     static float nativePosition=-1;
+    // Mirror the injected dispatch guard. The counters below stand in for
+    // Compose actions, not a running Android popup, IME or picker.
+    static void tap(float x,float y,Runnable nativeAction){
+        assert !event(0,x,y);
+        assert !event(1,x,y);
+        nativeAction.run();
+    }
+    static void attachments(int group,float density,boolean keyboard){
+        android.util.DisplayMetrics.density=density;
+        var host=umh0.v=new View();
+        int width=density>2?840:934;
+        int h=density>2?136:82;
+        int x=density>2?52:173;
+        int y=(keyboard?1100:(density>2?1705:1845));
+        var field=new NesGlass(group,NesGlass.FIELD);
+        var scope=new qji0(width,h).at(x,y);
+        draw(field,scope);assert field.usable;
+        var tabs=new ArrayList<cwm0>();for(int i=0;i<3;i++)tabs.add(new cwm0());
+        int[] hits=new int[6];
+        var bar=NesGlass.tabs(tabs.get(group==NesGlass.DOT?1:0).a,tabs,null,t->{hits[5]++;return null;});
+        var row=new qji0(656,157).at(144,1852);
+        row.children=()->{assert marker(new tii0(162,100,102,73),new tii0(162,100,328,73),new tii0(162,100,554,73));};
+        if(!keyboard&&density>2)draw(bar,row);
+        for(int i=0;i<40;i++){
+            umh0.v=host;
+            tap(x+h/2,y+h/2,()->hits[0]++);
+            assert hits[0]==i+1 && host.canceled==0 && hits[5]==0;
+            settle(field);
+            // A popup is a distinct Compose owner.
+            umh0.v=new View();
+            var menu=new NesGlass(NesGlass.MENU,NesGlass.POPUP);
+            int height=(int)(256*density);
+            var card=new qji0((int)(246*density),height).at(x,y+h-height);
+            draw(menu,card);assert menu.usable;
+            int choice=i%4;
+            tap(x+80,y+h-height+(choice+.5f)*height/4,()->hits[choice+1]++);
+            settle(menu);assert umh0.v.canceled==0;
+        }
+        assert Arrays.equals(hits,new int[]{40,10,10,10,10,0});
+    }
     static boolean event(int a,float x,float y){return NesGlass.touch(umh0.v,new MotionEvent(a,x,y));}
     static void settle(NesGlass g){
         for(int i=0;umh0.v.scheduled!=null;i++){
@@ -163,12 +203,39 @@ class Host {
             assert !event(0,b,30);assert !event(1,b,30);settle(g);
             assert hits.size()==1 && g.move.x==a;
             var next=NesGlass.tabs(tabs.get(n-1).a,tabs,null,hits::add);
-            row(next,n);settle(next);assert next.move.x==b;
+            ((z2q0)g.node).n=false;row(next,n);settle(next);assert next.move.x==b;
             g=next;
             assert !event(0,20,30);assert event(5,20,30);assert event(1,20,30);settle(g);
             assert g.board.options.dialogs==1 && hits.size()==1;
         }
         System.out.println("22 tab layouts: release only, reverse, cancel, vertical, tap delegation, settings, idle OK");
+        for(int group:new int[]{NesGlass.DOT,NesGlass.INPUT})
+            for(float density:new float[]{1.575f,2.625f})
+                for(boolean keyboard:new boolean[]{false,true})attachments(group,density,keyboard);
+        System.out.println("320 simulated first taps and 320 delegated row taps, 2 composer groups x 2 densities x 2 IME positions OK");
+        assert NesGlass.match("PopupMenuCard")==null;
+        for(float density:new float[]{1.575f,2.625f}){
+            android.util.DisplayMetrics.density=density;
+            umh0.v=new View();
+            var menu=new NesGlass(NesGlass.MENU,NesGlass.POPUP);
+            var card=new qji0((int)(246*density),(int)(256*density)).at(80,1250);
+            draw(menu,card);assert menu.usable;
+            for(int repeat=0;repeat<30;repeat++)for(int item=0;item<4;item++){
+                float y=1250+(32+64*item)*density;
+                assert !event(0,169,y)&&!event(2,170,y);settle(menu);
+                assert menu.move.lift==1&&menu.fy==y-1250;
+                assert !event(1,170,y);settle(menu);
+                assert menu.move.lift==0&&umh0.v.canceled==0;
+            }
+            for(int x:new int[]{52,760}){
+                var top=new NesGlass(NesGlass.TOP,NesGlass.ICON);
+                draw(top,new qji0((int)(48*density),(int)(48*density)).at(x,116));
+                assert top.usable&&!event(0,x+25,155);settle(top);
+                assert top.move.lift==1&&!event(1,x+25,155);settle(top);
+            }
+        }
+        android.util.DisplayMetrics.density=1;
+        System.out.println("2 densities, top controls, 240 popup row sequences delegated, no generated click or cancel OK");
         for(String tag:args){
             umh0.v=new View();
             var g=NesGlass.match(tag);assert g!=null;
@@ -241,13 +308,48 @@ class Host {
         assert !event(0,246,1925)&&event(2,472,1925)&&g.move.x+g.x==472;
         assert event(1,698,1925)&&hits.equals(List.of(tabs.get(2).a));
         settle(g);assert g.move.x==102; // ignored navigation callback
-        nativePosition=2;draw(g,s);settle(g);assert g.move.x==554;
-        nativePosition=1.5f;draw(g,s);settle(g);assert g.move.x==441;
-        nativePosition=1;draw(g,s);settle(g);assert g.move.x==328;
-        for(int i=0;i<90;i++){nativePosition=i%3;draw(g,s);}
-        nativePosition=0;draw(g,s);settle(g);assert g.move.x==102;
+        int refreshed=ykh.frames;
+        for(int i=0;i<90;i++){
+            int dest=(i+1)%3;
+            nativePosition=i%2==0?0:1.5f;
+            g=NesGlass.tabs(tabs.get(dest).a,tabs,null,hits::add);
+            draw(g,s);settle(g);
+            assert g.move.x==g.center(dest)&&g.move.goal==g.move.x;
+        }
+        assert ykh.frames>refreshed;
+        nativePosition=Float.NaN;
+        var recreated=NesGlass.tabs(tabs.get(1).a,tabs,null,hits::add);
+        var other=new qji0(656,157).at(144,1852);
+        other.children=s.children;
+        draw(recreated,other);
+        assert recreated.move.x==328 && g.move.x==102;
+        assert !event(0,246,1925)&&!event(2,472,1925)&&!event(1,472,1925);
+        ((z2q0)other.b).n=false;
         nativePosition=-1;
-        System.out.println("Ignored release, Explorer to Dots, fractional marker and 90 rapid changes OK");
+        for(int i=0;i<100;i++){
+            assert !event(0,266,1925)&&event(2,472,1925);
+            assert g.move.x==328;
+            switch(i%5){
+                case 0:assert event(3,472,1925);break;
+                case 1:assert event(5,472,1925)&&event(1,698,1925);break;
+                case 2:assert event(2,698,1660)&&event(1,698,1925);break;
+                case 3:umh0.v.focus=false;settle(g);umh0.v.focus=true;assert event(1,698,1925);break;
+                default:assert event(1,246,1925);
+            }
+            settle(g);assert g.move.x==102 && !g.move.dragging && hits.size()==1;
+            assert !event(0,246,1925)&&!event(2,265,1905)&&!event(2,500,1905)&&!event(1,500,1905);
+            settle(g);
+        }
+        assert !event(0,246,1925)&&event(2,467,1925)&&event(1,472,1925);
+        assert g.move.goal==328&&hits.size()==2;
+        g=NesGlass.tabs(tabs.get(1).a,tabs,null,hits::add);
+        draw(g,s);settle(g);assert g.move.x==328&&g.pending<0;
+        assert !event(0,472,1925)&&event(2,698,1925);
+        g=NesGlass.tabs(tabs.get(0).a,tabs,null,hits::add);
+        draw(g,s);assert event(1,698,1925);settle(g);
+        assert hits.size()==2&&g.move.x==102;
+        hits.remove(1);
+        System.out.println("90 native changes, stale/NaN progress, recreation, concurrent rows, 100 interrupted gestures, diagonal scroll, accepted/refused navigation and back OK");
         assert !event(0,246,1925)&&event(2,472,1925);
         ((z2q0)s.b).h.stale=true;
         assert event(1,698,1925)&&hits.size()==1;settle(g);

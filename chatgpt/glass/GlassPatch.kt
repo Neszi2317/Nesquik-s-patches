@@ -79,21 +79,25 @@ val chatGptLiquidGlass = patch(
             reject("touch dispatch changed")
         // Hook the final surface argument, after padding and size modifiers. The outer
         // Dots header and the full-width IME layout are intentionally not surfaces.
-        fun surface(owner:String, method:String, label:String, callee:String, field:Int, hook:String){
+        fun surface(owner:String, method:String, label:String, callee:String, field:Int, hook:String, expected:Int=1, expectedReg:Int?=null){
             val target=mutableClassDefBy(owner).methods.singleOrNull { m->
                 m.name==method && m.implementation?.instructions?.any{it.ref()==label}==true
             }?:reject("unrecognized $label host")
             val insns=target.implementation!!.instructions
-            val at=insns.indices.singleOrNull { insns[it].ref()=="Lnbd;->$callee" }
-                ?:reject("changed $label surface factory")
-            val call=insns[at] as? RegisterRangeInstruction ?:reject("$label register range")
-            val reg=call.startRegister+field
-            if(insns[at].opcode!=Opcode.INVOKE_STATIC_RANGE || reg>=target.implementation!!.registerCount ||
-                reg>255 || field>=call.registerCount)reject("$label modifier register")
-            target.addInstructions(at,"""
-                invoke-static/range {v$reg .. v$reg}, $G->$hook($MOD)$MOD
-                move-result-object v$reg
-            """.trimIndent())
+            val calls=insns.indices.filter { insns[it].ref()=="Lnbd;->$callee" }
+            if(calls.size!=expected)reject("changed $label surface factory")
+            // Reverse order keeps original instruction indices for multi-slot bars.
+            for(at in calls.asReversed()){
+                val call=insns[at] as? RegisterRangeInstruction ?:reject("$label register range")
+                val reg=call.startRegister+field
+                if(insns[at].opcode!=Opcode.INVOKE_STATIC_RANGE || reg>=target.implementation!!.registerCount ||
+                    reg>255 || field>=call.registerCount || expectedReg!=null && reg!=expectedReg)
+                    reject("$label modifier register")
+                target.addInstructions(at,"""
+                    invoke-static/range {v$reg .. v$reg}, $G->$hook($MOD)$MOD
+                    move-result-object v$reg
+                """.trimIndent())
+            }
         }
         val panel="c(La3q0;JJLvk81;Lak81;Lt770;Ldv70;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lswq;II)V"
         val floating="f(Lkotlin/jvm/functions/Function0;La3q0;JJLvk81;Lak81;Lilq;Lswq;II)V"
@@ -104,6 +108,12 @@ val chatGptLiquidGlass = patch(
         surface("Ltz91;","b","SimpleDotComposer",floating,1,"dotComposer")
         surface("Lmwp1;","c","SimpleDotControl",floating,1,"dotButton")
         surface("Lvx30;","e","DotsHeaderName",name,1,"dotName")
+        // Only wrap the final card. The same Sentry label also decorates the
+        // positioner, whose child can be entirely outside its local bounds.
+        surface("Leiy0;","invoke","PopupMenuCard",floating,1,"popup",1,13)
+        surface("Lxvf1;","invoke","TopAppBar",panel,0,"topControl",3,8)
+        surface("Lzvf1;","e","TopAppBarControl",panel,0,"topControl",1,0)
+        surface("Ln21;","invoke","DotsHeader",panel,0,"dotButton",1,23)
         tag.addInstructions(code.lastIndex,"""
             invoke-static {p0, p1}, $G->decorate(${MOD}Ljava/lang/String;)$MOD
             move-result-object p0
