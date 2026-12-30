@@ -1,0 +1,97 @@
+{
+  "release": "0.4.61",
+  "piko": "3.14.0-dev.1",
+  "morphe_desktop": "2.10.0-dev.1",
+  "input_base_sha256": "f7b3fa5fbb214c11e8a81f462aaa3eef51720c57fbbba3508cdc7818e2dcf8e0",
+  "regression_0.4.60": {
+    "exact_reproduced_bytecode": "clearPlaceholder(v1,v2); move-result-object v1; check-cast v1 Coil memory; iput-object v1,v0 Context",
+    "test": "FAIL as expected: Data only at its Object store"
+  },
+  "fix": "Per-field store-local transforms and typed static helpers; preserve all original 33 instructions and 24 registers, Context stored before any hook; placeholder only transformed after native move-object/from16 v1,v16. No constructor register expansion.",
+  "results": {
+    "12.54.3-prod.01": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.54.3-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Browse tweet object",
+        "NewX: Customize post menu items",
+        "NewX: Filter posts by keyword",
+        "NewX: Permanently Hide Posts",
+        "NewX: Liquid Glass",
+        "NewX: In-App Media Blur",
+        "NewX: Hide all sensitive posts",
+        "NewX: Hide Profile Pictures & Banners",
+        "NewX: Anonymous Names",
+        "NewX: Advanced Global Keyword Filter"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "constructor_regression": [
+        "PASS store Lcoil3/request/i;->b:Ljava/lang/Object; source=v2 at stock index 2",
+        "PASS store Lcoil3/request/i;->e:Ljava/lang/String; source=v5 at stock index 5",
+        "PASS store Lcoil3/request/i;->g:Ljava/lang/String; source=v7 at stock index 7",
+        "PASS store Lcoil3/request/i;->p:Lcoil3/memory/a; source=v1 at stock index 17",
+        "PASS all 33 stock instructions intact; four store-local hooks; original register count 24"
+      ]
+    },
+    "12.53.0-prod.01": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.53.0-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Filter posts by keyword",
+        "NewX: Hide Profile Pictures & Banners"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "constructor_regression": [
+        "PASS store Lcoil3/request/i;->b:Ljava/lang/Object; source=v2 at stock index 2",
+        "PASS store Lcoil3/request/i;->e:Ljava/lang/String; source=v5 at stock index 5",
+        "PASS store Lcoil3/request/i;->g:Ljava/lang/String; source=v7 at stock index 7",
+        "PASS store Lcoil3/request/i;->p:Lcoil3/memory/a; source=v1 at stock index 17",
+        "PASS all 33 stock instructions intact; four store-local hooks; original register count 24"
+      ]
+    }
+  },
+  "bundle": {
+    "sha256": "b97d0f562cfa7a839e569c56e00424dfbf50d60ee96f62ac08db6b55a3b60f57",
+    "unchanged": 542,
+    "changed": [
+      "META-INF/MANIFEST.MF",
+      "app/crimera/patches/newx/misc/profileimages/ProfileImagesPatchKt.class",
+      "app/crimera/patches/newx/misc/profileimages/ProfileImagesPatchKt$install$$inlined$sortedByDescending$1.class",
+      "classes.dex"
+    ],
+    "deleted": []
+  },
+  "limitations": "Reconstruction, signing and exact DEX register regression passed, including original crash negative control. No physical S24 or ART startup test."
+}

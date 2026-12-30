@@ -1,5 +1,7 @@
 # Patchs X de Nesquik
 
+**0.4.61** : correctif du VerifyError Coil `ImageRequest` signalé sur Galaxy S24 avec X 12.54.3. Les transformations du modèle, des clés de cache et du placeholder sont insérées juste avant leurs stores typés, sans réutiliser le registre de Context à l’entrée du constructeur. Les six autres patchs ne sont pas modifiés.
+
 **0.4.60 — X 12.54.3-prod.01 et Piko 3.14.0-dev.1.** Les sept patchs sont portés : contenus sensibles, mots-clés avancés, noms anonymes, avatars/bannières, bouton B et flou des réponses, Liquid Glass, masquage permanent. Les filtres personnalisés acceptent les deux signatures de Piko (ancienne liste seule, nouvelle type + liste), sans modifier le type de timeline. Le patchage ARM64 a été testé ; les gestes et le fonctionnement avec un compte réel restent à vérifier sur appareil.
 
 **0.4.51** ajoute une loupe chromatique à l’appui dans [NewX: Liquid Glass](LIQUID-GLASS.md) pour X 12.53.0-prod.01 avec Piko 3.13.0-dev.3. Le rendu sur Android reste à valider.

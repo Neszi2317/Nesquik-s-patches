@@ -50,14 +50,48 @@ private fun install(){
  val diskKey=field(requestFmt,", diskCacheKey=")
  val placeholder=field(requestFmt,", placeholderMemoryCacheKey=")
  val coilCtor=requireExactlyOne("ProfileImages Coil request constructor",cls(requestFmt.definingClass).methods.filter{it.name=="<init>"&&it.code().count{i->i.getReference<FieldReference>()?.toString()==data.toString()&&i.opcode==Opcode.IPUT_OBJECT}==1})
- fun paramWrite(f:FieldReference):Int {val i=requireExactlyOne("ProfileImages constructor parameter write $f",coilCtor.code().filter{it.opcode==Opcode.IPUT_OBJECT&&it.getReference<FieldReference>()?.toString()==f.toString()}) as TwoRegisterInstruction;val words=coilCtor.parameterTypes.sumOf{if(it=="J"||it=="D")2 else 1}+1;val p0=coilCtor.implementation!!.registerCount-words;if(i.registerB!=p0||i.registerA<=p0)throw PatchException("Unexpected constructor flow $f");return i.registerA}
- val dataP=paramWrite(data);val memP=paramWrite(memKey);val diskP=paramWrite(diskKey);val placeholderP=paramWrite(placeholder)
- // Entry arguments are not reassigned before these direct stores in this proven constructor.
- val init=coilCtor.code().firstOrNull()?.getReference<MethodReference>()
+ // The source register of a late iput is NOT necessarily the original parameter.
+ // R8 reuses v1 for high parameters after saving Context; modifying v1 at entry
+ // would make Android reject the constructor (VerifyError). Hook only immediately
+ // before each proven field store, with the original receiver and value registers.
+ val ctorCode=coilCtor.code()
+ val init=ctorCode.firstOrNull()?.getReference<MethodReference>()
  if(init?.toString()!="Ljava/lang/Object;-><init>()V")throw PatchException("Unexpected Coil constructor prologue")
- mutable(coilCtor).insertHook(1,relocateBranchTargets=false){invokeStatic(methodReference("$R->substitute($O)$O"),dataP);moveResult(dataP,O)
-  for(p in listOf(memP,diskP)){invokeStatic(methodReference("$R->cacheKey($S$O)$S"),p,dataP);moveResult(p,S)}
-  invokeStatic(methodReference("$R->clearPlaceholder($O$O)$O"),placeholderP,dataP);moveResult(placeholderP,O);checkCast(placeholderP,placeholder.type)
+ val receiver=coilCtor.implementation!!.registerCount-coilCtor.parameterTypes.sumOf{if(it=="J"||it=="D")2 else 1}-1
+ fun store(f:FieldReference):Pair<Int,TwoRegisterInstruction>{
+  val site=requireExactlyOne("ProfileImages constructor field store $f",ctorCode.withIndex().filter{it.value.opcode==Opcode.IPUT_OBJECT&&it.value.getReference<FieldReference>()?.toString()==f.toString()})
+  val i=site.value as TwoRegisterInstruction
+  if(i.registerB!=receiver||i.registerA==receiver||i.registerA>15||i.registerB>15)throw PatchException("Unexpected constructor flow $f")
+  return site.index to i
+ }
+ val dataStore=store(data); val keyStores=listOf(store(memKey),store(diskKey)); val placeholderStore=store(placeholder)
+ if((keyStores+placeholderStore).any{it.first<=dataStore.first})throw PatchException("Coil data must be stored before cache/placeholder fields")
+ // Read already initialized data inside tiny, typed static helpers belonging to the
+ // request class. No constructor parameter is borrowed as scratch space.
+ val coilOwner=coilCtor.definingClass
+ fun transform(name:String,type:String,operation:String,cast:Boolean):MutableMethod {
+  val target=c.mutableClassDefBy(coilOwner)
+  if(target.methods.any{it.name==name})throw PatchException("Duplicate Coil helper $name")
+  val helper=MutableMethod(ImmutableMethod(coilOwner,name,listOf(ImmutableMethodParameter(coilOwner,emptySet(),null),ImmutableMethodParameter(type,emptySet(),null)),type,AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,emptySet(),emptySet(),ImmutableMethodImplementation(4,emptyList(),emptyList(),emptyList())))
+  helper.insertHook(0,relocateBranchTargets=false){
+   val self=helper.p0Register; val incoming=self+1
+   iget(0,self,data); invokeStatic(methodReference(operation),incoming,0)
+   moveResult(0,if(cast)O else type); if(cast)checkCast(0,type); returnObject(0)
+  }
+  target.methods.add(helper);return helper
+ }
+ val keyHelper=transform("nesquikProfileCacheKey",S,"$R->cacheKey($S$O)$S",false)
+ val placeholderHelper=transform("nesquikProfilePlaceholder",placeholder.type,"$R->clearPlaceholder($O$O)$O",true)
+ val ctor=mutable(coilCtor)
+ // Descending insertion keeps the original store indices stable. All invoke operands
+ // fit in four bits (the source and receiver of iput-object), and only the field's
+ // own source register is rewritten; no move from high arguments at entry.
+ val sites=(keyStores.map{Triple(it.first,it.second,keyHelper)}+Triple(placeholderStore.first,placeholderStore.second,placeholderHelper)).sortedByDescending{it.first}
+ for((index,ins,helper) in sites)ctor.insertHook(index,relocateBranchTargets=false){
+  invokeStatic(methodReference(helper.toString()),ins.registerB,ins.registerA);moveResult(ins.registerA,helper.returnType)
+ }
+ ctor.insertHook(dataStore.first,relocateBranchTargets=false){
+  invokeStatic(methodReference("$R->substitute($O)$O"),dataStore.second.registerA);moveResult(dataStore.second.registerA,O)
  }
  val inputFmt=formatter("Input(imageLoader=","Lcoil3/compose/")
  val inputRequest=field(inputFmt,", request=")
