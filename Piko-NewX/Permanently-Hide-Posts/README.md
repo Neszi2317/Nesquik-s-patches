@@ -1,3 +1,5 @@
+**0.1.3** : portage de X 12.54.3-prod.01 (Piko 3.14.0-dev.1), menu et projection des listes adaptées ; appareil physique non testé.
+
 # Permanently Hide Posts pour X 12.43 et 12.53
 
 Le menu ⋮ d’un post reçoit l’action **Masquer définitivement ce post**. Le patch mémorise son identifiant sur l’appareil. Dans les listes URT prises en charge, il retire la ligne et conserve les autres publications de l’auteur. Lorsqu’une citation ou un repost contient une référence à un identifiant masqué, il retire la ligne qui le contient.

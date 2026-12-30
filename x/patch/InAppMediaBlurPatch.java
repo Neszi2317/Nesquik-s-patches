@@ -109,6 +109,31 @@ public final class InAppMediaBlurPatch {
         System.out.println("Media Blur 12.53: independent header button and reply scopes");
     }
 
+    // X 12.54.3: the same render contracts moved to different R8 owners.
+    private static final String DETAILS_12543 = "Lcom/x/postdetail/u0;->d(Lcom/x/compose/core/u3;Lcom/x/postdetail/h0;" + MODIFIER + CLICK + COMPOSER + "I)V";
+    private static final String SHEET_12543 = "Lcom/google/android/gms/internal/mlkit_vision_text_common/oh;->i(Lcom/x/postdetailsheet/c;Ldev/chrisbanes/haze/g1;Lcom/x/postdetailsheet/l0;" + MODIFIER + "Lcom/x/composer/minimal/a3;" + COMPOSER + "II)V";
+    private static final String ROW_12543 = "Lcom/x/ui/common/post/quote/g;->b(Lcom/x/urt/items/post/z6;Landroidx/compose/foundation/layout/e3;Lcom/x/urt/items/post/f7;" + CLICK + "Lcom/x/urt/scroll/y;" + MODIFIER + COMPOSER + "I)V";
+    private static final String IMAGE_12543 = "Lcom/x/ui/common/media/l2;->h(Lcom/x/models/v4;" + TEXT + "Lcom/x/ui/common/media/s2;ZLandroidx/compose/ui/layout/r;Lcom/x/ui/common/media/attribution/j;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;" + MODIFIER + COMPOSER + "I)V";
+    private static final String VIDEO_12543 = "Lcom/x/ui/common/media/l2;->f(Lcom/x/models/c5;Lcom/x/models/media/v3;ZLkotlin/jvm/functions/Function8;Lkotlin/jvm/functions/Function6;" + MODIFIER + TEXT + "ZZLandroidx/compose/ui/layout/r;Lcom/x/ui/common/media/s2;" + CLICK + "Lcom/x/ui/common/media/attribution/j;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;" + COMPOSER + "III)V";
+    private static final String GIF_12543 = "Lcom/x/ui/common/media/l3;->a(Lcom/x/models/y4;" + MODIFIER + "ZZF" + COMPOSER + "II)V";
+    private static final String SURFACE_12543 = "Lcom/google/android/gms/internal/mlkit_vision_common/v7;->c(Landroidx/media3/common/l1;" + MODIFIER + "I" + COMPOSER + "I)V";
+    private static void install12543(BytecodePatchContext context, MutableMethod detail) {
+        MutableMethod sheet = method(context, SHEET_12543), row = method(context, ROW_12543), image = method(context, IMAGE_12543), video = method(context, VIDEO_12543), gif = method(context, GIF_12543), surface = method(context, SURFACE_12543);
+        method(context, "Lcom/x/ui/common/text/n;->b(" + ICON + MODIFIER + "Landroidx/compose/foundation/shape/i;" + TEXT + CLICK + COMPOSER + "II)V");
+        List<Instruction> body = code(row);
+        String overflow = "Lcom/x/urt/items/post/z6;->L:Lcom/x/urt/items/post/options/v0;";
+        int anchor = findUnique(body, overflow);
+        if (!(body.get(anchor) instanceof TwoRegisterInstruction) || ((TwoRegisterInstruction)body.get(anchor)).getRegisterB()!=6 || ((TwoRegisterInstruction)body.get(anchor)).getRegisterA()!=0 || !reference(body.get(anchor-1)).equals("Landroidx/compose/runtime/r0;->y()V") || ((FiveRegisterInstruction)body.get(anchor-1)).getRegisterC()!=5)
+            throw new IllegalStateException("Media blur 12.54.3 overflow contract changed");
+        I.replaceInstruction(row, anchor, new com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x(Opcode.NOP));
+        I.addInstructions(row, anchor+1, "invoke-static {v6, v5}, " + R + "->button1253(" + OBJECT + OBJECT + ")V\niget-object v0, v6, " + overflow);
+        wrap(context, detail, 7, "Landroidx/compose/runtime/internal/e;", 1);
+        wrap(context, sheet, 8, "Lcom/x/postdetailsheet/g;", 3);
+        wrap(context, row, 9, "Landroidx/compose/foundation/layout/e1;", 1);
+        hookMedia(image,8,9,10,-1); hookMedia(video,5,15,16,18); hookMedia(gif,1,5,6,7); hookSurface(surface);
+        System.out.println("Media Blur 12.54.3: independent header button and reply scopes");
+    }
+
     private static void hookSurface(MutableMethod surface) {
         I.addInstructions(surface, 0,
             "move/from16 v0, p2\nmove-object/from16 v1, p3\n" +
@@ -138,7 +163,7 @@ public final class InAppMediaBlurPatch {
             false, patch -> {
         try {
             PatchBuilder.class.getMethod("compatibleWith", kotlin.Pair[].class).invoke(patch,
-                (Object) new kotlin.Pair[]{patch.invoke("com.twitter.android", new String[]{"12.43.0-prod.01","12.53.0-prod.01"})});
+                (Object) new kotlin.Pair[]{patch.invoke("com.twitter.android", new String[]{"12.43.0-prod.01","12.53.0-prod.01","12.54.3-prod.01"})});
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Media blur compatibility ABI", e);
         }
@@ -192,6 +217,8 @@ public final class InAppMediaBlurPatch {
     }
 
     private static void install(BytecodePatchContext context) {
+        var latestOwner = context.classDefByOrNull("Lcom/x/postdetail/u0;");
+        if (latestOwner != null) for (Method candidate : latestOwner.getMethods()) if (candidate.toString().equals(DETAILS_12543)) { install12543(context, method(context, DETAILS_12543)); return; }
         var newOwner = context.classDefByOrNull("Lcom/x/postdetail/e;");
         if (newOwner != null) {
             for (Method candidate : newOwner.getMethods()) {
@@ -366,7 +393,7 @@ public final class InAppMediaBlurPatch {
             }
             body.append("aput-object v2, v0, v1\n");
         }
-        body.append("const/4 v1, ").append(kind).append("\ninvoke-static {v0, v1}, ")
+        body.append("const/16 v1, ").append(kind).append("\ninvoke-static {v0, v1}, ")
             .append(R).append("->scope([Ljava/lang/Object;I)V\nreturn-void");
         I.addInstructions(wrapper, 0, body.toString());
         clazz.getMethods().remove(original);

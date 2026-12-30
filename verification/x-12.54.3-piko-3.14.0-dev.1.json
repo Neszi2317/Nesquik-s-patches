@@ -1,0 +1,178 @@
+{
+  "release": "0.4.60",
+  "base_release": "0.4.59",
+  "base_commit": "3c2b2bd2df2d2925481110af7be8ca1e800c6373",
+  "piko": "3.14.0-dev.1",
+  "piko_sha256": "35688b9458d78493393a76f70091129e62c9d6882540d7dd772935609043cd5e",
+  "morphe_desktop": "2.10.0-dev.1",
+  "input": {
+    "version": "12.54.3-prod.01",
+    "version_code": 312543001,
+    "source": "https://apkpure.net/x-formerly-twitter/com.twitter.android/download",
+    "base_sha256": "f7b3fa5fbb214c11e8a81f462aaa3eef51720c57fbbba3508cdc7818e2dcf8e0",
+    "xapk_sha256": "21911b0a21d22f3d370f5228d2dd655522b8dc9fc25f93744355793234dfe3cf",
+    "stock_cert_sha256": "0fd9a0cfb07b65950997b4eaebdc53931392391aa406538a3b04073bc2ce2fe9",
+    "stock_signature_verified": true
+  },
+  "results": {
+    "12.54.3-prod.01": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.54.3-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Browse tweet object",
+        "NewX: Crash logs",
+        "NewX: Custom font",
+        "NewX: Custom sharing domain",
+        "NewX: Customize drawer items",
+        "NewX: Customize inline actions",
+        "NewX: Customize media menu items",
+        "NewX: Customize navigation bar",
+        "NewX: Customize post menu items",
+        "NewX: Customize profile tabs",
+        "NewX: Customize timeline tabs",
+        "NewX: Disable automatic timeline refresh",
+        "NewX: Disable blur effects",
+        "NewX: Disable video player scrolling",
+        "NewX: Enable quality-of-life feature flags",
+        "NewX: Feature switch overrides",
+        "NewX: Filter For You by topic",
+        "NewX: Filter posts by keyword",
+        "NewX: Gallery profile Photos tab",
+        "NewX: Hide AI-generated posts",
+        "NewX: Hide Discover more",
+        "NewX: Hide Spaces bar",
+        "NewX: Hide compose button",
+        "NewX: Hide new posts pill",
+        "NewX: Hide post author actions",
+        "NewX: Hide post reply bar",
+        "NewX: Hide posts by verified account type",
+        "NewX: Hide premium upsell",
+        "NewX: Hide timeline tabs bar",
+        "NewX: Hide who to follow",
+        "NewX: Inline download button",
+        "NewX: Open canonical URLs",
+        "NewX: Permanent share links",
+        "NewX: Redirect downloads to chosen folder",
+        "NewX: Remove ads",
+        "NewX: Remove share tracking parameters",
+        "NewX: Restore pinned home tab",
+        "NewX: Restore timeline position",
+        "NewX: Set default media tab",
+        "NewX: Set default profile post sorting",
+        "NewX: Set default reply sorting",
+        "NewX: Show poll results",
+        "NewX: Theme",
+        "NewX: Translator",
+        "NewX: Unlock color customization",
+        "NewX: Unlock downloads",
+        "NewX: Permanently Hide Posts",
+        "NewX: Liquid Glass",
+        "NewX: In-App Media Blur",
+        "NewX: Hide all sensitive posts",
+        "NewX: Hide Profile Pictures & Banners",
+        "NewX: Anonymous Names",
+        "NewX: Advanced Global Keyword Filter",
+        "Disable Play Store updates"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "patched_sha256": "05111dfedc5f88c53cbfd5f2a5da1a1e782d350de14891e1f40437196c6326b9",
+      "signature_verified": true,
+      "stock_reference_audit": {
+        "checked": 132,
+        "missing_or_inaccessible": 0
+      }
+    },
+    "12.53.0-prod.01": {
+      "success": true,
+      "packageName": "com.twitter.android",
+      "packageVersion": "12.53.0-prod.01",
+      "isMount": false,
+      "appliedPatches": [
+        "NewX: Filter posts by keyword",
+        "NewX: Permanently Hide Posts",
+        "NewX: Liquid Glass",
+        "NewX: In-App Media Blur",
+        "NewX: Hide all sensitive posts",
+        "NewX: Hide Profile Pictures & Banners",
+        "NewX: Anonymous Names",
+        "NewX: Advanced Global Keyword Filter"
+      ],
+      "failedPatches": [],
+      "stepResults": [
+        {
+          "step": "PATCHING",
+          "success": true
+        },
+        {
+          "step": "REBUILDING",
+          "success": true
+        },
+        {
+          "step": "SIGNING",
+          "success": true
+        }
+      ],
+      "patched_sha256": "785c00ee359f295cb41ecaaebe6d46bd1f47d3d4e4e97122f4e153ff5fe04122",
+      "signature_verified": true,
+      "stock_reference_audit": {
+        "checked": 132,
+        "missing_or_inaccessible": 0
+      }
+    }
+  },
+  "bridge": {
+    "signature": "filterTimelineItems(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+    "register_count": 19,
+    "timeline_type_register": 17,
+    "items_register": 18,
+    "filter_calls": [
+      "AdvancedFilter.filter(v18)",
+      "SensitivePostFilter.filter(v18)"
+    ],
+    "old_single_argument_supported_by_resolution": true
+  },
+  "bundle": {
+    "sha256": "01dfb6b1170636286a2474099ad1d5f105f026899766f5a8ea99ca8379efd13f",
+    "unchanged": 531,
+    "changed": [
+      "app/crimera/patches/newx/misc/anonymous/AnonymousNamesPatchKt.class",
+      "app/crimera/patches/newx/misc/liquidglass/LiquidGlassPatchKt.class",
+      "app/crimera/patches/newx/misc/mediablur/InAppMediaBlurPatch.class",
+      "app/crimera/patches/newx/misc/profileimages/ProfileImagesPatchKt.class",
+      "app/crimera/patches/newx/timeline/HideAllSensitivePostsPatchKt.class",
+      "app/crimera/patches/newx/timeline/advanced/AdvancedGlobalFilterPatchKt.class",
+      "app/crimera/patches/newx/utils/HideSensitiveCompatibilityKt.class",
+      "com/nesquik/patches/x/PikoIntegrationKt$labels$1$1$labels$1.class",
+      "com/nesquik/patches/x/PikoIntegrationKt.class",
+      "extensions/media-blur.mpe",
+      "fr/nesquik/patches/hidden/HiddenKt.class",
+      "META-INF/MANIFEST.MF",
+      "fr/nesquik/patches/hidden/Port12543Kt.class",
+      "classes.dex"
+    ],
+    "deleted": []
+  },
+  "host_tests": "x/test-host.sh passed (35 advanced, 116 alias assertions, 14+15 runtime assertions, 20052 synthetic graphics assertions, sensitive filtering and persistence).",
+  "limitations": [
+    "No physical Android device or authenticated X session tested.",
+    "Patch construction/signature/bytecode references verified; UI gestures, actual rendering, startup and all runtime behavior not verified.",
+    "Exact 12.43 APK not rerun in this session; previous compatibility metadata preserved.",
+    "54-patch configuration drawn from previous integration fixture, not the user’s exact unknown 57-patch selection."
+  ]
+}

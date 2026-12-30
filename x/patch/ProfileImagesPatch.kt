@@ -29,7 +29,7 @@ private fun newMethod(name:String,params:List<String>,ret:String,locals:Int=10):
 @Suppress("unused")
 val profileImagesPatch=bytecodePatch(name="NewX: Hide Profile Pictures & Banners",description="Local black avatars and profile banners, pre-draw guards for Glide/Coil. Device validation required.",default=false){
  unsupportedOnMount(false)
- compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"))))
+ compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"), AppTarget(version="12.54.3-prod.01"))))
  extendWith("extensions/profile-images.mpe")
  pikoScreen("newx.content.profile_images", "piko_newx_profile_images", 420, "Lapp/morphe/extension/newx/profileimages/ProfileImagesFragment;")
  execute { install() }
@@ -111,11 +111,11 @@ private fun install(){
  cd.insertHook(0,relocateBranchTargets=false){iget(0,cd.p0Register,inputField);ifEqz(0,Target.Local("original"));iget(0,0,inputRequest);iget(0,0,data);invokeStatic(methodReference("$R->guard($O$O)Z"),0,cd.p0Register+1);moveResult(0,"Z");ifEqz(0,Target.Local("original"));returnVoid();label("original")}
  // The current avatar renderer delegates to a dedicated String-to-Coil request builder.
  // Keep the older avatar hook in exactly the original Compose boundary.
- val commonUserMethods=all.filter{it.type.startsWith("Lcom/x/ui/common/user/")}.flatMap{it.methods}
+ val commonUserMethods=all.filter{(it.type.startsWith("Lcom/x/ui/common/user/")||it.type.startsWith("Lcom/x/ui/common/ports/"))}.flatMap{it.methods}
  val avatar=mutable(if(coilOnly)requireExactlyOne("ProfileImages avatar Coil request builder",commonUserMethods.filter{m->
   stat(m)&&m.parameterTypes==listOf("Z","Landroid/content/Context;","Z","I",S)&&
   m.returnType==requestFmt.definingClass&&m.refs().any{it.definingClass.startsWith("Lcoil3/request/")&&it.returnType==requestFmt.definingClass}&&
-  commonUserMethods.any{r->r.parameterTypes.contains(COMPOSER)&&r.refs().count{it.toString()==m.toString()}==2&&r.refs().any{it.returnType==coilPainter.type}}
+  all.asSequence().flatMap{it.methods.asSequence()}.any{r->r.parameterTypes.contains(COMPOSER)&&r.refs().count{it.toString()==m.toString()}==2&&r.refs().any{it.returnType==coilPainter.type}}
  })else requireExactlyOne("ProfileImages common avatar renderer",commonUserMethods.filter{m->
   stat(m)&&m.returnType=="V"&&m.parameterTypes.firstOrNull()==S&&m.parameterTypes.contains(COMPOSER)&&m.parameterTypes.any{it.startsWith("Landroidx/compose/foundation/shape/")}&&m.refs().any{it.returnType==glidePainter!!.type}
  }))

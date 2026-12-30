@@ -8,6 +8,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.p0Register
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -17,7 +20,7 @@ private const val REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsReg
 private const val TIMELINE = "Lapp/morphe/extension/newx/timeline/NewXTimelineFilter;"
 private const val TEXT = "Ljava/lang/String;"
 private const val CONTENT = "newx.content"
-private const val LINK_ERROR = "Nesquik X requires official Piko (3.13.0-dev.3 on X 12.53) with NewX: Filter posts by keyword selected."
+private const val LINK_ERROR = "Nesquik X requires official Piko (3.13–3.14) with NewX: Filter posts by keyword selected."
 
 private val labels = resourcePatch(default = false) {
     execute {
@@ -105,4 +108,17 @@ private fun registerWithPiko(emit: Block.() -> Unit) {
     ) throw PatchException(LINK_ERROR)
     // Insert before the freeze logic. The guard's jump keeps pointing to the original target.
     method.insertHook(registrationEnd, relocateBranchTargets = false) { emit() }
+}
+
+/** Piko 3.14 added timelineType ahead of the immutable timeline list. Never filter the enum. */
+context(context: BytecodePatchContext)
+fun combinedTimelineEntry(): Pair<MutableMethod,Int> {
+    val objectType = "Ljava/lang/Object;"
+    val candidates = context.mutableClassDefBy(TIMELINE).methods.filter {
+        it.name == "filterTimelineItems" && it.returnType == objectType &&
+        AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+        it.parameterTypes.map(CharSequence::toString) in listOf(listOf(objectType),listOf(objectType, objectType))
+    }
+    val method = candidates.singleOrNull() ?: throw PatchException("Unsupported Piko timeline filter entry: $candidates")
+    return method to (method.p0Register + method.parameterTypes.size - 1)
 }

@@ -46,10 +46,10 @@ val newXHideAllSensitivePostsPatch = bytecodePatch(
             moveResult(0, "Z")
             returnValue(0)
         }
-        val filter = mutableClassDefBy(TIMELINE_FILTER_DESCRIPTOR).requireBridge("filterTimelineItems", OBJECT, OBJECT)
+        val (filter, items) = combinedTimelineEntry()
         filter.insertHook(0, relocateBranchTargets = false) {
-            invokeStatic(methodReference("$SENSITIVE->filter($OBJECT)$OBJECT"), filter.p0Register)
-            moveResult(filter.p0Register, OBJECT)
+            invokeStatic(methodReference("$SENSITIVE->filter($OBJECT)$OBJECT"), items)
+            moveResult(items, OBJECT)
         }
     }
 }

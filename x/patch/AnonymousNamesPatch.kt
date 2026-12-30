@@ -35,7 +35,7 @@ val anonymousNamesPatch=bytecodePatch(
  description="Anonymisation visuelle stable des auteurs de publications. Profils et recherche de comptes préservés.",default=false
 ){
  unsupportedOnMount(false)
- compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"))))
+ compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.43.0-prod.01"),AppTarget(version="12.53.0-prod.01"), AppTarget(version="12.54.3-prod.01"))))
  extendWith("extensions/anonymous.mpe")
  pikoScreen("newx.content.anonymous_names", "piko_newx_anonymous_names", 410, "Lapp/morphe/extension/newx/anonymous/AnonymousNamesFragment;")
  execute { installAnonymousNames() }
@@ -82,10 +82,11 @@ private fun installAnonymousNames(){
   };wrapper.methods.add(method)
  }
  // Identify the attribution renderer from BOTH semantic getters and a timestamp parameter.
- val renderer=Fingerprint(definingClass="Lcom/x/ui/common/user/",returnType="V",custom={m,_->AccessFlags.STATIC.isSet(m.accessFlags)&&m.parameterTypes.firstOrNull()==user.type&&m.parameterTypes.contains(COMPOSER)&&m.parameterTypes.contains("Lkotlin/time/Instant;")&&m.calls(displayName)==1&&m.calls(formattedHandle)==1}).requireSingle("Anonymous attribution renderer").originalMethod
+ val renderer=Fingerprint(definingClass="Lcom/x/ui/common/",returnType="V",custom={m,_->(m.definingClass.startsWith("Lcom/x/ui/common/user/")||m.definingClass.startsWith("Lcom/x/ui/common/ports/"))&&AccessFlags.STATIC.isSet(m.accessFlags)&&m.parameterTypes.firstOrNull()==user.type&&m.parameterTypes.contains(COMPOSER)&&m.parameterTypes.contains("Lkotlin/time/Instant;")&&m.calls(displayName)==1&&m.calls(formattedHandle)==1}).requireSingle("Anonymous attribution renderer").originalMethod
  // Detect the new, post-specific presentation helper by its rendering contract,
  // not just an obfuscated name or an app version.
  val postHelperRef="Lcom/x/urt/visibility/g;->c(Lkotlin/time/Instant;${user.type}Landroidx/compose/ui/Modifier;Landroidx/compose/ui/Modifier;ZLcom/x/ui/common/s5;Lcom/x/ui/common/user/a;$COMPOSER" + "II)V"
+ val is12543=renderer.definingClass=="Lcom/x/ui/common/ports/c;"&&renderer.name=="d"&&user.type=="Lcom/x/models/zi;"
  val is1253=renderer.definingClass=="Lcom/x/ui/common/user/e0;"&&renderer.name=="f"&&user.type=="Lcom/x/models/yi;"
  fun renderBridgeFor(target:Method, name:String, userWord:Int):MutableMethod {
   val bridge=newMethod(N,name,target.parameterTypes.map{it.toString()},"V")
@@ -136,7 +137,13 @@ private fun installAnonymousNames(){
   println("Anonymous attribution caller: $m")
  }
  val attributionCount: Int
- if(is1253){
+ if(is12543){
+  val helper=requireExactlyOne("Anonymous 12.54 post helper",allMethods.filter { it.definingClass=="Lcom/x/ui/common/post/c;" && it.name=="c" && it.calls(renderer)==1 && it.parameterTypes.getOrNull(1)==user.type })
+  val routes=listOf("Lcom/x/ui/common/post/quote/g;->b","Lcom/x/ui/common/post/quote/f;->a","Lcom/x/ui/common/media/e3;->c","Lcom/x/ui/common/media/attribution/h;->u")
+  val postBridge=renderBridgeFor(helper,"renderPostAttribution",1)
+  routes.forEach { route -> hookAttribution(requireExactlyOne("Anonymous 12.54 route $route",allMethods.filter { "${it.definingClass}->${it.name}"==route && it.calls(helper)==1 }),helper,postBridge) }
+  attributionCount=routes.size
+ } else if(is1253){
   val helper=requireExactlyOne("Anonymous 12.53 post attribution helper",allMethods.filter { it.toString()==postHelperRef && it.calls(renderer)==1 })
   val routes=linkedSetOf(
    "Lcom/x/urt/items/post/u;->d",
@@ -187,7 +194,7 @@ private fun installAnonymousNames(){
  // Expanded post/quote paths emit name and handle directly. Require the paired getter contract,
  // UI namespace and Composer usage; do not hook logging, share actions or model serializers.
  val direct=allClasses.filter{cl->cl.type.startsWith("Lcom/x/urt/items/post/")||cl.type.startsWith("Lcom/x/postdetail/")}.flatMap{it.methods}.filter{m->m.calls(displayName)>0&&m.calls(formattedHandle)>0&&m.refs().any{it.parameterTypes.contains(COMPOSER)}}.toList()
- if(direct.size!=2)throw PatchException("Anonymous expected 2 direct post renderers, found ${direct.size}: $direct")
+ if(!is12543 && direct.size!=2)throw PatchException("Anonymous expected 2 direct post renderers, found ${direct.size}: $direct")
  var directCount=0
  for(d in direct){val m=requireExactlyOne("Anonymous direct mutable",owner(d.definingClass).methods.filter{it.toString()==d.toString()});val slots=m.implementation!!.instructions.withIndex().filter{it.value.opcode in INVOKES&&it.value.getReference<MethodReference>()?.toString() in setOf(displayName.toString(),formattedHandle.toString())}.map{it.index};for(i in slots.sortedDescending()){val ref=m.implementation!!.instructions[i].getReference<MethodReference>()!!;val name=if(ref.toString()==displayName.toString())"display" else "handle";replaceCall(m,i,ImmutableMethodReference(N,name,listOf(O),S));directCount++};println("Anonymous direct renderer: $m")}
  // Repost attribution is a separate social-context renderer. Follow its semantic actor field

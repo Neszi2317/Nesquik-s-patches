@@ -65,7 +65,7 @@ private fun parseCsv(s:String):List<String>{val out=mutableListOf<String>();val 
 
 @Suppress("unused")
 val advancedGlobalFilterPatch=bytecodePatch(name="NewX: Advanced Global Keyword Filter",description="Filtre local global avec import TXT/CSV/JSON, pseudos, citations, réponses et tendances. Configuration avant patching et dans Piko.",default=false){
-    unsupportedOnMount(false);compatibleWith(Compatibility(packageName="com.twitter.android", name="NewX", apkFileType=ApkFileType.APKM, targets=listOf(AppTarget(version="12.43.0-prod.01"), AppTarget(version="12.53.0-prod.01"))))
+    unsupportedOnMount(false);compatibleWith(Compatibility(packageName="com.twitter.android", name="NewX", apkFileType=ApkFileType.APKM, targets=listOf(AppTarget(version="12.43.0-prod.01"), AppTarget(version="12.53.0-prod.01"), AppTarget(version="12.54.3-prod.01"))))
     dependsOn(seeds)
     keywords();file1();file2();importMode();mode();strict();fold();exportFolder()
     extendWith("extensions/advanced.mpe")
@@ -74,9 +74,8 @@ val advancedGlobalFilterPatch=bytecodePatch(name="NewX: Advanced Global Keyword 
         requirePikoTimeline()
         forwardTimelineBridges();installModels();installSearchHook()
         registerPikoScreen("newx.content.advanced_global_filter", "piko_newx_advanced_filter", 405, "Lapp/morphe/extension/newx/postfilter/AdvancedFilterFragment;")
-        val owner=mutableClassDefBy(TIMELINE_FILTER_DESCRIPTOR)
-        val method=requireExactlyOne("public combined timeline entry",owner.methods.filter{it.name=="filterTimelineItems"&&it.parameterTypes==listOf(O)})
-        method.insertHook(0,relocateBranchTargets=false){invokeStatic(methodReference("$F->filter($O)$O"),method.p0Register);moveResult(method.p0Register,O)}
+        val (method, items)=combinedTimelineEntry()
+        method.insertHook(0,relocateBranchTargets=false){invokeStatic(methodReference("$F->filter($O)$O"),items);moveResult(items,O)}
     }
 }
 

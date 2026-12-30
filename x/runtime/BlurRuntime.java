@@ -7,6 +7,8 @@ public final class BlurRuntime {
  private static final Map<Object,Session> SESSIONS=Collections.synchronizedMap(new WeakHashMap<Object,Session>());
  private static final Map<Object,Object> ORIGINALS=Collections.synchronizedMap(new WeakHashMap<Object,Object>());
  private static volatile boolean abi1253;
+ private static volatile boolean abi12543;
+ private static String modifierCompanion(){return abi12543?"androidx.compose.ui.r":"androidx.compose.ui.q";}
  private static String localType(){return abi1253?"androidx.compose.runtime.j0":"androidx.compose.runtime.g0";}
  private static Object local;
  private static Object rowLocal;
@@ -29,13 +31,14 @@ public final class BlurRuntime {
  private static final class Session {
   final SessionState state=new SessionState();
   final long rootId;
-  Session(Object controller){rootId=abi1253?((Number)field(call(controller,"V"),"a")).longValue():PostIdentity.rootPostId(controller);}
-  final Object revision=stat("androidx.compose.runtime.i",abi1253?"y":"s",Integer.valueOf(0));
+  Session(Object controller){rootId=abi1253?((Number)field(call(controller,abi12543?"i0":"V"),"a")).longValue():PostIdentity.rootPostId(controller);}
+  final Object revision=stat("androidx.compose.runtime.i",abi12543?"A":abi1253?"y":"s",Integer.valueOf(0));
   void observe(){call(revision,"getValue");}
   void changed(){int n=((Number)call(revision,"getValue")).intValue();call(revision,"setValue",n+1);}
  }
  public static void scope(final Object[] args,final int which){
   if(which>=4)abi1253=true;
+  if(which>=7)abi12543=true;
   final int composerIndex;
   final String owner;
   final String method;
@@ -54,21 +57,27 @@ public final class BlurRuntime {
     composerIndex=5;owner="com.x.postdetailsheet.a";method="pikoBlurOriginal_b";break;
    case 6:
     composerIndex=6;owner="com.x.urt.items.post.u";method="pikoBlurOriginal_d";break;
+   case 7:
+    composerIndex=4;owner="com.x.postdetail.u0";method="pikoBlurOriginal_d";break;
+   case 8:
+    composerIndex=5;owner="com.google.android.gms.internal.mlkit_vision_text_common.oh";method="pikoBlurOriginal_i";break;
+   case 9:
+    composerIndex=6;owner="com.x.ui.common.post.quote.g";method="pikoBlurOriginal_b";break;
    default:
     throw new IllegalArgumentException("Unknown media blur scope: "+which);
   }
   final Object composer=args[composerIndex];
   final Object value;
-  if(which==2||which==3||which==6){
+  if(which==2||which==3||which==6||which==9){
    Session current=session(composer);
    if(current==null){stat(owner,method,args);return;}
    Row inherited=row(composer);
    if(which==3&&inherited!=null){stat(owner,method,args);return;}
    long id=PostIdentity.rowPostId(args[0]);
    boolean allowed=PostIdentity.mediaAllowed(inherited==null?null:inherited.mediaAllowed,id,current.rootId);
-   value=call(rowLocal(),"a",new Row(allowed,(which==2||which==6)&&inherited==null&&id==current.rootId));
+   value=call(rowLocal(),"a",new Row(allowed,(which==2||which==6||which==9)&&inherited==null&&id==current.rootId));
   }else{
-   Object model=(which==0||which==4)?args[1]:which==5?call(args[0],"d"):field(args[0],"f");
+   Object model=(which==0||which==4||which==7)?args[1]:which==8?field(args[0],"h"):which==5?call(args[0],"d"):field(args[0],"f");
    Session current=SESSIONS.get(model);if(current==null){current=new Session(model);SESSIONS.put(model,current);}
    value=call(local(),"a",current);
   }
@@ -81,7 +90,7 @@ public final class BlurRuntime {
  /** Null return means: do not alter any caller parameter, flags, or default masks. */
  public static Object media(Object model,Object modifier,Object composer){
   Session s=session(composer);if(s==null||!mediaAllowed(composer))return null;context();s.observe();
-  Object base=modifier==null?field(cls("androidx.compose.ui.q"),"a"):modifier;
+  Object base=modifier==null?field(cls(modifierCompanion()),"a"):modifier;
   Object previous=ORIGINALS.get(base);if(previous!=null)base=previous;
   if(!BlurPreferences.enabled())return base;
   String key=(String)call(model,"a");
@@ -92,7 +101,7 @@ public final class BlurRuntime {
    Object interop=make("androidx.compose.ui.input.pointer.z");
    field(interop,"a",new RevealTouch(s,key));
    // Ancestor pointer interop consumes the reveal gesture before descendant click handlers.
-   blurred=call(blurred,abi1253?"T":"p0",interop);
+   blurred=call(blurred,abi12543?"V":abi1253?"T":"p0",interop);
   }
   ORIGINALS.put(blurred,base);return blurred;
  }
@@ -105,15 +114,15 @@ public final class BlurRuntime {
    s.observe();
    if(!BlurPreferences.enabled())return;
    Object icon=icon(null,composer);
-   Object modifier=field(cls("androidx.compose.ui.q"),"a");
-   modifier=stat("androidx.compose.foundation.layout.v3","i",modifier,40f);
+   Object modifier=field(cls(modifierCompanion()),"a");
+   modifier=stat(abi12543?"androidx.compose.foundation.layout.s3":"androidx.compose.foundation.layout.v3","i",modifier,40f);
    stat("com.x.ui.common.text.n","b",icon,modifier,null,label(null,composer),click(null,composer),composer,0,0);
   }finally{call(composer,"y");}
  }
  private static Object graphics1253(Object base,float radius){
   final float px=radius*context().getResources().getDisplayMetrics().density;
   final Object effect=make("androidx.compose.ui.graphics.p",RenderEffect.createBlurEffect(px,px,Shader.TileMode.CLAMP));
-  return stat("androidx.compose.ui.graphics.n0","u",base,new Function1<Object,Object>(){
+  return stat(abi12543?"androidx.compose.ui.graphics.m0":"androidx.compose.ui.graphics.n0","u",base,new Function1<Object,Object>(){
    public Object invoke(Object layer){call(layer,"j",effect);return unit();}
   });
  }

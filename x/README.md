@@ -1,5 +1,7 @@
 # Patchs X de Nesquik
 
+**0.4.60 — X 12.54.3-prod.01 et Piko 3.14.0-dev.1.** Les sept patchs sont portés : contenus sensibles, mots-clés avancés, noms anonymes, avatars/bannières, bouton B et flou des réponses, Liquid Glass, masquage permanent. Les filtres personnalisés acceptent les deux signatures de Piko (ancienne liste seule, nouvelle type + liste), sans modifier le type de timeline. Le patchage ARM64 a été testé ; les gestes et le fonctionnement avec un compte réel restent à vérifier sur appareil.
+
 **0.4.51** ajoute une loupe chromatique à l’appui dans [NewX: Liquid Glass](LIQUID-GLASS.md) pour X 12.53.0-prod.01 avec Piko 3.13.0-dev.3. Le rendu sur Android reste à valider.
 
 Les cinq autres patchs du module, ainsi que le module séparé de masquage permanent, sont compatibles avec `com.twitter.android` 12.43.0-prod.01 et 12.53.0-prod.01. Ajouter le bundle Nesquik et la source Piko 3.12.0-dev.6 dans Morphe. Dans le même patching, sélectionner au minimum **NewX: Filter posts by keyword** dans Piko, puis les patchs personnalisés souhaités.

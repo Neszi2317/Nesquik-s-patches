@@ -1,6 +1,6 @@
 # Liquid Glass pour X
 
-**Nesquik 0.4.51 • expérimental • X Android 12.53.0-prod.01 • Piko 3.13.0-dev.3**
+**Nesquik 0.4.60 • expérimental • X Android 12.53.0-prod.01 et 12.54.3-prod.01 • Piko 3.14.0-dev.1**
 
 ## Installation
 

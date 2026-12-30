@@ -9,9 +9,9 @@ Collection personnelle de patchs Morphe pour **ChatGPT**, **X**, **Reddit**, **Y
 | ChatGPT | [Universal Add to Chat](chatgpt/) · citation native sur les réponses compatibles, expérimental, connexion Google à vérifier | 1.2026.349 |
 | ChatGPT | [Liquid Glass](chatgpt/glass/) · lentille tactile, saisie et commandes Dots, expérimental | 1.2026.349 ARM64 (2634921), Android 13+ |
 | Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
-| X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01 et 12.53.0-prod.01 |
-| X | [Liquid Glass](x/LIQUID-GLASS.md) · barre flottante, shader Morphe et loupe chromatique à l’appui (expérimental, 0.4.51) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
-| X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 avec Piko 3.13.0-dev.3 |
+| X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01, 12.53.0-prod.01 et 12.54.3-prod.01 |
+| X | [Liquid Glass](x/LIQUID-GLASS.md) · barre flottante, shader Morphe et loupe chromatique à l’appui (expérimental, 0.4.51) | 12.53.0-prod.01 / 12.54.3-prod.01 avec Piko 3.14.0-dev.1 |
+| X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 / 12.54.3-prod.01 avec Piko 3.14.0-dev.1 |
 | Reddit | Filtres locaux, masquage NSFW, accueil personnalisé, masquage individuel persistant | 2026.47.0, 2026.48.0 (masquage individuel sur 2026.48.0) |
 | YouTube | [Visual Segment Blocker](youtube/visual-segment-blocker/) · cache tactile, écran noir avec audio ou saut par passage (expérimental) | 21.49.124, 21.49.128 |
 | YouTube | Ask Native Action Bar 0.8.6 | 21.20.405, 21.30.216, 21.42.241, 21.44.528, 21.47.483 |
@@ -30,7 +30,7 @@ La version expérimentale de Gemini dans la description restaure un bouton déj�
 
 ## Patch X indépendant
 
-[Permanently Hide Posts 0.1.2](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮. Sur X 12.53.0-prod.01, actualise Nesquik’s patches en **0.4.51** et Piko en **3.13.0-dev.3** ; sur X 12.43.0-prod.01, conserve **Piko 3.12.0-dev.6**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
+[Permanently Hide Posts 0.1.3](Piko-NewX/Permanently-Hide-Posts/) ajoute « Masquer définitivement ce post » au menu ⋮. Sur X 12.53.0-prod.01, actualise Nesquik’s patches en **0.4.51** et Piko en **3.13.0-dev.3** ; sur X 12.43.0-prod.01, conserve **Piko 3.12.0-dev.6**. Coche **NewX: Permanently Hide Posts** et **NewX: Filter posts by keyword**. **Browse tweet object** est facultatif. Si tu utilisais le MPP local, désactive sa source séparée avant de repatcher.
 
 ## Importer dans Morphe
 
@@ -47,6 +47,7 @@ Dans **Sources → + → Remote**, ajouter [l’URL du catalogue](https://raw.gi
 - **YouTube 21.49.128**. Active les versions expérimentales. Dans **Nesquik’s patches 0.4.32**, coche **Rounded YouTube Captions (21.49.128)** pour le fond arrondi et le texte centré. Pour la recherche en playlist, coche **Playlist search** dans Morphe Patches **2.7.0-dev.1 ou 2.6.0-dev.12** et **YouTube: Playlist Search & Date Filter (21.49.128)** dans **0.4.32**. La loupe ouvre le filtre. La touche de recherche du clavier lance la même recherche que le bouton.
 - **YouTube 21.49.124**. Avec Nesquik’s patches **0.4.24**, coche **Rounded YouTube Captions (21.49.124)** et **YouTube: Playlist Search & Date Filter (21.49.124)**. Pour la recherche en playlist, coche aussi **Playlist search** dans Morphe Patches **2.6.0-dev.2**. Active les versions expérimentales dans les réglages des sources si 21.49.124 n’apparaît pas. [Instructions pour le filtre et les dates d’ajout](youtube/playlist-date-filter/).
 
+- **X 12.54.3**. Actualise Nesquik en **0.4.60** et Piko en **3.14.0-dev.1**. Le pont détecte la nouvelle signature du filtre de timeline et conserve le paramètre de type. Les sept patchs X sont portés ; rendu et démarrage sur téléphone à confirmer.
 - **X**. Ajoute la source officielle **Piko 3.13.0-dev.3** pour X 12.53 ou **Piko 3.12.0-dev.6** pour X 12.43 et le bundle **Nesquik's patches**. Dans le même patching, sélectionne le patch officiel **NewX: Filter posts by keyword**, puis les patchs Nesquik souhaités. Leurs réglages apparaissent sous **Piko → Contenu** sur l'APK généré. Tu peux laisser la liste officielle vide et remplir le filtre avancé. Pour reproduire la configuration testée, laisse **NewX: Show sensitive media** décoché.
 - **Reddit**. Garde la source officielle Morphe et sélectionne au moins un patch qui installe ses réglages, par exemple **Hide navigation buttons**, avec les patchs personnalisés. Sur **2026.48.0**, utilise **Morphe Patches 2.4.0**. Le bundle **0.4.19** ajoute **Reddit: Permanently Hide Posts**, disponible avec le moteur du filtre local. Le menu d’une publication propose **Masquer définitivement** et les réglages **Filtres de contenu → Publications masquées** donnent accès à la liste locale.
 - **YouTube**. Sur **21.30.216**, les deux patchs Ask/Gemini ont été appliqués avec **Ask flyout menu** et **Hide video action buttons** de Morphe Patches **2.1.0-dev.8**. Sur **21.46.522**, la traduction et la variante correspondante des sous-titres arrondis ont été appliquées ensemble.

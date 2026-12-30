@@ -38,7 +38,7 @@ val liquidGlassPatch=bytecodePatch(
 ) {
     unsupportedOnMount(false)
     compatibleWith(Compatibility(packageName="com.twitter.android",name="NewX",
-        apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.53.0-prod.01"))))
+        apkFileType=ApkFileType.APKM,targets=listOf(AppTarget(version="12.53.0-prod.01"), AppTarget(version="12.54.3-prod.01"))))
     extendWith("extensions/liquidglass.mpe")
     pikoScreen("newx.content.liquid_glass","piko_newx_liquid_glass",430,
         "Lapp/morphe/extension/newx/liquidglass/GlassFragment;")
@@ -177,7 +177,7 @@ private fun installGlass(){
     val lean=a.indices.filter{i->
         val r=a[i].call()
         r!=null && r.definingClass.startsWith("Lcom/x/compose/core/") &&
-            r.parameterTypes==listOf(COMPOSER,"I") && r.returnType=="Z" &&
+            r.parameterTypes.map(CharSequence::toString) in listOf(listOf(COMPOSER,"I"),listOf(COMPOSER)) && r.returnType=="Z" &&
             a.getOrNull(i+2)?.opcode==Opcode.IF_EQZ && a[i+2].reg()==a.result(i) &&
             (a[i+2] as OffsetInstruction).codeOffset.let { distance->
                 var remaining=distance
