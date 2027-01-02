@@ -20,3 +20,13 @@ done
 cp="$tc/android.jar:$tc/json.jar"
 javac --release 11 -cp "$cp" -d "$work/classes" $(find stubs runtime -name '*.java') tests/ProtocolTest.java
 java -Djavax.net.ssl.trustStore="$work/trust.p12" -Djavax.net.ssl.trustStorePassword=changeit -cp "$work/classes:$tc/json.jar:$tc/android.jar" fr.nesquik.detox.ProtocolTest "$base"
+if [[ -n "${2:-}" ]];then
+  deps=$(realpath "$2")
+  mkdir "$work/android"
+  # Redirect only this disposable test build. Production has a fixed HTTPS origin.
+  sed "s#https://ntfy.sh/#$base/#" runtime/Wire.java > "$work/Wire.java"
+  javac -source 11 -target 11 -cp "$deps/*" -d "$work/android" $(find stubs runtime -name '*.java' ! -name Wire.java) "$work/Wire.java" tests/android/SessionTest.java
+  java -Xmx1000m -Djavax.net.ssl.trustStore="$work/trust.p12" -Djavax.net.ssl.trustStorePassword=changeit \
+    -Drobolectric.offline=true -Drobolectric.usePreinstrumentedJars=false -Drobolectric.dependency.dir="$deps" \
+    -cp "$work/android:$deps/*" org.junit.runner.JUnitCore fr.nesquik.detox.SessionTest
+fi

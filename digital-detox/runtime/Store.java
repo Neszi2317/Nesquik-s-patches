@@ -15,7 +15,7 @@ final class Store {
   private Store(Context c) {
     db =
         SQLiteDatabase.openOrCreateDatabase(
-            new File(c.getNoBackupFilesDir(), "nesquik-detox-v1.db"), null);
+            new File(c.getNoBackupFilesDir(), "nesquik-detox-v2.db"), null);
     db.execSQL("CREATE TABLE IF NOT EXISTS cfg(k TEXT PRIMARY KEY,v TEXT NOT NULL)");
     db.execSQL(
         "CREATE TABLE IF NOT EXISTS peers(id TEXT PRIMARY KEY,code TEXT NOT NULL,name TEXT NOT"
@@ -59,6 +59,10 @@ final class Store {
 
   void set(String k, String v) {
     db.execSQL("INSERT OR REPLACE INTO cfg VALUES(?,?)", new Object[] {k, v});
+  }
+
+  boolean enabled() {
+    return "1".equals(get("enabled")) && !get("self").isEmpty();
   }
 
   void remove(String id) {

@@ -16,6 +16,12 @@ public final class Delivery extends JobService {
   private static boolean busy, dirty;
   private static final int RETRY = JOB + 1;
 
+  static void cancel(Context c) {
+    JobScheduler jobs = c.getSystemService(JobScheduler.class);
+    jobs.cancel(JOB);
+    jobs.cancel(RETRY);
+  }
+
   static void schedule(Context c) {
     JobScheduler jobs = c.getSystemService(JobScheduler.class);
     if (jobs.getPendingJob(JOB) == null)
@@ -25,6 +31,21 @@ public final class Delivery extends JobService {
               .setPersisted(true)
               .setPeriodic(15 * 60000L)
               .build());
+  }
+
+  static void reconnected(Context c) {
+    Context app = c.getApplicationContext();
+    IO.execute(
+        () -> {
+          try {
+            Store s = Store.get(app);
+            if (!s.enabled()) return;
+            // Only expedite failed posts. A successful post waits for the peer's receipt.
+            s.db.execSQL("UPDATE tx SET next=0 WHERE next<0");
+            kick(app);
+          } catch (RuntimeException ignored) {
+          }
+        });
   }
 
   static synchronized void kick(Context c) {
@@ -42,7 +63,10 @@ public final class Delivery extends JobService {
               }
               dirty = false;
             }
-            if (flush(app)) scheduleRetry(app);
+            try {
+              if (flush(app)) scheduleRetry(app);
+            } catch (RuntimeException ignored) {
+            }
           }
         });
   }
@@ -62,6 +86,11 @@ public final class Delivery extends JobService {
   public boolean onStartJob(JobParameters p) {
     IO.execute(
         () -> {
+          if (Stream.live && Store.get(this).one("SELECT id FROM tx LIMIT 1").isEmpty()) {
+            jobFinished(p, false);
+            return;
+          }
+          if (!Stream.live) Stream.poll(this);
           boolean failed = flush(this);
           if (failed && p.getJobId() != RETRY) scheduleRetry(this);
           jobFinished(p, failed && p.getJobId() == RETRY);
@@ -82,7 +111,15 @@ public final class Delivery extends JobService {
   static void request(Context c, String peer, String type, long end) throws Exception {
     Store s = Store.get(c);
     long now = System.currentTimeMillis();
-    String id = Wire.nonce(), packet = Wire.sign(Identity.keys(), peer, id, type, now, end);
+    if (!s.enabled() || !s.get("peer").equals(peer)) return;
+    if (type.equals("start")
+        && !s.one(
+                "SELECT id FROM sent WHERE peer=? AND until=? AND state NOT IN ('ping','pong')",
+                peer,
+                "" + end)
+            .isEmpty()) return;
+    String id = Wire.nonce(),
+        packet = Wire.seal(Identity.key(s), s.get("self"), peer, id, type, now, end);
     s.db.beginTransaction();
     try {
       s.db.execSQL(
@@ -93,8 +130,8 @@ public final class Delivery extends JobService {
     } finally {
       s.db.endTransaction();
     }
-    schedule(c);
     kick(c);
+    schedule(c);
   }
 
   static int post(URL endpoint, String payload) throws IOException {
@@ -105,7 +142,7 @@ public final class Delivery extends JobService {
       h.setReadTimeout(5000);
       h.setRequestMethod("POST");
       h.setDoOutput(true);
-      h.setRequestProperty("Content-Type", "application/octet-stream");
+      h.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
       byte[] bytes = payload.getBytes(StandardCharsets.US_ASCII);
       h.setFixedLengthStreamingMode(bytes.length);
       try (OutputStream out = h.getOutputStream()) {
@@ -128,15 +165,16 @@ public final class Delivery extends JobService {
       s.db.delete("sent", "until<?", new String[] {Long.toString(now - 86400000L)});
       for (String[] r :
           s.rows(
-              "SELECT tx.peer,tx.id,kind,packet,code FROM tx JOIN peers ON peers.id=tx.peer WHERE"
-                  + " next<=? AND until>? ORDER BY next LIMIT 32",
+              "SELECT tx.peer,tx.id,kind,packet FROM tx JOIN peers ON peers.id=tx.peer WHERE"
+                  + " abs(next)<=? AND until>? ORDER BY next LIMIT 32",
               stamp,
               stamp)) {
         String[] pk = {r[0], r[1], r[2], r[3]};
         boolean accepted = false;
         try {
-          String topic = new Wire.Peer(r[4]).topic;
-          int status = post(new URL(Wire.ROOT + topic + "?up=1"), r[3]);
+          String topic = r[0];
+          if (!s.enabled() || !topic.matches(Wire.TOPIC) || !topic.equals(s.get("peer"))) continue;
+          int status = post(new URL(Wire.ROOT + topic), r[3]);
           accepted = status >= 200 && status < 300;
           if (accepted && !r[2].equals("start") && !r[2].equals("ping")) {
             s.db.delete("tx", "peer=? AND id=? AND kind=? AND packet=?", pk);
@@ -149,7 +187,13 @@ public final class Delivery extends JobService {
         s.db.execSQL(
             "UPDATE tx SET next=? WHERE peer=? AND id=? AND kind=? AND packet=?",
             new Object[] {
-              System.currentTimeMillis() + (accepted ? 15 * 60000L : 20000L), r[0], r[1], r[2], r[3]
+              accepted
+                  ? System.currentTimeMillis() + 900000L
+                  : -(System.currentTimeMillis() + 20000L),
+              r[0],
+              r[1],
+              r[2],
+              r[3]
             });
       }
     } catch (RuntimeException ignored) {

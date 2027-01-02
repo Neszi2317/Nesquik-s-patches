@@ -8,7 +8,7 @@ Collection personnelle de patchs Morphe pour **ChatGPT**, **X**, **Reddit**, **Y
 | --- | --- | --- |
 | ChatGPT | [Universal Add to Chat](chatgpt/) · citation native sur les réponses compatibles, expérimental, connexion Google à vérifier | 1.2026.349 |
 | ChatGPT | [Liquid Glass](chatgpt/glass/) · lentille tactile, saisie et commandes Dots, expérimental | 1.2026.349 ARM64 (2634921), Android 13+ |
-| Digital Detox | [Cross-Device Detox Sync](digital-detox/) — lancement facultatif sur les appareils associés | 11.42 (592) |
+| Digital Detox | [Native Cross-Device Sync](digital-detox/) · choix entre cet appareil et les deux appareils associés, sans application supplémentaire | 11.44 (597) |
 | X | Filtre avancé de mots-clés, masquage des posts sensibles, avatars et bannières, Anonymous Names, flou des médias, masquage permanent par identifiant | 12.43.0-prod.01, 12.53.0-prod.01 et 12.54.3-prod.01 |
 | X | [Liquid Glass](x/LIQUID-GLASS.md) · barre flottante, shader Morphe et loupe chromatique à l’appui (expérimental, 0.4.51) | 12.53.0-prod.01 / 12.54.3-prod.01 avec Piko 3.14.0-dev.1 |
 | X | Filtre global par mots-clés, masquage des posts sensibles et flou des médias (bouton B indépendant de Grok) | 12.53.0-prod.01 / 12.54.3-prod.01 avec Piko 3.14.0-dev.1 |
@@ -63,6 +63,7 @@ Les sept patchs X sont sélectionnables individuellement. Leur code JVM est char
 | Dossier | Contenu |
 | --- | --- |
 | [x/](x/) | Le portage X, ses extensions et le pont de réglages Piko |
+| [digital-detox/](digital-detox/) | Synchronisation native entre deux appareils, configuration et tests |
 | [reddit/](reddit/) | Les patchs Reddit et leurs scripts de construction |
 | [youtube/](youtube/) | Ask Native, Gemini dans la description, recherche dans les playlists, traduction et fonds arrondis des sous-titres |
 | [firefox/](firefox/) et [discord/](discord/) | Compatibilité et configuration des patchs |

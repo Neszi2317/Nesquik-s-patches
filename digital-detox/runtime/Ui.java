@@ -4,36 +4,16 @@ import android.app.*;
 import android.content.*;
 import android.os.Build;
 import android.widget.*;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.urbandroid.ddc.model.Challenge;
 import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 public final class Ui {
-  private static final String OPTION = "fr.nesquik.detox.sync.session";
-  private static boolean selected;
   private static WeakReference<Activity> visible = new WeakReference<>(null);
 
   static boolean isVisible() {
     Activity a = visible.get();
     return a != null && !a.isFinishing() && a.hasWindowFocus();
-  }
-
-  public static void begin(DialogInterface confirmation) {
-    selected = false;
-    if (!(confirmation instanceof Dialog)) return;
-    android.view.Window window = ((Dialog) confirmation).getWindow();
-    if (window == null) return;
-    android.view.View choice = window.getDecorView().findViewWithTag(OPTION);
-    if (choice instanceof CheckBox && ((CheckBox) choice).isChecked() && choice.isEnabled()) {
-      try {
-        selected =
-            Engine.current(choice.getContext()) == null
-                && !com.urbandroid.ddc.service.ChallengeService.isRunning();
-      } catch (RuntimeException ignored) {
-        selected = false;
-      }
-    }
   }
 
   static String t(Context c, String en, String fr) {
@@ -85,33 +65,14 @@ public final class Ui {
     }
   }
 
-  public static void launchOption(MaterialAlertDialogBuilder builder) {
-    if (Build.VERSION.SDK_INT < 26) return;
-    try {
-      Context c = builder.getContext();
-      Store s = Store.get(c);
-      CheckBox opt = new CheckBox(c);
-      opt.setText(
-          t(c, "Synchronize with my other devices", "Synchroniser avec mes autres appareils"));
-      boolean paired = !s.one("SELECT id FROM peers LIMIT 1").isEmpty();
-      opt.setEnabled(paired);
-      opt.setChecked(paired && s.get("default").equals("1"));
-      int margin = (int) (20 * c.getResources().getDisplayMetrics().density);
-      LinearLayout container = new LinearLayout(c);
-      container.setPadding(margin, 0, margin, 0);
-      opt.setTag(OPTION);
-      container.addView(opt);
-      builder.setView(container);
-    } catch (RuntimeException ignored) {
-    }
-  }
-
-  // Both native launch branches call this only after their original start method has returned.
   public static void confirmed(Context context) {
-    if (!selected) return;
-    selected = false;
+    if (Build.VERSION.SDK_INT < 26
+        || Scope.localOnly()
+        || Boolean.TRUE.equals(Engine.receiving.get())) return;
     Context c = context.getApplicationContext();
     try {
+      Store s = Store.get(c);
+      if (!s.enabled()) return;
       Challenge ch = Engine.current(c);
       if (ch == null) return;
       long end = ch.getEndTime(), now = System.currentTimeMillis();
@@ -120,10 +81,8 @@ public final class Ui {
             c, t(c, "Duration outside sync range", "Durée hors plage de synchronisation"), false);
         return;
       }
-      for (String[] peer : Store.get(c).rows("SELECT id FROM peers"))
-        Delivery.request(c, peer[0], "start", end);
-      notice(c, status(c, "waiting"), false);
-    } catch (Exception ignored) {
+      Delivery.request(c, s.get("peer"), "start", end);
+    } catch (Exception | LinkageError ignored) {
       notice(c, status(c, "uncertain"), false);
     }
   }

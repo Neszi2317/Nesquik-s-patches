@@ -1,55 +1,64 @@
-# Vérification de Cross-Device Detox Sync 0.1.1
+# Vérifications du 2 janvier 2027
 
-APK fourni : Digital Detox 11.42, code 592. Les deux bundles ont été appliqués à cet APK avec Morphe Desktop, puis les APK reconstruits ont été signés et inspectés. Le bundle complet a été testé avec le mode de bytecode par défaut et le MPP indépendant avec le mode FULL.
+## Entrées et sorties
 
-## Correctif de l’ouverture des réglages (collection 0.4.13)
+- Base GitHub Neszi2317/Nesquik-s-patches, révision 43db729df627855da53ddc3bc88497fa404b790b. Le bundle 0.4.62 intègre le module 0.2.1.
+- APK universel Urbandroid com.urbandroid.ddc 11.44 (597), Android cible 37. Source de téléchargement APKPure, variante du 8 décembre 2026 répertoriée par [APKMirror](https://www.apkmirror.com/apk/urbandroid-team/digital-detox-focus-live/digital-detox-focus-live-11-44-release/). Version la plus récente identifiée lors de la recherche. SHA-256 de l’original 7d60482ff3f7f5e11f553324bcdfe2194c4a18c619d961f33869595444ce994b.
+- Certificat d’origine vérifié avec apksigner, même empreinte que l’APK 11.42 (592) de référence. Certificat de test Morphe SHA-256 ada954aaa36b26a84b765a740dfc43028d57a0cd64c97e9e79a38696a2d25346. Clé de signature exclue de l’archive.
+- Le MPP autonome et le bundle 0.4.62 appliqués séparément en mode exclusif donnent un APK de test identique octet par octet. SHA-256 fe53656932e0fea331f564a4f4c8f0371bb39c894b16d43abceebbdfb96d6a9a.
 
-Le rapport de l’utilisateur identifie une ActivityNotFoundException. L’application installée utilise le paquet `com.urbandroid.ddc.morphe`. La préférence de la version 0.1.0 désignait `com.urbandroid.ddc/fr.nesquik.detox.Devices`. Le nom du paquet et celui de la classe sont désormais associés par Android à partir du contexte de la préférence.
+## Ce qui a été exécuté
 
-| Vérification | Résultat |
+| Vérification | Résultat et portée |
 | --- | --- |
-| Ancienne collection avec le patch officiel **Clone app** | Le manifeste et les deux variantes de la préférence reproduisent la divergence de paquets. En utilisant ces anciennes ressources, le test du clic échoue exactement sur le paquet attendu. |
-| 0.1.1 sur le paquet d’origine, 0.4.13 avec **Clone app** | Patching, reconstruction et signature des deux APK réussis. Les entrées générique et v26 utilisent la nouvelle préférence. L’activité reste privée. |
-| Ouverture simulée sous Android 16 (API 36) | Le test charge les ressources compilées de chaque APK avec le contexte de son paquet, utilise le PreferenceInflater et le performClick d’AndroidX, vérifie le composant lancé, puis crée l’activité à partir de cet intent. Titre français et option « Synchroniser par défaut » visibles dans les deux cas. Les classes de l’écran et d’AndroidX sont extraites de l’APK patché pour le test. |
-| Régressions | Les six tests de session repassent. L’audit du paquet original retrouve les mêmes 369 méthodes natives comparées. Les 442 classes et extensions vérifiées des autres patchs sont identiques entre les collections 0.4.12 et 0.4.13. |
+| Java, Kotlin, D8, Morphe Desktop | Compilation réussie. Avertissements de dépréciation de l’API du dépôt. Reconstruction et signature v2 vérifiées, zipalign -c -p 4 réussi. |
+| Comparaison de la collection | 467 classes JVM et extensions hors Detox identiques octet par octet. Le DEX global est recompilé. Aucun test fonctionnel des autres applications. |
+| Contrôle des deux APK reconstruits | Bibliothèques natives, autorisations, composants préexistants et routage des paramètres vérifiés. Comparaison de 505 listings de méthodes ciblées, dont les services, récepteurs, MainActivity, Settings et Challenge. Trois points d’insertion vérifiés dans ChallengeAdapter.startChallenge, ChallengeService.start et MainActivity.onResume. Le bouton positif est décoré uniquement après le marqueur de nouvelle session. Les deux appels natifs de durée restent inchangés. Cet audit statique ne prouve pas tous les comportements anti-contournement. |
+| Relais ntfy 2.19.2 | Véritable serveur local sur HTTPS avec certificat de test. Flux JSON direct, relecture du cache, accusés, durée, rejet d’une mauvaise clé, d’un message mal formé, inversé ou expiré dans les deux sens. Aucun trafic d’essai sur le relais public. |
+| Robolectric Android 17 API 37 | 19 tests réussis. Deux bases distinctes, code partagé, envois et retours par ntfy local, file d’attente, même fin simulée après délai, déduplication et absence de réémission. Détox existante préservée, accès refusé puis reprise, clé simulée, message altéré ou révoqué, désactivation, verrouillage des réglages, reprise après réouverture de la base et demande de démarrage du service après réception simulée de BOOT_COMPLETED. |
+| Paramètres | Clic sur la préférence AndroidX française, résolution de l’activité privée et affichage de l’interrupteur avec les ressources et classes tirées de l’APK sous Robolectric. Paquet original testé. Le test du clone est ignoré en l’absence de variante clonée. |
 
-Aucun essai physique sur le Samsung de l’utilisateur pour ce correctif. Le test porte sur l’ouverture de la rubrique et ne mesure pas la livraison d’une session via ntfy sur One UI.
+Les deux profils de test alternent dans une même JVM. L’intégration redirige uniquement une copie temporaire de Wire.java vers localhost. Le service de blocage, le trousseau matériel et les permissions Android sont simulés. Le transport des tests Android utilise la relecture HTTPS. Le flux continu est vérifié séparément. La latence en veille, le fonctionnement sur deux réseaux réels, la consommation, le blocage effectif hors ligne et le redémarrage physique restent à contrôler. Les étapes figurent dans README.md.
 
-## Vérifications initiales de la version 0.1.0
+## Évolutions 0.2.1
 
-| Scénario | Vérification effectuée |
-| --- | --- |
-| Compilation et patching | Bundle indépendant et collection 0.4.12 compilés, chargés et appliqués. Les deux rapports Morphe indiquent un succès pour le patching, la reconstruction et la signature. |
-| Transfert dans les deux sens | Deux identités EC distinctes se sont envoyé des commandes via le client HTTPS du patch et un vrai serveur ntfy 2.19.2 local. Accusé signé relu et vérifié. |
-| Réception différée | Une commande a été publiée avant la lecture par le destinataire. Relecture depuis le cache ntfy et calcul vérifié à une heure simulée de reconnexion. |
-| Commandes invalides | Rejet testé pour un destinataire incorrect, un signataire inconnu, une échéance modifiée, une commande expirée ou future et des verbes non prévus. |
-| Comportement Android | Six tests Robolectric API 36 couvrent la case décochée, la case cochée, les doublons, la réouverture de SQLite, la session déjà active, l’absence de permission, la révocation, le jeton invalide et le passage de l’arrière-plan au premier plan. Le service natif, le stockage de clés et le départ réseau sont simulés dans cette suite. |
-| Intégrité de l’APK | Les déclarations originales du manifeste, les permissions et les bibliothèques natives ont été comparées. Les listes d’instructions de 369 méthodes des services, récepteurs, réglages et modèle de session comparés sont identiques. Cinq appels ont été ajoutés dans trois méthodes d’interface existantes. |
-| Interface et catalogue | Le routage des préférences a été vérifié dans les variantes générique et v26 des APK reconstruits. Les libellés français et anglais existent. Les 442 fichiers de classes et d’extensions existants contrôlés dans la collection 0.4.11 sont identiques dans la 0.4.12. |
+- Le rapport porte sur la version 0.2.1. Les essais sur deux appareils physiques restent à effectuer.
+- Le sélecteur Material utilise le contexte du dialogue hôte. Un ThreadLocal limité au rappel positif et restauré dans finally porte le choix. Les tests couvrent la détox locale puis double, le changement de présélection, le retour arrière, la désactivation, une exception et la réception maintenue après un choix local.
+- L’activité privée utilise le thème DDCTheme.toolbar, le layout activity_settings, ToolbarUtil et les préférences AndroidX du paquet. Une fabrique de fragments propre à cette activité y place le panneau de synchronisation. Les préférences Android natives de l’application ne sont pas modifiées.
+- Les tests de veille simulent un réseau absent et observent le thread en attente sans temporisation avant et après 2,3 secondes, puis sa terminaison à la destruction du service. Un test confirme que l’ouverture de l’application ne redémarre pas un flux déjà connecté. Aucune mesure énergétique en mAh ou en pourcentage n’a été effectuée. La notification et le trafic d’entretien en ligne subsistent.
+- Même certificat de test que la version précédente, même base privée, mêmes alias AndroidKeyStore et même protocole. Mise à jour sur un appareil physique et conservation effective des données à confirmer.
 
-## Reste à vérifier sur les Samsung
+## Architecture et limites
 
-Il n’y a eu aucun essai sur un S24 ou une Tab S9 FE physique. La livraison par l’application ntfy installée, la latence entre réseaux mobiles et Wi-Fi, la veille profonde, le redémarrage complet, la présentation visuelle clair/sombre et téléphone/tablette, les achats et le comportement réel des protections pendant une session restent à valider. Les tests de persistance ont rouvert la base SQLite. Le test de relais a utilisé du HTTPS sur la boucle locale.
+Le point d’émission est placé après la persistance du challenge et l’appel natif à startForegroundService. La réception passe par StartDetoxReceiver avec time_extra en millisecondes. Une garde locale exclut les appels reçus pendant ce trajet synchrone. La base SQLite privée hors sauvegarde conserve les identifiants, les états, les messages chiffrés et les échéances. En cas d’interruption entre l’appel et son observation, le patch privilégie l’absence de double lancement. Il peut signaler un état incertain.
 
-Pour le premier essai, vérifier **L’appareil a répondu** dans chaque sens, puis lancer une courte session de cinq minutes pendant que le second appareil est éveillé. Refaire l’essai avec ce dernier en veille et le S24 sur les données mobiles. L’indicateur **Session distante confirmée** exige que le récepteur observe son service natif actif et son échéance. Si Android demande une ouverture manuelle, le patch l’indique explicitement.
+Le code contient 128 bits aléatoires et quatre caractères de contrôle. Les deux rôles utilisent des rubriques distinctes dérivées du secret. Le chiffrement authentifié AES-GCM lie le paquet à son destinataire. Une personne qui possède le code a les mêmes droits que le pair. Le relais peut voir le volume et les horaires du trafic et retarder ou supprimer des messages. Aucun réglage de protection, liste d’applications ou moyen de sortie n’est transmis.
 
-## Reproduire
+Un service au premier plan maintient le flux HTTPS. Le cache ntfy et le curseur permettent le rattrapage. Une tâche réseau périodique sert de secours et les requêtes sans accusé sont réessayées. Le système décide quand elle s’exécute. Le patch vise les nouvelles sessions de 90 jours au maximum qui passent par la méthode interceptée. Aucun ordre de fin, de remplacement de session en cours, de modification de pénalités ou d’extension à distance. Les appareils doivent être à l’heure. Les heures de fin sont comparées avec une tolérance de trois secondes pour l’accusé.
 
-Les sorties conservées se trouvent dans [tests/results](tests/results/). Les commandes sont à lancer depuis la racine du dépôt, avec JDK 21 dans le PATH.
+## Reproduire depuis la racine du dépôt
 
-```sh
-digital-detox/tests/relay.sh "$PWD/.toolchain"
-digital-detox/tests/android/run.sh "$PWD/.toolchain"
-python3 digital-detox/tests/audit.py original.apk digital-detox-patched.apk "$PWD/.toolchain"
-digital-detox/tests/android/settings-routing.sh "$PWD/.toolchain" "$PWD/digital-detox/build/android-test" "$PWD/digital-detox-patched.apk" "$PWD/digital-detox-clone.apk"
+Environnement Bash, Java 21, Python 3.11+, curl, zip et unzip. Les outils de Morphe sont ceux du dépôt. Conserver la version 0.4.61 de départ pour recréer la collection. Le MPP autonome ne nécessite pas cette collection.
+
+```bash
+python3 tools/fetch-toolchain.py tc morphe.jar android.jar r8.jar kotlin-compiler-embeddable-2.4.jar kotlin-stdlib-2.4.jar kotlin-script-runtime-2.4.jar kotlin-coroutines.jar kotlin-reflect.jar annotations.jar json.jar dex-tools.zip
+bash digital-detox/build.sh "$PWD/tc" "$PWD/detox.mpp"
+python3 digital-detox/collection.py tc bundles/Nesquiks-patches-0.4.61.mpp detox.mpp collection.mpp
+java -jar tc/morphe.jar patch --exclusive -p detox.mpp -e 'Native Cross-Device Sync' -o test.apk original.apk
+python3 digital-detox/tests/audit.py original.apk test.apk tc
+bash digital-detox/tests/android/run.sh "$PWD/tc" "$PWD/cache"
+bash digital-detox/tests/relay.sh "$PWD/tc" "$PWD/cache/deps"
+bash digital-detox/tests/android/settings-routing.sh "$PWD/tc" "$PWD/cache" "$PWD/test.apk"
 ```
 
-Le test de relais utilise le binaire ntfy et un certificat local éphémère. Le test Android utilise Maven et Robolectric 4.16.1. L’audit d’APK utilise androguard 4.1.4.
+L’audit requiert androguard 4.1.4 et lxml. Les tests utilisent JUnit 4.13.2, Robolectric 4.18.1 et android-all 17-robolectric-16653203. Le script run.sh prépare les dépendances avec Maven. Le test de relais demande ntfy et OpenSSL sur le PATH. Dans cet environnement, les dépendances Android déjà présentes ont été utilisées en mode hors ligne avec tests/android/offline.sh puis tests/relay.sh. Les commandes de préparation d’un nouvel environnement ne sont pas toutes retestées à partir de zéro.
 
-| Fichier | SHA-256 |
-| --- | --- |
-| APK original | `9684155eb8f1ce5c5b87f1cf6ed9b48d384417ac0474bcbf82da052360e5ddde` |
-| Cross-Device-Detox-Sync-0.1.0.mpp | `0dace7e4a1e944dd97ad5911b143f5319326db91b6a97ef88d04697d28e6b439` |
-| Nesquiks-patches-0.4.12.mpp | `44fb6972cd0a1276d8c785b439b730ea44ccf811d4c20db18e302b727e485b8c` |
-| Cross-Device-Detox-Sync-0.1.1.mpp | `fb066e175a5f334f3df24dcf69874aec211fe6f864177df8d68d8f3fd0daffb2` |
-| Nesquiks-patches-0.4.13.mpp | `2551b81e6838d051e2dc3d39713571be8a6e708164f601e93a3599be9ee520bb` |
+## Limite de l’environnement constatée pendant la 0.2.0
+
+Pour la 0.2.0, l’image Android 17 x86_64 a été démarrée en émulation logicielle, car KVM et les extensions de virtualisation ne sont pas disponibles ici. ADB a détecté un appareil. Après plus de douze minutes, le système ne proposait toujours pas les services nécessaires à l’installation et au lancement. L’essai a été limité à cette fenêtre. L’installation, le lancement à froid et les essais sur deux Android complets restent non vérifiés.
+
+## Interface 0.2.1 contrôlée depuis l’APK final
+
+Les fichiers historiques de tests/results concernent les versions antérieures. Le test de routage utilise les ressources françaises du paquet et les classes converties avec dex2jar. JvmInterfaces adapte la version de classe des interfaces pour la JVM du banc de test uniquement. Après le clic AndroidX, le panneau chargé avec DDCTheme.toolbar affiche le titre, l’interrupteur et le bouton d’association. Le test ouvre un dialogue Material contenant un message témoin, retrouve ce message et les deux choix, sélectionne « Cet appareil uniquement » puis contrôle le rappel positif et la remise à zéro. Deux avertissements « Invalid ID 0x00000000 » ont été émis par l’environnement simulé sans échec des assertions. La variante clonée est ignorée. L’aspect exact sur One UI, avec différentes tailles de texte et orientations, reste à contrôler visuellement. Le test ne lance pas l’application complète.
+
+Pour la collecte d’énergie, voir la comparaison de deux périodes à usage constant décrite dans le guide. Les tests de veille ne sont pas un benchmark de batterie.
